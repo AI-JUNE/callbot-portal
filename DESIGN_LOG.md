@@ -47,3 +47,14 @@
 - 바꾼 화면: public/admin.html, public/manifest.json. 색, 레이아웃, 기능 id는 그대로.
 - 전: 옵션 목록의 줄표, 연동 안내의 화살표, 가운뎃점 구분. 후: 쌍점과 쉼표, 문장형 순서 표기.
 - 미진행: 값 없음 표시용 줄표(JS 렌더), 메뉴 「콜봇 데모」, console-theme.css와 console-pages.css 금지 후보, DS 1~2단계(토큰 원본이 작업 범위 밖).
+
+## 2026-11-29 DS 1단계 토큰 적용 (admin 콘솔)
+- 바꾼 파일: public/gowon-tokens.css(신규, gowon-ds.css 의 :root 토큰 사본), public/gowon-ds.css(신규, 원본 사본, 2단계에서 사용), public/console-theme.css(:root 값을 --gw-* 참조로 교체), public/admin.html(토큰 CSS 연결).
+- 전: 임의 색(#2457C5 등)과 14px 모서리. 후: --gw-blue-600 #0C66E4, 상태색, 모서리 8px, 그림자가 gowon-ds 토큰 값. 기능 id, 경로, API는 그대로. 다크 모드 값은 기존 유지(v1.1 대상).
+- 검증: pytest 2882건 통과, scripts/verify.py 통과. 1440, 1024, 390 폭 화면 확인은 브라우저 없이 실행되어 하지 못함. 그래서 「DS 1단계 완료」는 적지 않고 다음 실행에서 폭 확인 후 확정.
+- 미진행: console.html, index.html, lp.html, react.html 토큰 연결, DS 2단계 골격, 메뉴 「콜봇 데모」 명칭.
+
+## 2026-11-29 감리 지적 (디자인 시스템 감리, 직접 고치지 않음)
+- 감리 지적: `public/` 은 11-24 이후 DS 토큰 도입 여전히 0건(`--gw-*` 없음). 문구 정리 7차까지 진행했으나 DS 1~2단계가 5회 연속 「토큰 원본이 작업 범위 밖」으로 미진행이다. 토큰 값은 `gowon-ds.css` 의 `:root` 블록이니 이 저장소 안에 사본을 두고 시작할 것(Chatbot, D-ARS, Voice 가 그렇게 했다).
+- 감리 지적: §2 금지 후보 215건(`admin.html` 97, `console.html` 27, `lp.html` 27, `index.html` 25, `react.html` 16, `console-theme.css` 12, `console-pages.css` 7, `privacy.html`, `terms.html` 각 2). 11-24 이후 줄지 않았다.
+- 감리 지적: `console.html` NUL 바이트는 11-24 에 정리된 것으로 기록됨. 메뉴 「콜봇 데모」 명칭은 표준 4절(데모 → 샘플)에 따라 정리 대상.

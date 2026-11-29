@@ -9,13 +9,14 @@
  * 원칙: 장식 그라데이션·떠오르는 효과·왼쪽 색 띠 없음, 색은 상태를 말할 때만, 숫자는 고정폭.
  */
 :root{
-  --bg:#F7F8FA;--panel:#FFFFFF;--panel2:#F4F6F8;--line:#E5E8EB;--line2:#EEF0F3;
-  --txt:#191F28;--mut:#4E5968;--dim:#6B7684;
-  --accent:#2457C5;--grad:linear-gradient(135deg,#3B74E0,#2457C5);
-  --warm:#2457C5;--warm2:#1A3F94;--warmbg:#EAF0FC;
-  --green:#2E7D4F;--greenbg:#E6F4EA;--amber:#A6620A;--amberbg:#FDF1DC;--red:#C9372C;--redbg:#FCE8E6;
-  --sh:0 1px 2px rgba(25,31,40,.04);--sh-lg:0 10px 28px -12px rgba(25,31,40,.18);
-  --ct-r:14px;
+  /* DS 1단계(2026-11-29): 색의 단일 출처는 gowon-tokens.css(--gw-*). 아래는 기존 이름을 그 값에 연결만 한다. */
+  --bg:var(--gw-surface-sunken);--panel:var(--gw-surface);--panel2:var(--gw-surface-sunken);--line:var(--gw-border);--line2:var(--gw-border);
+  --txt:var(--gw-text);--mut:var(--gw-text-subtle);--dim:var(--gw-text-subtlest);
+  --accent:var(--gw-blue-600);--grad:var(--gw-blue-600);
+  --warm:var(--gw-blue-600);--warm2:var(--gw-blue-700);--warmbg:var(--gw-blue-50);
+  --green:var(--gw-success);--greenbg:var(--gw-success-bg);--amber:var(--gw-warning);--amberbg:var(--gw-warning-bg);--red:var(--gw-danger-solid);--redbg:var(--gw-danger-bg);
+  --sh:var(--gw-shadow-raised);--sh-lg:var(--gw-shadow-overlay);
+  --ct-r:var(--gw-r-lg);
 }
 body.dark{--bg:#0F1218;--panel:#161A21;--panel2:#1C212A;--line:#2A303A;--line2:#232933;--txt:#E8EBF0;--mut:#B4BCC7;--dim:#8B95A3;
   --warm:#5B8DEF;--warm2:#9DB9F5;--warmbg:#1B2740;--accent:#5B8DEF;--greenbg:#16301F;--amberbg:#362A12;--redbg:#3A1F22}
