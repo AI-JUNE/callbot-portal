@@ -484,8 +484,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
     <div class="brand" onclick="show('home')" style="cursor:pointer"><span class="logo gw"><img src="/brand/gowon-mark.png" alt="" width="40" height="24" onerror="this.style.display='none'"/></span><div class="nm gw">GOWON<small>AICC Portal 관리 콘솔</small></div></div>
     <div class="navsec" id="favSec" style="display:none">⭐ 즐겨찾기</div>
     <nav class="nav" id="favNav" aria-label="즐겨찾기 메뉴"></nav>
-    <div class="navsec">콜봇 데모</div>
-    <nav class="nav" id="nav" aria-label="콜봇 데모 메뉴">
+    <div class="navsec">콜봇 샘플</div>
+    <nav class="nav" id="nav" aria-label="콜봇 샘플 메뉴">
       <a data-v="voice" class="on"><span class="ic"></span> 음성 상담</a>
       <a data-v="chat"><span class="ic"></span> 텍스트 상담</a>
       <a data-v="wellbeing"><span class="ic"></span> 안부 전화 연동</a>
@@ -1023,7 +1023,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="hint" style="padding:8px 18px">세션 단위 대화 이력, 번호 마스킹, 결과/기간 필터·검색 지원</div></div>
         <div class="card"><h3>현재 세션 대화 <span class="r" style="color:var(--dim);font-size:11px">샘플 STT/LLM 실시간 기록</span></h3>
           <table><thead><tr><th>#</th><th>고객 발화</th><th>봇 응답</th><th>의도</th><th>감정</th><th>결과</th><th>토큰</th></tr></thead>
-          <tbody id="histBody"><tr><td colspan="7" style="color:var(--dim)">콜봇 데모(음성, 텍스트 상담)에서 대화하면 여기에 기록합니다.</td></tr></tbody></table></div>
+          <tbody id="histBody"><tr><td colspan="7" style="color:var(--dim)">콜봇 샘플(음성, 텍스트 상담)에서 대화하면 여기에 기록합니다.</td></tr></tbody></table></div>
       </section>
       <section id="view-kb" class="hidden">
         <div class="card"><h3>지식 관리 (KMS) <span class="r"><input type="file" id="kbFile" aria-label="지식 파일 업로드" accept=".csv,.xlsx,.xls" style="display:none" onchange="kbImport(event)"/><button onclick="document.getElementById('kbFile').click()">⬆ 엑셀/CSV 업로드</button> <button class="primary" onclick="kbAddFaq()">+ FAQ</button></span></h3>
@@ -1965,7 +1965,7 @@ function _cmRender(m){
   ?('종료 누락은 '+_osNum(Math.round(col.open_ttl_sec/60))+'분 후 만료'):'';
  if(n===0){
   out+='<div style="font-size:12px;color:var(--dim);margin-bottom:10px">'
-   +'아직 관측된 통화가 없습니다. 「콜봇 데모」에서 시뮬레이션 통화를 실행하면 여기에 실측치가 쌓입니다.'
+   +'아직 관측된 통화가 없습니다. 「콜봇 샘플」에서 시뮬레이션 통화를 실행하면 여기에 실측치가 쌓입니다.'
    +(c.in_progress?' 현재 진행 중 '+_osNum(c.in_progress)+'콜.':'')+'</div>';
  }
  out+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px">'
@@ -2041,7 +2041,7 @@ function _etRender(d){
   var f=(d.filter&&d.filter.state)||'';
   return '<div style="font-size:12px;color:var(--dim)">'
    +(f?'이 상태의 전환 티켓이 없습니다. 상태 필터를 「전체」로 바꿔 보세요.'
-      :'아직 상담사 전환 티켓이 없습니다. 「콜봇 데모」에서 「상담사 바꿔 주세요」라고 말하면 여기에 쌓입니다.')
+      :'아직 상담사 전환 티켓이 없습니다. 「콜봇 샘플」에서 「상담사 바꿔 주세요」라고 말하면 여기에 쌓입니다.')
    +'</div>';
  }
  var out='<div style="overflow:auto"><table><thead><tr><th>티켓</th><th>상태</th><th>사유</th><th>시나리오</th><th>통화 참조</th><th>경과</th><th>요약(마스킹됨)</th></tr></thead><tbody>'
@@ -2418,7 +2418,7 @@ document.addEventListener('keydown',function(e){
  else if(e.key==='?'){toast('⌨ 단축키: ⌘/Ctrl+K 명령 팔레트, / 검색, D 다크, H 홈, ESC 닫기');}});
 /* ===== 온보딩 투어 ===== */
 var TOUR=[['','CallBot AICC 포털에 오신 것을 환영합니다','콜봇 상담·실시간 어시스트·통합통계·AI 엔진까지 34개 화면을 한 곳에서 운영합니다.'],
-['','실시간 음성 콜봇 데모','좌측 「음성 상담」에서 마이크로 실제 음성 상담을 체험하세요. STT·감정·정확도가 실시간 표시됩니다.'],
+['','실시간 음성 콜봇 샘플','좌측 「음성 상담」에서 마이크로 실제 음성 상담을 체험하세요. STT·감정·정확도가 실시간 표시됩니다.'],
 ['','실집계 통합통계','「통합통계」의 오늘/1주일전/1개월전 필터를 누르면 표·차트가 실제로 재집계됩니다. 차트를 클릭하면 상세로 이동합니다.'],
 ['','상담지원 AI','상담 Assist·TA·QA·KMS·NLU·sLLM에서 요약·분석·감수·학습을 실제로 실행할 수 있습니다.'],
 ['⌨','편의 기능','상단 다크모드, 검색(단축키 /), 엑셀/PDF 내보내기, H 홈 단축키를 활용하세요.']];
@@ -2469,9 +2469,9 @@ function initDashDrag(){['.charts','.charts2'].forEach(function(sel){var g=docum
 /* ===== 다국어(한/영) ===== */
 var LANG='ko';
 var PH={'상담':'Consult','상담지원 AI':'Assist AI','운영':'Operations','통합통계':'Statistics','관리':'Admin','멀티모달':'Multimodal',
-'콜봇 데모':'Callbot Demo','콜봇 플랫폼':'Callbot Platform','지식, 운영':'Knowledge, Ops','콜봇 통합통계':'Statistics','운영 관리':'Administration',
+'콜봇 샘플':'Callbot Sample','콜봇 플랫폼':'Callbot Platform','지식, 운영':'Knowledge, Ops','콜봇 통합통계':'Statistics','운영 관리':'Administration',
 '음성 상담':'Voice','텍스트 상담':'Text Chat','에이전트 홈':'Home','에이전트 관리':'Agent Mgmt','시나리오 빌더':'Scenario Builder','품질성능평가':'QA Eval','A/B 테스트':'A/B Test','환경 변수':'Variables','실시간 모니터링':'Live Monitor','대화 이력':'Chat History','운영 통계':'Ops Report','지식 관리':'Knowledge','AI, 검색(RAG)':'AI Search (RAG)','상담사 현황':'Agents','계정, 권한':'Accounts','상담 Assist':'Live Assist','TA 텍스트분석':'Text Analytics','QA 품질관리':'QA Mgmt','KMS 지식관리':'KMS','NLU 엔진':'NLU Engine','sLLM':'sLLM','전광판':'Wallboard','콜봇 이용통계':'Usage Stats','아웃바운드 통계':'Outbound','상세서비스 통계':'Service Stats','채널 점유현황':'Channel Occupancy','시스템 응답현황':'System Response','고객 통화 이력':'Call History','서비스 설정':'Service Config','기준 관리':'Base Data','접속·녹취 로그':'Access Logs','공통코드·메뉴':'Codes, Menu','멀티모달 현황':'Multimodal','멀티모달 이력':'MM History','필요서류 관리':'Documents','보이스 스튜디오':'Voice Studio','음성 제작':'Voice Production'};
-var PJ={'상담':'相談','상담지원 AI':'相談支援AI','운영':'運営','통합통계':'統合統計','관리':'管理','멀티모달':'マルチモーダル','콜봇 데모':'コールボットデモ','콜봇 플랫폼':'コールボットプラットフォーム','지식, 운영':'ナレッジ・運営','콜봇 통합통계':'統合統計','운영 관리':'運営管理','음성 상담':'音声相談','텍스트 상담':'テキスト相談','에이전트 홈':'エージェントホーム','에이전트 관리':'エージェント管理','시나리오 빌더':'シナリオビルダー','품질성능평가':'品質性能評価','A/B 테스트':'A/Bテスト','환경 변수':'環境変数','실시간 모니터링':'リアルタイム監視','대화 이력':'会話履歴','운영 통계':'運営統計','지식 관리':'ナレッジ管理','AI, 검색(RAG)':'AI検索(RAG)','상담사 현황':'相談員状況','계정, 권한':'アカウント・権限','상담 Assist':'相談アシスト','TA 텍스트분석':'TAテキスト分析','QA 품질관리':'QA品質管理','KMS 지식관리':'KMSナレッジ管理','NLU 엔진':'NLUエンジン','sLLM':'sLLM','전광판':'電光掲示板','콜봇 이용통계':'利用統計','아웃바운드 통계':'アウトバウンド統計','상세서비스 통계':'詳細サービス統計','채널 점유현황':'チャネル占有状況','시스템 응답현황':'システム応答状況','고객 통화 이력':'顧客通話履歴','서비스 설정':'サービス設定','기준 관리':'基準管理','접속·녹취 로그':'アクセス・録音ログ','공통코드·메뉴':'共通コード・メニュー','멀티모달 현황':'マルチモーダル状況','멀티모달 이력':'マルチモーダル履歴','필요서류 관리':'必要書類管理'};
+var PJ={'상담':'相談','상담지원 AI':'相談支援AI','운영':'運営','통합통계':'統合統計','관리':'管理','멀티모달':'マルチモーダル','콜봇 샘플':'コールボットデモ','콜봇 플랫폼':'コールボットプラットフォーム','지식, 운영':'ナレッジ・運営','콜봇 통합통계':'統合統計','운영 관리':'運営管理','음성 상담':'音声相談','텍스트 상담':'テキスト相談','에이전트 홈':'エージェントホーム','에이전트 관리':'エージェント管理','시나리오 빌더':'シナリオビルダー','품질성능평가':'品質性能評価','A/B 테스트':'A/Bテスト','환경 변수':'環境変数','실시간 모니터링':'リアルタイム監視','대화 이력':'会話履歴','운영 통계':'運営統計','지식 관리':'ナレッジ管理','AI, 검색(RAG)':'AI検索(RAG)','상담사 현황':'相談員状況','계정, 권한':'アカウント・権限','상담 Assist':'相談アシスト','TA 텍스트분석':'TAテキスト分析','QA 품질관리':'QA品質管理','KMS 지식관리':'KMSナレッジ管理','NLU 엔진':'NLUエンジン','sLLM':'sLLM','전광판':'電光掲示板','콜봇 이용통계':'利用統計','아웃바운드 통계':'アウトバウンド統計','상세서비스 통계':'詳細サービス統計','채널 점유현황':'チャネル占有状況','시스템 응답현황':'システム応答状況','고객 통화 이력':'顧客通話履歴','서비스 설정':'サービス設定','기준 관리':'基準管理','접속·녹취 로그':'アクセス・録音ログ','공통코드·메뉴':'共通コード・メニュー','멀티모달 현황':'マルチモーダル状況','멀티모달 이력':'マルチモーダル履歴','필요서류 관리':'必要書類管理'};
 function tr(k){return (LANG==='en'&&PH[k])?PH[k]:((LANG==='ja'&&PJ[k])?PJ[k]:k);}
 function applyLang(){var b=document.getElementById('langBtn');if(b)b.textContent=''+({ko:'KO',en:'EN',ja:'JA'}[LANG]||'KO');
  document.querySelectorAll('.nav a').forEach(function(a){var icEl=a.querySelector('.ic');var ic=icEl?icEl.outerHTML:'';if(!a.getAttribute('data-ko')){var lbl=a.textContent||'';if(icEl&&icEl.textContent)lbl=lbl.replace(icEl.textContent,'');a.setAttribute('data-ko',lbl.trim());}a.innerHTML=ic+' '+tr(a.getAttribute('data-ko'));});

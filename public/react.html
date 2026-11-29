@@ -9,8 +9,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/gowon-tokens.css?v=20261129"/>
 <style>
-:root{--bg:#f6f5f3;--panel:#fff;--panel2:#f7f6f4;--line:#e9e6e1;--line2:#f0eee9;--txt:#22201d;--mut:#6b6660;--dim:#a39d95;--accent:#2f6bff;--warm:#be5535;--warm2:#9f4226;--warmbg:#fbe9e1;--green:#1a8f54;--greenbg:#dcf3e6;--red:#d23a5a;--redbg:#fbe2e7;--sh:0 1px 2px rgba(40,32,26,.05),0 2px 8px rgba(40,32,26,.06)}
+/* DS 1단계(2026-11-29): 색의 단일 출처는 gowon-tokens.css(--gw-*). 기존 이름을 그 값에 연결만 한다. */
+:root{--bg:var(--gw-surface-sunken);--panel:var(--gw-surface);--panel2:var(--gw-surface-sunken);--line:var(--gw-border);--line2:var(--gw-n100);--txt:var(--gw-text);--mut:var(--gw-text-subtle);--dim:var(--gw-text-subtlest);--accent:var(--gw-blue-600);--warm:var(--gw-blue-600);--warm2:var(--gw-blue-700);--warmbg:var(--gw-blue-50);--green:var(--gw-success);--greenbg:var(--gw-success-bg);--red:var(--gw-danger);--redbg:var(--gw-danger-bg);--sh:var(--gw-shadow-raised)}
 *{box-sizing:border-box}html,body,#root{margin:0;height:100%}
 body{background:var(--bg);color:var(--txt);font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif;font-size:14px;letter-spacing:-.01em}
 .app{display:grid;grid-template-columns:236px 1fr;height:100vh;overflow:hidden}

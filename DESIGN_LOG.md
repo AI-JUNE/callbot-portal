@@ -64,3 +64,8 @@
 - 전: 옛 임의 색(#2457C5, 주황 #c2542f 계열), 모서리 16~18px. 후: --gw-blue-600 #0C66E4, 상태색, 카드 모서리 8px, 그림자 gowon-ds 값. 기능 id, 경로, API는 그대로.
 - 검증: pytest 2882건, scripts/verify.py 통과. 1440, 1024, 390 폭 화면 확인은 브라우저 없이 실행되어 하지 못해 「DS 1단계 완료」는 적지 않는다.
 - 미진행: react.html 토큰 연결, DS 2단계 골격, 메뉴 「콜봇 데모」 명칭, WORKORDER_STT_GOWON_1031.md 항목.
+
+## 2026-11-29 DS 1단계 토큰 연결 (react) 및 메뉴 명칭
+- 바꾼 파일: public/react.html(gowon-tokens.css 연결, :root 값을 --gw-* 참조로 교체, 주황 강조색을 토큰 블루로), public/admin.html(메뉴 「콜봇 데모」를 「콜봇 샘플」로, 번역 사전 키 동일하게).
+- 검증: pytest 2882건, scripts/verify.py 통과. 1440, 1024, 390 폭 화면 확인은 브라우저 없이 실행되어 하지 못해 「DS 1단계 완료」는 적지 않는다.
+- 미진행: DS 2단계 골격, console-theme.css와 console-pages.css 의 금지 후보.
