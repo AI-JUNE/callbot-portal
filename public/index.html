@@ -24,12 +24,13 @@
   원칙: 도입 전 수치는 약속하지 않는다(자동완결률·응답 시간은 도입 환경에서 실측). 실회선 발신은 승인 후 개통.
   사진: AI 생성 이미지(public/img/landing — scripts/fetch-landing-images.ps1). 파일이 아직 없으면 같은 원본(CDN)으로 대신 띄운다.
 -->
+<link rel="stylesheet" href="/gowon-tokens.css?v=20261129"/>
 <style>
 :root{
-  --brand:#2457C5;--brandD:#1A3F94;--brandL:#EAF0FC;
-  --ink:#191F28;--sub:#4E5968;--mut:#5F6B78;--line:#E5E8EB;--sand:#F1F3F6;--bg:#F7F8FA;
-  --ok:#3C764C;--okL:#E4F1E7;--warn:#99610E;--warnL:#FBF1DF;
-  --r:16px;--wrap:1180px;
+  --brand:var(--gw-blue-600);--brandD:var(--gw-blue-700);--brandL:var(--gw-blue-50);
+  --ink:var(--gw-n900);--sub:var(--gw-n700);--mut:var(--gw-n600);--line:var(--gw-n200);--sand:var(--gw-n100);--bg:var(--gw-n50);
+  --ok:var(--gw-success);--okL:var(--gw-success-bg);--warn:var(--gw-warning);--warnL:var(--gw-warning-bg);
+  --r:var(--gw-r-lg);--wrap:1180px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
