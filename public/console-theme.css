@@ -231,7 +231,7 @@ th,td{padding:10px 14px}
 .tb::before{display:block;font-size:11px;font-weight:700;margin-bottom:3px;letter-spacing:0}
 .tb.bot::before{content:"AI 상담원";color:var(--dim)}
 .tb.me::before{content:"고객";color:rgba(255,255,255,.78)}
-.tb.interim::before{content:"고객 · 듣는 중";color:var(--warm)}
+.tb.interim::before{content:"고객 음성 인식 중";color:var(--warm)}
 /* 오른쪽 어시스트 — 머리 고정, 촘촘한 칸 */
 .voice .assist{position:sticky;top:76px}
 .assist .blk{padding:12px 16px}
