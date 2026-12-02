@@ -253,9 +253,17 @@ class TestTicketExpiry(unittest.TestCase):
         self.assertEqual(self.q._tickets[tk["id"]]["state"], "queued")
 
     def test_boundary_is_strict(self):
+        """만료 기준은 「TTL 초과」다. 시각을 고정해 판정한다.
+
+        예전에는 TTL 만큼만 늙힌 뒤 `stats()` 가 지금 시각으로 다시 쟀다. 느린 CI 서버에서는
+        그 사이 몇 밀리초가 흘러 TTL 을 넘겨 만료로 판정돼 간헐적으로 실패했다(2026-12-02 수정).
+        """
         tk = self.q.enqueue("s1", "request")
-        self._age(tk["id"], esc.OPEN_TTL_SEC)
-        self.assertEqual(self.q.stats()["queued"], 1)
+        ts = self.q._tickets[tk["id"]]["ts"]
+        self.q.sweep(now=ts + esc.OPEN_TTL_SEC)          # 정확히 TTL: 아직 대기
+        self.assertEqual(self.q._tickets[tk["id"]]["state"], "queued")
+        self.q.sweep(now=ts + esc.OPEN_TTL_SEC + 0.001)  # TTL 초과: 만료
+        self.assertEqual(self.q._tickets[tk["id"]]["state"], "abandoned")
 
     def test_list_reflects_expiry(self):
         """목록과 집계가 서로 다른 말을 하지 않는다."""
