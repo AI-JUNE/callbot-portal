@@ -700,7 +700,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             </div>
             <div id="vsCloneNote" class="hint" style="margin-top:8px"></div>
             <label for="vsScript" style="display:block;font-size:12px;font-weight:700;margin:14px 0 5px">멘트 대본 <span id="vsCount" style="color:var(--mut);font-weight:400">(0줄)</span></label>
-            <textarea id="vsScript" rows="7" oninput="vsParse()" aria-describedby="vsScriptErr" placeholder="예)&#10;welcome | 안녕하십니까, 고객센터입니다. 원하시는 서비스 번호를 눌러 주십시오.&#10;menu_1 | 예약 문의는 일 번, 변경·취소는 이 번, 상담사 연결은 영 번을 눌러 주십시오." style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-family:inherit;line-height:1.6"></textarea>
+            <textarea id="vsScript" rows="7" oninput="vsParse()" aria-describedby="vsScriptErr" placeholder="예)&#10;welcome | 안녕하십니까, 고객센터입니다. 원하시는 서비스 번호를 눌러 주십시오.&#10;menu_1 | 예약 문의는 일 번, 변경과 취소는 이 번, 상담사 연결은 영 번을 눌러 주십시오." style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-family:inherit;line-height:1.6"></textarea>
             <div id="vsScriptErr" class="hint" role="alert" style="color:var(--red);min-height:16px;margin-top:4px"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
               <button onclick="vsSample()">예시 대본 넣기</button>
@@ -863,7 +863,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <span style="color:var(--dim)">→</span>
               <span style="background:var(--warmbg);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--warm2)">api/voice.py<br><span style="font-weight:400;color:var(--mut)">신규 어댑터 1개</span></span>
               <span style="color:var(--dim)">→</span>
-              <span style="background:#eaf6ee;border:1px solid #c8e6d3;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:#1a8f54">콜봇 두뇌 (STT·LLM·시나리오·TTS)<br><span style="font-weight:400;color:var(--mut)">기존 자산 재사용</span></span>
+              <span style="background:#eaf6ee;border:1px solid #c8e6d3;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:#1a8f54">콜봇 두뇌 (STT, LLM, 시나리오, TTS)<br><span style="font-weight:400;color:var(--mut)">기존 자산 재사용</span></span>
             </div>
             <div class="hint" style="margin-bottom:14px">아래 버튼은 <b>실제 배포된 API</b>를 호출합니다. 전화망을 타지 않으므로 통신비는 발생하지 않습니다(과금은 실통화 라이브 전환 시에만).</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -938,7 +938,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <button class="primary" onclick="agtAdd()">추가</button><button onclick="agtShowForm()">취소</button></div>
           <table><thead><tr><th>콜봇명</th><th>유형</th><th>채널/번호</th><th>TTS 모델</th><th>워크플로우</th><th>상태</th></tr></thead>
           <tbody id="agtBody"></tbody></table>
-          <div class="hint" style="padding:12px 18px">에이전트 생성·수정·유형 설정, 채널/번호 등 속성 통합 관리, TTS 모델 선택, 워크플로우 연계</div></div>
+          <div class="hint" style="padding:12px 18px">에이전트 생성, 수정, 유형 설정, 채널과 번호 등 속성 통합 관리, TTS 모델 선택, 워크플로우 연계</div></div>
       </section>
       <section id="view-builder" class="hidden">
         <div class="card"><h3>시나리오 빌더 <span class="r" id="scnTabs"><span class="seg"><button class="on" onclick="pickScn('welfare',this)">고객 문의 상담</button><button onclick="pickScn('trio',this)">예약 및 접수</button><button onclick="pickScn('refund',this)">반품, 교환, 환불</button><button onclick="pickScn('integrity',this)">여신 청렴도 조사</button><button onclick="pickScn('overdue',this)">연체 안내(생성형AI)</button></span> <button id="bUndoBtn" onclick="bUndo()" disabled title="되돌릴 편집이 없습니다">↶ 실행취소</button> <button id="bRedoBtn" onclick="bRedo()" disabled title="다시 실행할 편집이 없습니다">↷ 다시실행</button> <button onclick="bValidate()">✓ 검증</button> <button onclick="fullCheck()" title="구조 검증과 배치 테스트를 한번에 실행하고 결과를 검증 패널에 요약합니다">⚡ 전체 점검</button> <button onclick="bExport()">JSON</button> <button onclick="document.getElementById('bImpFile').click()">⬆ 가져오기</button><input type="file" id="bImpFile" accept=".json,application/json" style="display:none" aria-label="시나리오 JSON 가져오기" onchange="bImport(event)"/> <button onclick="scnSaveVer()">버전 저장</button> <button onclick="scnVersions()">버전</button> <button onclick="scnDiffOpen()">⇄ 비교</button> <button class="primary" onclick="bAddNode()">+ 노드</button></span></h3>
@@ -950,7 +950,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="hint" style="padding:0 18px 16px">Drag&Drop 대화모델, 콜처리/키패드(DTMF)/안내/LLM/조건부 엣지/RAG/호전환/종료 노드, 서브모델 링크·붙여넣기 (POC 시나리오 기준, 고유명 일반화)</div></div>
         <div class="card" style="margin-top:16px"><h3>시나리오 배치 테스트 <span class="r"><button onclick="batchCsv()" title="마지막 배치 실행 결과를 CSV 파일로 다운로드합니다">결과 CSV</button> <button onclick="kwReset()" title="이 시나리오에 저장된 기대 키워드 편집값을 모두 지우고 추론값으로 복원합니다">키워드 초기화</button> <button class="primary" onclick="runBatch()" id="batchBtn">▶ 배치 실행</button></span></h3>
           <table><thead><tr><th>#</th><th>테스트 발화</th><th>기대 키워드</th><th>봇 응답</th><th>결과</th></tr></thead><tbody id="batchBody"><tr><td colspan="5" style="color:var(--dim)">‘배치 실행’으로 현재 시나리오의 테스트 케이스를 자동 검증합니다. 대본에서 생성된 자동 케이스는 기대 키워드를 직접 편집하고 ‘엄격’으로 승격할 수 있습니다.</td></tr></tbody></table>
-          <div class="hint" style="padding:10px 18px">각 발화를 콜봇 엔진에 전송하여 응답 유효성·기대 키워드 포함 여부를 검증합니다.</div></div>
+          <div class="hint" style="padding:10px 18px">각 발화를 콜봇 엔진에 전송하여 응답 유효성과 기대 키워드 포함 여부를 검증합니다.</div></div>
       </section>
       <section id="view-abtest" class="hidden">
         <div class="kpis k4">
@@ -1072,7 +1072,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="hint" style="padding:4px 18px 16px">봇 미처리(한도초과·정책외·고객요청)·장애 시 CTI 연동으로 대기 상담사에 컨텍스트 인계 후 즉시 연결(Fallback).</div></div>
         <div class="card" style="margin-top:16px"><h3>상담사 성과 리더보드 <span class="r"><button onclick="exportXlsx()">엑셀</button></span></h3>
           <table><thead><tr><th>순위</th><th>상담사</th><th>소속</th><th>처리콜</th><th>평균응대</th><th>만족도</th><th>성과지수</th></tr></thead><tbody id="agLeaderBody"></tbody></table>
-          <div class="hint" style="padding:10px 18px">처리량·응대속도·만족도 가중 합산으로 성과지수를 산출합니다.</div></div>
+          <div class="hint" style="padding:10px 18px">처리량, 응대 속도, 만족도 가중 합산으로 성과지수를 산출합니다.</div></div>
         <div class="card" style="margin-top:16px"><h3>근태·스케줄 보드 <span class="r" style="color:var(--dim);font-size:11px">09~18시, 근무, 휴식, 상담</span></h3>
           <div id="schedBoard" style="padding:14px 18px;overflow-x:auto"></div></div>
       </section>
@@ -1080,7 +1080,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card"><h3>계정, 권한 (RBAC) <span class="r"><button class="primary" onclick="acctAdd()">+ 사용자</button></span></h3>
           <table><thead><tr><th>이름</th><th>이메일</th><th>역할</th><th>권한 범위</th><th>인증</th><th>상태</th></tr></thead><tbody id="acctBody">
             <tr><td colspan="7" style="color:#aab3c5;text-align:center">등록된 계정이 없습니다. 실인증 활성화 후 계정을 생성하세요.</td></tr>
-            <tr><td>김운영</td><td>op1@callbot</td><td>시나리오 운영</td><td>빌더·지식</td><td>ID/PW</td><td><span class="tag pos" onclick="acctToggle(this)" style="cursor:pointer">활성</span></td></tr>
+            <tr><td>김운영</td><td>op1@callbot</td><td>시나리오 운영</td><td>빌더, 지식</td><td>ID/PW</td><td><span class="tag pos" onclick="acctToggle(this)" style="cursor:pointer">활성</span></td></tr>
             <tr><td>이통계</td><td>op2@callbot</td><td>통계 조회</td><td>운영 현황·리포트</td><td>ID/PW</td><td><span class="tag pos" onclick="acctToggle(this)" style="cursor:pointer">활성</span></td></tr>
             <tr><td>고원_SE</td><td>se@gowon</td><td>구축/유지보수</td><td>전체(임시)</td><td>ID/PW+OTP</td><td><span class="tag neu">제한</span></td></tr>
           </tbody></table>
@@ -1212,7 +1212,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <tr><td>1</td><td>7001</td><td>인바운드</td><td>2026-05-02</td><td>김운영</td></tr><tr><td>2</td><td>7002</td><td>인바운드</td><td>2026-05-02</td><td>김운영</td></tr><tr><td>3</td><td>8001</td><td>아웃바운드</td><td>2026-05-10</td><td>박서연</td></tr></tbody></table></div>
           <div id="basisG" class="hidden"><table><thead><tr><th>순서</th><th>상담그룹</th><th>그룹연결번호</th><th>등록일시</th><th>수정자</th></tr></thead><tbody>
             <tr><td>1</td><td>고객상담팀</td><td>9001</td><td>2026-05-02</td><td>김운영</td></tr><tr><td>2</td><td>접수지원팀</td><td>9002</td><td>2026-05-02</td><td>박서연</td></tr><tr><td>3</td><td>VIP팀</td><td>9003</td><td>2026-05-10</td><td>정민원</td></tr></tbody></table></div>
-          <div class="hint" style="padding:12px 18px">휴일그룹·내선채널·상담그룹은 시나리오 운영설정·상담사 전환에서 사용됩니다.</div></div>
+          <div class="hint" style="padding:12px 18px">휴일 그룹, 내선 채널, 상담 그룹은 시나리오 운영 설정과 상담사 전환에서 사용됩니다.</div></div>
       </section>
 
       <section id="view-syslog" class="hidden">
@@ -1222,7 +1222,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <tr><td>1</td><td>2026-06-30</td><td>11:41</td><td>CS 1팀</td><td>E1023</td><td>김운영</td><td><a onclick="openWave(this)" style="color:var(--warm);cursor:pointer">S-260630-0421</a></td><td>11:42:18</td></tr>
             <tr><td>2</td><td>2026-06-30</td><td>11:33</td><td>접수지원팀</td><td>E1099</td><td>박서연</td><td><a onclick="openWave(this)" style="color:var(--warm);cursor:pointer">S-260630-0419</a></td><td>11:31:55</td></tr>
           </tbody></table></div>
-          <div class="hint" style="padding:12px 18px">감사 로그, 녹취 접근은 전수 기록(누가·언제·어떤 세션)됩니다.</div></div>
+          <div class="hint" style="padding:12px 18px">감사 로그, 녹취 접근은 전수 기록(누가, 언제, 어떤 세션)됩니다.</div></div>
       </section>
 
       <section id="view-code" class="hidden">
