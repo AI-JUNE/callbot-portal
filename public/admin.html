@@ -647,7 +647,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card"><h3>상담 사유코드 (Reason Code) <span class="r"><button onclick="exportXlsx()">엑셀</button> <button class="primary" onclick="reasonAdd()">+ 사유코드</button></span></h3>
           <div class="toolbar"><span class="seg"><button class="on" onclick="segPick(this);renderReason()">전체</button><button onclick="segPick(this);renderReason()">인바운드</button><button onclick="segPick(this);renderReason()">아웃바운드</button></span><span class="sp"></span><input id="reasonQ" aria-label="상담 사유코드 검색" oninput="renderReason()" placeholder="코드, 사유명 검색" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px"/></div>
           <table><thead><tr><th>코드</th><th>대분류</th><th>사유명</th><th>유형</th><th>발생(월)</th><th>상태</th><th>조치</th></tr></thead><tbody id="reasonBody"></tbody></table>
-          <div class="hint" style="padding:10px 18px">상담 종료 시 후처리 분류에 사용, 통계·QA·TA 연계, 삭제 없이 사용여부로 관리</div></div>
+          <div class="hint" style="padding:10px 18px">상담 종료 시 후처리 분류에 사용, 통계, QA, TA 연계, 삭제 없이 사용 여부로 관리</div></div>
       </section>
       <section id="view-wellbeing" class="hidden">
         <div class="card" style="margin-bottom:16px"><h3>안부 전화 연동 검증 <span class="r"><span class="tag pos">전화망 미경유, 통신비 0원</span></span></h3>
@@ -768,7 +768,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
                 <input id="ciLabel" type="text" placeholder="예) 대표 상담" maxlength="60" autocomplete="off" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px">
               </div>
             </div>
-            <div class="hint" style="margin:14px 0 6px;font-weight:700">승인·갱신에 쓰는 증빙 정보</div>
+            <div class="hint" style="margin:14px 0 6px;font-weight:700">승인과 갱신에 쓰는 증빙 정보</div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
               <div style="min-width:200px">
                 <label for="ciEvidence" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">증빙 종류</label>
@@ -1043,7 +1043,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <span class="seg"><button class="on" onclick="segPick(this)">전체</button><button onclick="segPick(this)">완결</button><button onclick="segPick(this)">전환</button><button onclick="segPick(this)">이탈</button></span>
             <span class="sp"></span><input id="histQ" aria-label="대화 이력 검색" oninput="renderHistLog()" style="background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;width:220px" placeholder="세션 ID, 번호, 유형 검색"/></div>
           <table><thead><tr><th>세션ID</th><th>일시</th><th>채널</th><th>대분류</th><th>시나리오</th><th>감정</th><th>결과</th><th>통화시간</th><th>토큰</th></tr></thead><tbody id="histLog"></tbody></table>
-          <div class="hint" style="padding:8px 18px">세션 단위 대화 이력, 번호 마스킹, 결과/기간 필터·검색 지원</div></div>
+          <div class="hint" style="padding:8px 18px">세션 단위 대화 이력, 번호 마스킹, 결과와 기간 필터, 검색 지원</div></div>
         <div class="card"><h3>현재 세션 대화 <span class="r" style="color:var(--dim);font-size:11px">샘플 STT/LLM 실시간 기록</span></h3>
           <table><thead><tr><th>#</th><th>고객 발화</th><th>봇 응답</th><th>의도</th><th>감정</th><th>결과</th><th>토큰</th></tr></thead>
           <tbody id="histBody"><tr><td colspan="7" style="color:var(--dim)">콜봇 샘플(음성, 텍스트 상담)에서 대화하면 여기에 기록합니다.</td></tr></tbody></table></div>
@@ -1073,7 +1073,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card" style="margin-top:16px"><h3>상담사 성과 리더보드 <span class="r"><button onclick="exportXlsx()">엑셀</button></span></h3>
           <table><thead><tr><th>순위</th><th>상담사</th><th>소속</th><th>처리콜</th><th>평균응대</th><th>만족도</th><th>성과지수</th></tr></thead><tbody id="agLeaderBody"></tbody></table>
           <div class="hint" style="padding:10px 18px">처리량·응대속도·만족도 가중 합산으로 성과지수를 산출합니다.</div></div>
-        <div class="card" style="margin-top:16px"><h3>근태·스케줄 보드 <span class="r" style="color:var(--dim);font-size:11px">09~18시, 근무/휴식/상담</span></h3>
+        <div class="card" style="margin-top:16px"><h3>근태·스케줄 보드 <span class="r" style="color:var(--dim);font-size:11px">09~18시, 근무, 휴식, 상담</span></h3>
           <div id="schedBoard" style="padding:14px 18px;overflow-x:auto"></div></div>
       </section>
       <section id="view-accounts" class="hidden">
@@ -1127,7 +1127,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <div class="bar"><i style="width:87%;margin:0"></i></div>
               <div class="hint" style="padding:8px 0">모수 = 총 인입 4,182건, 조회기준: 오늘</div></div>
           </div>
-          <table><thead><tr><th>일자</th><th>총 인입</th><th>콜봇처리</th><th>연계처리</th><th>멀티모달</th><th>문자·알림</th><th>상담사연결</th><th>콜봇거부</th><th>고객이탈</th></tr></thead><tbody id="tbStatin"></tbody></table>
+          <table><thead><tr><th>일자</th><th>총 인입</th><th>콜봇처리</th><th>연계처리</th><th>멀티모달</th><th>문자 및 알림</th><th>상담사연결</th><th>콜봇거부</th><th>고객이탈</th></tr></thead><tbody id="tbStatin"></tbody></table>
           <div class="hint" style="padding:10px 18px">숫자 천단위 콤마·우측정렬, 0번째 행=소계, 정렬/다운로드 지원 (화면설계서 공통규칙)</div></div>
       </section>
 
