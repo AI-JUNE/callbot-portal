@@ -695,7 +695,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <div style="min-width:120px"><label for="vsRate" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">말 속도</label>
                 <select id="vsRate" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px"><option value="0.9">천천히 (0.9)</option><option value="1" selected>보통 (1.0)</option><option value="1.1">조금 빠르게 (1.1)</option></select></div>
               <div style="min-width:220px"><label for="vsFormat" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">저장 형식</label>
-                <select id="vsFormat" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px"><option value="pcm8k" selected>ARS 표준, 8kHz 16bit PCM WAV</option><option value="ulaw8k">ARS, 8kHz μ-law WAV (G.711u)</option><option value="alaw8k">ARS, 8kHz A-law WAV (G.711a)</option><option value="wav24k">고음질, 24kHz 16bit WAV (검수·편집용)</option></select></div>
+                <select id="vsFormat" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px"><option value="pcm8k" selected>ARS 표준, 8kHz 16bit PCM WAV</option><option value="ulaw8k">ARS, 8kHz μ-law WAV (G.711u)</option><option value="alaw8k">ARS, 8kHz A-law WAV (G.711a)</option><option value="wav24k">고음질, 24kHz 16bit WAV (검수와 편집용)</option></select></div>
               <label for="vsNotice" style="display:flex;align-items:center;gap:6px;font-size:13px;min-height:36px"><input id="vsNotice" type="checkbox" style="width:17px;height:17px"> 파일 앞에 AI 안내 음성 붙이기</label>
             </div>
             <div id="vsCloneNote" class="hint" style="margin-top:8px"></div>
@@ -720,7 +720,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <div class="hint" style="margin-bottom:14px">사람이 아닌 AI 가 응대하는 통화임을 <b>통화 시작 시</b> 고지합니다. 테넌트(고객사)별 문구를 설정하면 그 테넌트의 통화 첫 발화(<code>api/voice.py</code>)가 바뀝니다. 설정이 없으면 요건을 충족하는 기본 문구가 쓰이며, <b>요건을 충족하지 않는 문구는 저장되지 않습니다</b>. 저장은 현재 서버 인스턴스 메모리에만 남습니다(영속 저장소 <b>[승인 필요]</b>). 최종 법정 문안은 사람이 확정합니다.</div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
               <div style="min-width:180px">
-                <label for="dcTenant" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">테넌트 ID <span style="color:var(--mut);font-weight:400">(영문 소문자·숫자·-·_)</span></label>
+                <label for="dcTenant" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">테넌트 ID <span style="color:var(--mut);font-weight:400">(영문 소문자, 숫자, -, _)</span></label>
                 <input id="dcTenant" type="text" value="demo-shop" maxlength="40" autocomplete="off" aria-describedby="dcTenantErr" onkeydown="if(event.key==='Enter'){event.preventDefault();dcCheck();}" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px">
                 <div id="dcTenantErr" class="hint" role="alert" style="color:var(--red);min-height:16px;margin-top:4px"></div>
               </div>
@@ -749,12 +749,12 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           </div></div>
       </section>
       <section id="view-callerid" class="hidden">
-        <div class="card" style="margin-bottom:16px"><h3>발신번호 등록 관리 <span class="r"><span class="tag neu">전기통신사업법 사전등록, 증빙·만료</span></span></h3>
+        <div class="card" style="margin-bottom:16px"><h3>발신번호 등록 관리 <span class="r"><span class="tag neu">전기통신사업법 사전등록, 증빙과 만료</span></span></h3>
           <div style="padding:14px 18px">
-            <div class="hint" style="margin-bottom:14px">아웃바운드에 쓰는 번호는 사용 권한을 <b>증빙해 사전 등록</b>해야 하고, 증빙서류에는 유효기간이 있습니다. 이 대장은 번호별 등록 상태·증빙·만료일을 한 곳에서 관리합니다. <b>증빙 없이는 승인되지 않으며</b>, 저장된 상태가 「등록 완료」여도 만료일이 지나면 목록에 <b>만료</b>로 표시됩니다. 등록 요건 충족(<code>발신 가능</code>)과 실제 발신 허용은 별개이며, 실발신은 <b>[승인 필요]</b>. 저장은 현재 서버 인스턴스 메모리에만 남습니다(영속 저장소 <b>[승인 필요]</b>).</div>
+            <div class="hint" style="margin-bottom:14px">아웃바운드에 쓰는 번호는 사용 권한을 <b>증빙해 사전 등록</b>해야 하고, 증빙서류에는 유효기간이 있습니다. 이 대장은 번호별 등록 상태, 증빙, 만료일을 한 곳에서 관리합니다. <b>증빙 없이는 승인되지 않으며</b>, 저장된 상태가 「등록 완료」여도 만료일이 지나면 목록에 <b>만료</b>로 표시됩니다. 등록 요건 충족(<code>발신 가능</code>)과 실제 발신 허용은 별개이며, 실발신은 <b>[승인 필요]</b>. 저장은 현재 서버 인스턴스 메모리에만 남습니다(영속 저장소 <b>[승인 필요]</b>).</div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
               <div style="min-width:170px">
-                <label for="ciTenant" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">테넌트 ID <span style="color:var(--mut);font-weight:400">(영문 소문자·숫자·-·_)</span></label>
+                <label for="ciTenant" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">테넌트 ID <span style="color:var(--mut);font-weight:400">(영문 소문자, 숫자, -, _)</span></label>
                 <input id="ciTenant" type="text" value="demo-shop" maxlength="40" autocomplete="off" aria-describedby="ciTenantErr" onkeydown="if(event.key==='Enter'){event.preventDefault();ciRegister();}" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px">
                 <div id="ciTenantErr" class="hint" role="alert" style="color:var(--red);min-height:16px;margin-top:4px"></div>
               </div>
@@ -804,7 +804,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-settle" class="hidden">
         <div class="card" style="margin-bottom:16px"><h3>파트너 정산 리포트 <span class="r"><span class="tag neu">초안 전용, 읽기</span></span></h3>
           <div style="padding:14px 18px">
-            <div class="hint" style="margin-bottom:14px">월 단위로 <b>귀속 기간(계약)·이용 실적·수수료 산출 근거</b>를 한 표에 놓습니다. <b>요율은 설정값</b>(<code>PARTNER_RATE_CARD</code>)이고 기본은 미설정입니다 &mdash; 요율이나 매출이 없으면 금액을 0원으로 만들지 않고 <b>빈 칸</b>으로 두고 사유를 적습니다. 정산월 중간에 담당 파트너가 바뀌면 그 날 실적을 <b>점유 시간 비율로 나누되 합은 보존</b>합니다. 이 화면은 서버 응답만 그립니다. 확정·청구·지급은 <b>[승인 필요]</b>.</div>
+            <div class="hint" style="margin-bottom:14px">월 단위로 <b>귀속 기간(계약), 이용 실적, 수수료 산출 근거</b>를 한 표에 놓습니다. <b>요율은 설정값</b>(<code>PARTNER_RATE_CARD</code>)이고 기본은 미설정입니다 &mdash; 요율이나 매출이 없으면 금액을 0원으로 만들지 않고 <b>빈 칸</b>으로 두고 사유를 적습니다. 정산월 중간에 담당 파트너가 바뀌면 그 날 실적을 <b>점유 시간 비율로 나누되 합은 보존</b>합니다. 이 화면은 서버 응답만 그립니다. 확정, 청구, 지급은 <b>[승인 필요]</b>.</div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
               <div style="min-width:160px">
                 <label for="slMonth" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">정산월 <span style="color:var(--mut);font-weight:400">(YYYY-MM)</span></label>
@@ -832,7 +832,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-settlelines" class="hidden">
         <div class="card" style="margin-bottom:16px"><h3>정산 리포트, 테넌트 과금 라인 <span class="r"><span class="tag neu" id="scSourceTag">출처 확인 중</span></span></h3>
           <div style="padding:14px 18px">
-            <div class="hint" style="margin-bottom:14px">정산월 단위로 <b>기간·테넌트·건수·과금 단위·금액</b>을 한 줄씩 놓습니다. 과금 단위는 AICC-Core 의 과금 단위 이름(통화 과금 단위·세션 수·토큰 등)과 같습니다. 금액은 <b>아는 값만</b> 적고 모르면 빈 칸으로 둡니다(0원으로 만들지 않습니다). 출처(<code>SETTLEMENT_SOURCE</code>)가 설정되지 않으면 <b>샘플 데이터</b>가 표시되며 모든 줄에 표식이 붙습니다. 확정·청구·지급은 <b>[승인 필요]</b>.</div>
+            <div class="hint" style="margin-bottom:14px">정산월 단위로 <b>기간, 테넌트, 건수, 과금 단위, 금액</b>을 한 줄씩 놓습니다. 과금 단위는 AICC-Core 의 과금 단위 이름(통화 과금 단위, 세션 수, 토큰 등)과 같습니다. 금액은 <b>아는 값만</b> 적고 모르면 빈 칸으로 둡니다(0원으로 만들지 않습니다). 출처(<code>SETTLEMENT_SOURCE</code>)가 설정되지 않으면 <b>샘플 데이터</b>가 표시되며 모든 줄에 표식이 붙습니다. 확정, 청구, 지급은 <b>[승인 필요]</b>.</div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
               <div style="min-width:160px">
                 <label for="scMonth" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">정산월 <span style="color:var(--mut);font-weight:400">(YYYY-MM, 비우면 지난달)</span></label>
@@ -841,7 +841,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               </div>
               <div style="min-width:200px">
                 <label for="scTenant" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">테넌트 ID <span style="color:var(--mut);font-weight:400">(선택, 비우면 전체)</span></label>
-                <input id="scTenant" type="text" placeholder="영문 소문자·숫자·-·_" maxlength="40" autocomplete="off" aria-describedby="scTenantErr" onkeydown="if(event.key==='Enter'){event.preventDefault();scRun();}" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px">
+                <input id="scTenant" type="text" placeholder="영문 소문자, 숫자, -, _" maxlength="40" autocomplete="off" aria-describedby="scTenantErr" onkeydown="if(event.key==='Enter'){event.preventDefault();scRun();}" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px">
                 <div id="scTenantErr" class="hint" role="alert" style="color:var(--red);min-height:16px;margin-top:4px"></div>
               </div>
             </div>
@@ -1073,7 +1073,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card" style="margin-top:16px"><h3>상담사 성과 리더보드 <span class="r"><button onclick="exportXlsx()">엑셀</button></span></h3>
           <table><thead><tr><th>순위</th><th>상담사</th><th>소속</th><th>처리콜</th><th>평균응대</th><th>만족도</th><th>성과지수</th></tr></thead><tbody id="agLeaderBody"></tbody></table>
           <div class="hint" style="padding:10px 18px">처리량, 응대 속도, 만족도 가중 합산으로 성과지수를 산출합니다.</div></div>
-        <div class="card" style="margin-top:16px"><h3>근태·스케줄 보드 <span class="r" style="color:var(--dim);font-size:11px">09~18시, 근무, 휴식, 상담</span></h3>
+        <div class="card" style="margin-top:16px"><h3>근태와 스케줄 보드 <span class="r" style="color:var(--dim);font-size:11px">09~18시, 근무, 휴식, 상담</span></h3>
           <div id="schedBoard" style="padding:14px 18px;overflow-x:auto"></div></div>
       </section>
       <section id="view-accounts" class="hidden">
@@ -1081,7 +1081,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <table><thead><tr><th>이름</th><th>이메일</th><th>역할</th><th>권한 범위</th><th>인증</th><th>상태</th></tr></thead><tbody id="acctBody">
             <tr><td colspan="7" style="color:#aab3c5;text-align:center">등록된 계정이 없습니다. 실인증 활성화 후 계정을 생성하세요.</td></tr>
             <tr><td>김운영</td><td>op1@callbot</td><td>시나리오 운영</td><td>빌더, 지식</td><td>ID/PW</td><td><span class="tag pos" onclick="acctToggle(this)" style="cursor:pointer">활성</span></td></tr>
-            <tr><td>이통계</td><td>op2@callbot</td><td>통계 조회</td><td>운영 현황·리포트</td><td>ID/PW</td><td><span class="tag pos" onclick="acctToggle(this)" style="cursor:pointer">활성</span></td></tr>
+            <tr><td>이통계</td><td>op2@callbot</td><td>통계 조회</td><td>운영 현황과 리포트</td><td>ID/PW</td><td><span class="tag pos" onclick="acctToggle(this)" style="cursor:pointer">활성</span></td></tr>
             <tr><td>고원_SE</td><td>se@gowon</td><td>구축/유지보수</td><td>전체(임시)</td><td>ID/PW+OTP</td><td><span class="tag neu">제한</span></td></tr>
           </tbody></table>
           <div class="hint" style="padding:12px 18px">ID/PW 로그인, JWT, RBAC 권한 분리, 메뉴별 상세 권한 설정</div></div>
@@ -1187,7 +1187,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-calls" class="hidden">
         <div class="card"><h3>고객 통화 이력 <span class="r" style="color:var(--dim);font-size:11px">콜 1건 = 세션ID 1개, 번호 마스킹</span></h3>
           <div class="toolbar"><span class="chips2"><button class="on" onclick="segPick(this)">오늘</button><button onclick="segPick(this)">1주일전</button><button onclick="segPick(this)">1개월전</button></span>
-            <span class="sp"></span><input id="callsQ" oninput="window._callsPg=1;renderCalls()" onkeydown="if(event.key==='Enter'){window._callsPg=1;renderCalls();}" style="background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;width:200px" placeholder="세션ID·번호 검색" aria-label="세션ID·번호 검색"/><button onclick="window._callsPg=1;renderCalls();toast(({ko:'조회 완료',en:'Lookup complete',ja:'照会完了'})[LANG]||'조회 완료')">조회</button></div>
+            <span class="sp"></span><input id="callsQ" oninput="window._callsPg=1;renderCalls()" onkeydown="if(event.key==='Enter'){window._callsPg=1;renderCalls();}" style="background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;width:200px" placeholder="세션ID와 번호 검색" aria-label="세션ID와 번호 검색"/><button onclick="window._callsPg=1;renderCalls();toast(({ko:'조회 완료',en:'Lookup complete',ja:'照会完了'})[LANG]||'조회 완료')">조회</button></div>
           <div id="callsTags" style="display:flex;gap:6px;flex-wrap:wrap;padding:4px 2px 2px"></div>
           <table><thead><tr><th>세션ID</th><th>일시</th><th>채널</th><th>유형</th><th>연결시간</th><th>결과</th><th>녹취</th><th>여정</th><th>응답시간</th><th>로그</th></tr></thead><tbody id="callsBody"></tbody></table></div>
       </section>
@@ -1260,7 +1260,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-mmhist" class="hidden">
         <div class="card"><h3>멀티모달 이력</h3>
           <div class="toolbar"><span class="seg"><button class="on" onclick="segPick(this)">전체</button><button onclick="segPick(this)">멀티모달</button><button onclick="segPick(this)">보이는 ARS</button></span>
-            <span class="sp"></span><input id="mmQ" aria-label="멀티모달 이력 검색" oninput="renderMmhist()" style="background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;width:200px" placeholder="번호·서비스 검색"/><button onclick="renderMmhist()">조회</button></div>
+            <span class="sp"></span><input id="mmQ" aria-label="멀티모달 이력 검색" oninput="renderMmhist()" style="background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 11px;width:200px" placeholder="번호와 서비스 검색"/><button onclick="renderMmhist()">조회</button></div>
           <table><thead><tr><th>구분</th><th>일자</th><th>휴대폰</th><th>시작</th><th>종료</th><th>연결시간</th><th>이용서비스</th><th>최종접속</th><th>여정</th><th>로그</th></tr></thead><tbody id="mmBody"></tbody></table>
           <div class="hint" style="padding:12px 18px">휴대폰번호 마스킹, 여정/로그 상세 팝업</div></div>
       </section>
@@ -1624,7 +1624,7 @@ function _doSearch(){var q=(document.getElementById('gsearch').value||'').trim()
  pop.innerHTML=top.length?('<div class="hd">검색 결과 '+res.length+'건</div>'+top.map(function(r,i){return '<div class="it" id="gsopt-'+i+'" role="option" aria-selected="false" onmousemove="_gsIdx='+i+';_gsAD()" onclick="show(\''+r.v+'\');closePops();document.getElementById(\'gsearch\').value=\'\'">'+hl(r.t)+'<span class="c">'+r.c+'</span></div>';}).join('')):'<div class="it" style="color:var(--dim)">\''+esc(q)+'\' 검색 결과 없음</div>';
  pop.classList.add('show');var _gi=document.getElementById('gsearch');if(_gi)_gi.setAttribute('aria-expanded','true');_gsAD();}
 
-const titles={vstudio:['보이스 스튜디오','IVR·안내 멘트 음성 제작, 표준 음성 / 동의 받은 복제 목소리'],voice:['음성 상담','실시간 음성 상담 콘솔'],wellbeing:['안부 전화 연동','안부 콜봇 연동 검증, 전화망 미경유 시연'],cpaas:['CPaaS 연계 테스트','콜 시스템 연계, 웹에서 바로 무료 테스트'],chat:['텍스트 상담','채팅 테스트'],home:['에이전트 홈','운영 현황·주요 지표 운영 현황'],agentmgmt:['에이전트 관리','봇 생성·유형·TTS·워크플로우'],builder:['시나리오 빌더','대화 흐름·대본 설계'],qa:['품질성능평가','시나리오·지표 평가'],abtest:['A/B 테스트','시나리오 실험·전환 비교'],envvar:['환경 변수','커스텀 변수 관리'],monitor:['실시간 모니터링','대화 세션 추적'],hist:['대화 이력','대화 목록·메트릭'],report:['운영 통계','일/주/월 분석'],alerts:['알림 센터','운영 이벤트 이력'],kb:['지식 관리','KMS, FAQ, 지식베이스'],rag:['AI, 검색(RAG)','검색 품질 관리'],agents:['상담사 현황','에이전트 모니터링'],accounts:['계정, 권한','RBAC 관리'],exportc:['데이터 내보내기','전 화면 일괄 export'],assistdesk:['상담 Assist','실시간 상담 지원'],ta:['TA 텍스트분석','감성·키워드·VoC'],qamgmt:['QA 품질관리','평가·자동채점·코칭'],kms:['KMS 지식관리','지식 검색·문서·감수'],nlu:['NLU 엔진','의도·엔티티·성능'],sllm:['sLLM','요약·생성·RAG·LLMOps'],board:['전광판','대형 상황판'],statin:['콜봇 이용통계','인바운드 현황/비교'],statout:['아웃바운드 통계','캠페인 단계별'],statsvc:['상세서비스 통계','시나리오별'],chan:['채널 점유현황','회선 점유율'],sysresp:['시스템 응답현황','STT/SOE/TTS'],calls:['고객 통화 이력','콜 세션·녹취'],svccfg:['서비스 설정','시나리오 운영'],disclosure:['AI 고지 문구','테넌트별 통화 시작 고지, 법정 요건 검사'],callerid:['발신번호 등록','번호별 등록 상태, 증빙, 만료 관리'],settle:['정산 리포트','파트너별 귀속·실적·수수료 산출 근거, 초안'],settlelines:['정산 리포트(테넌트)','기간·테넌트·건수·과금 단위·금액, 초안'],basis:['기준 관리','휴일·채널·상담그룹'],syslog:['접속 및 녹취 로그','감사 로그'],code:['공통 코드와 메뉴','시스템 기준정보'],reason:['상담 사유코드','콜 리즌 코드 관리'],mm:['멀티모달 현황','접속 종합'],mmhist:['멀티모달 이력','세션 이력'],docs:['필요서류 관리','TOP10']};
+const titles={vstudio:['보이스 스튜디오','IVR·안내 멘트 음성 제작, 표준 음성 / 동의 받은 복제 목소리'],voice:['음성 상담','실시간 음성 상담 콘솔'],wellbeing:['안부 전화 연동','안부 콜봇 연동 검증, 전화망 미경유 시연'],cpaas:['CPaaS 연계 테스트','콜 시스템 연계, 웹에서 바로 무료 테스트'],chat:['텍스트 상담','채팅 테스트'],home:['에이전트 홈','운영 현황·주요 지표 운영 현황'],agentmgmt:['에이전트 관리','봇 생성·유형·TTS·워크플로우'],builder:['시나리오 빌더','대화 흐름·대본 설계'],qa:['품질성능평가','시나리오·지표 평가'],abtest:['A/B 테스트','시나리오 실험·전환 비교'],envvar:['환경 변수','커스텀 변수 관리'],monitor:['실시간 모니터링','대화 세션 추적'],hist:['대화 이력','대화 목록·메트릭'],report:['운영 통계','일/주/월 분석'],alerts:['알림 센터','운영 이벤트 이력'],kb:['지식 관리','KMS, FAQ, 지식베이스'],rag:['AI, 검색(RAG)','검색 품질 관리'],agents:['상담사 현황','에이전트 모니터링'],accounts:['계정, 권한','RBAC 관리'],exportc:['데이터 내보내기','전 화면 일괄 export'],assistdesk:['상담 Assist','실시간 상담 지원'],ta:['TA 텍스트분석','감성·키워드·VoC'],qamgmt:['QA 품질관리','평가·자동채점·코칭'],kms:['KMS 지식관리','지식 검색·문서·감수'],nlu:['NLU 엔진','의도·엔티티·성능'],sllm:['sLLM','요약·생성·RAG·LLMOps'],board:['전광판','대형 상황판'],statin:['콜봇 이용통계','인바운드 현황/비교'],statout:['아웃바운드 통계','캠페인 단계별'],statsvc:['상세서비스 통계','시나리오별'],chan:['채널 점유현황','회선 점유율'],sysresp:['시스템 응답현황','STT/SOE/TTS'],calls:['고객 통화 이력','콜 세션·녹취'],svccfg:['서비스 설정','시나리오 운영'],disclosure:['AI 고지 문구','테넌트별 통화 시작 고지, 법정 요건 검사'],callerid:['발신번호 등록','번호별 등록 상태, 증빙, 만료 관리'],settle:['정산 리포트','파트너별 귀속·실적·수수료 산출 근거, 초안'],settlelines:['정산 리포트(테넌트)','기간, 테넌트, 건수, 과금 단위, 금액, 초안'],basis:['기준 관리','휴일·채널·상담그룹'],syslog:['접속 및 녹취 로그','감사 로그'],code:['공통 코드와 메뉴','시스템 기준정보'],reason:['상담 사유코드','콜 리즌 코드 관리'],mm:['멀티모달 현황','접속 종합'],mmhist:['멀티모달 이력','세션 이력'],docs:['필요서류 관리','TOP10']};
 var curView='home';
 function show(v){if(!titles[v]||!document.getElementById('view-'+v))return;curView=v;try{if(location.hash!=='#'+v)window.history.replaceState(null,'','#'+v);}catch(e){}document.querySelectorAll('section[id^=view-]').forEach(s=>s.classList.add('hidden'));var _el=$('#view-'+v);_el.classList.remove('hidden');_el.classList.remove('anim');void _el.offsetWidth;_el.classList.add('anim');
   $('#title').textContent=(typeof tr==='function'?tr(titles[v][0]):titles[v][0]);$('#crumb').textContent=titles[v][1];try{document.title='AICC Portal, '+(typeof tr==='function'?tr(titles[v][0]):titles[v][0]);}catch(e){}
