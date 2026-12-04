@@ -947,7 +947,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div style="padding:2px 18px 12px;display:flex;gap:8px;flex-wrap:wrap" id="bedge"></div>
           <div id="bValid" role="status" aria-live="polite" style="display:none;margin:0 18px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12px;line-height:1.75"></div>
           <div style="padding:0 6px 6px" id="bscript"></div>
-          <div class="hint" style="padding:0 18px 16px">Drag&Drop 대화모델, 콜처리/키패드(DTMF)/안내/LLM/조건부 엣지/RAG/호전환/종료 노드, 서브모델 링크·붙여넣기 (POC 시나리오 기준, 고유명 일반화)</div></div>
+          <div class="hint" style="padding:0 18px 16px">Drag&Drop 대화모델, 콜처리/키패드(DTMF)/안내/LLM/조건부 엣지/RAG/호전환/종료 노드, 서브모델 링크와 붙여넣기</div></div>
         <div class="card" style="margin-top:16px"><h3>시나리오 배치 테스트 <span class="r"><button onclick="batchCsv()" title="마지막 배치 실행 결과를 CSV 파일로 다운로드합니다">결과 CSV</button> <button onclick="kwReset()" title="이 시나리오에 저장된 기대 키워드 편집값을 모두 지우고 추론값으로 복원합니다">키워드 초기화</button> <button class="primary" onclick="runBatch()" id="batchBtn">▶ 배치 실행</button></span></h3>
           <table><thead><tr><th>#</th><th>테스트 발화</th><th>기대 키워드</th><th>봇 응답</th><th>결과</th></tr></thead><tbody id="batchBody"><tr><td colspan="5" style="color:var(--dim)">‘배치 실행’으로 현재 시나리오의 테스트 케이스를 자동 검증합니다. 대본에서 생성된 자동 케이스는 기대 키워드를 직접 편집하고 ‘엄격’으로 승격할 수 있습니다.</td></tr></tbody></table>
           <div class="hint" style="padding:10px 18px">각 발화를 콜봇 엔진에 전송하여 응답 유효성과 기대 키워드 포함 여부를 검증합니다.</div></div>
@@ -962,7 +962,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card" style="margin:16px 0"><h3>시나리오 A/B 실험 <span class="r"><label style="font-size:12px;color:var(--mut)">트래픽 <input id="abSplit" aria-label="A/B 트래픽 분배 비율(%)" type="range" min="10" max="90" value="50" oninput="renderAbtest()" style="vertical-align:middle;width:120px"/> <b id="abSplitLabel">50:50</b></label> <button class="primary" onclick="abToggle()" id="abBtn">⏸ 실험 중지</button></h3>
           <div class="twocol" style="padding:16px 18px" id="abCards"></div>
           <div class="chartbody"><canvas id="chAb"></canvas></div>
-          <div class="hint" style="padding:0 18px 16px">동일 트래픽을 두 시나리오 변형에 분배하여 전환율·자동완결·처리시간을 비교하고, 통계적 우세안을 자동 판정합니다.</div></div>
+          <div class="hint" style="padding:0 18px 16px">동일 트래픽을 두 시나리오 변형에 분배하여 전환율, 상담사 연결 없이 끝난 비율, 처리 시간을 비교하고 우세안을 판정합니다.</div></div>
         <div class="card"><h3>✏변형별 응답 프롬프트 편집 <span class="r"><button class="primary" onclick="abSavePrompts()">저장, 적용</button></span></h3>
           <div class="twocol" style="padding:16px 18px">
             <div style="border-top:3px solid #2f6bff;padding-top:10px"><div style="font-weight:800;font-size:12px;color:var(--mut);margin-bottom:6px">변형 A</div><input id="abNameA" aria-label="변형 A 이름 입력" class="ta" style="margin-bottom:8px" placeholder="변형 A 이름"/><textarea id="abPromptA" aria-label="변형 A 시스템 프롬프트" class="ta" rows="5" placeholder="변형 A 시스템 프롬프트"></textarea></div>
@@ -1069,7 +1069,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card" style="margin-bottom:16px"><h3>실시간 콜 배정 <span class="r"><span class="live">LIVE</span> <span style="color:var(--dim);font-size:11px">대기 콜을 대기 상담사에 자동 배정</span></span></h3>
           <div style="padding:12px 18px"><div style="margin-bottom:8px;font-size:12px;color:var(--mut);font-weight:800">대기 큐</div><div id="agtQueue"></div><div style="margin:12px 0 6px;font-size:12px;color:var(--mut);font-weight:800">배정 로그</div><div id="agtAssignLog"></div></div></div>
         <div class="card"><h3>‍상담사 현황</h3><div class="kpis k4" id="agSummary" style="margin:0 0 14px"></div><div class="agrid" id="agrid"></div>
-          <div class="hint" style="padding:4px 18px 16px">봇 미처리(한도초과·정책외·고객요청)·장애 시 CTI 연동으로 대기 상담사에 컨텍스트 인계 후 즉시 연결(Fallback).</div></div>
+          <div class="hint" style="padding:4px 18px 16px">봇이 처리하지 못한 건(한도 초과, 정책 외, 고객 요청)과 장애 시 대기 상담사에게 상담 내용을 넘기고 바로 연결합니다.</div></div>
         <div class="card" style="margin-top:16px"><h3>상담사 성과 리더보드 <span class="r"><button onclick="exportXlsx()">엑셀</button></span></h3>
           <table><thead><tr><th>순위</th><th>상담사</th><th>소속</th><th>처리콜</th><th>평균응대</th><th>만족도</th><th>성과지수</th></tr></thead><tbody id="agLeaderBody"></tbody></table>
           <div class="hint" style="padding:10px 18px">처리량, 응대 속도, 만족도 가중 합산으로 성과지수를 산출합니다.</div></div>
@@ -1128,7 +1128,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <div class="hint" style="padding:8px 0">모수 = 총 인입 4,182건, 조회기준: 오늘</div></div>
           </div>
           <table><thead><tr><th>일자</th><th>총 인입</th><th>콜봇처리</th><th>연계처리</th><th>멀티모달</th><th>문자 및 알림</th><th>상담사연결</th><th>콜봇거부</th><th>고객이탈</th></tr></thead><tbody id="tbStatin"></tbody></table>
-          <div class="hint" style="padding:10px 18px">숫자 천단위 콤마·우측정렬, 0번째 행=소계, 정렬/다운로드 지원 (화면설계서 공통규칙)</div></div>
+          <div class="hint" style="padding:10px 18px">숫자는 천 단위 쉼표와 오른쪽 정렬, 첫 행은 소계이며 정렬과 다운로드를 지원합니다.</div></div>
       </section>
 
       <section id="view-statout" class="hidden">
@@ -1273,7 +1273,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <tr><td>3</td><td>배송</td><td>배송 확인서</td><td class="k">260</td><td class="k">248</td><td class="k">201</td></tr>
             <tr><td>4</td><td>멤버십</td><td>등급 안내문</td><td class="k">180</td><td class="k">170</td><td class="k">120</td></tr>
           </tbody></table>
-          <div class="hint" style="padding:12px 18px">통계기반 자동 TOP10 또는 수동 지정(드래그 순서·유지기간)</div></div>
+          <div class="hint" style="padding:12px 18px">통계 기준 자동 상위 10건 또는 수동 지정(드래그 순서와 유지 기간)</div></div>
       </section>
 
       <section id="view-qa" class="hidden">
