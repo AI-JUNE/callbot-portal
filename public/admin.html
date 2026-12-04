@@ -1217,7 +1217,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 
       <section id="view-syslog" class="hidden">
         <div class="card"><h3>접속 및 녹취 로그 <span class="r"><span class="seg"><button class="on" onclick="segPick(this);logTab('a')">시스템 접속</button><button onclick="segPick(this);logTab('r')">녹취 조회</button></span></span></h3>
-          <div id="logA"><div class="toolbar"><span class="chips2"><button class="on" onclick="segPick(this);renderLogs()">전체</button><button onclick="segPick(this);renderLogs()">수정</button><button onclick="segPick(this);renderLogs()">조회</button><button onclick="segPick(this);renderLogs()">삭제</button></span><span class="sp"></span><input id="logQ" aria-label="접속 및 녹취 로그 검색" oninput="renderLogs()" placeholder="이름·소속·IP 검색" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px"/> <button onclick="exportXlsx()">엑셀</button></div><table><thead><tr><th>순번</th><th>일자</th><th>시각</th><th>구분</th><th>소속</th><th>행번</th><th>이름</th><th>IP</th><th>작업 내용</th></tr></thead><tbody id="logABody"></tbody></table></div>
+          <div id="logA"><div class="toolbar"><span class="chips2"><button class="on" onclick="segPick(this);renderLogs()">전체</button><button onclick="segPick(this);renderLogs()">수정</button><button onclick="segPick(this);renderLogs()">조회</button><button onclick="segPick(this);renderLogs()">삭제</button></span><span class="sp"></span><input id="logQ" aria-label="접속 및 녹취 로그 검색" oninput="renderLogs()" placeholder="이름, 소속, IP 검색" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px"/> <button onclick="exportXlsx()">엑셀</button></div><table><thead><tr><th>순번</th><th>일자</th><th>시각</th><th>구분</th><th>소속</th><th>행번</th><th>이름</th><th>IP</th><th>작업 내용</th></tr></thead><tbody id="logABody"></tbody></table></div>
           <div id="logR" class="hidden"><table><thead><tr><th>순번</th><th>접속일자</th><th>접속시간</th><th>소속</th><th>행번</th><th>이름</th><th>녹취세션ID</th><th>녹취일시</th></tr></thead><tbody>
             <tr><td>1</td><td>2026-06-30</td><td>11:41</td><td>CS 1팀</td><td>E1023</td><td>김운영</td><td><a onclick="openWave(this)" style="color:var(--warm);cursor:pointer">S-260630-0421</a></td><td>11:42:18</td></tr>
             <tr><td>2</td><td>2026-06-30</td><td>11:33</td><td>접수지원팀</td><td>E1099</td><td>박서연</td><td><a onclick="openWave(this)" style="color:var(--warm);cursor:pointer">S-260630-0419</a></td><td>11:31:55</td></tr>
@@ -1300,9 +1300,9 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card"><h3>시나리오별 평가 결과 <span class="r" style="color:var(--dim);font-size:11px">샘플 수치</span></h3>
           <table><thead><tr><th>시나리오</th><th>유형</th><th>STT</th><th>의도 정확도</th><th>응답시간</th><th>문장수 준수</th><th>결과</th></tr></thead><tbody>
             <tr><td>여신 청렴도 조사</td><td>아웃바운드</td><td class="k">96.5%</td><td class="k">95.2%</td><td class="k">1.0s</td><td class="k">—</td><td><span class="tag pos">충족</span></td></tr>
-            <tr><td>연체 안내(생성형 AI)</td><td>아웃바운드·LLM</td><td class="k">95.9%</td><td class="k">94.1%</td><td class="k">1.8s</td><td class="k">98.1%</td><td><span class="tag pos">충족</span></td></tr>
+            <tr><td>연체 안내(생성형 AI)</td><td>아웃바운드, LLM</td><td class="k">95.9%</td><td class="k">94.1%</td><td class="k">1.8s</td><td class="k">98.1%</td><td><span class="tag pos">충족</span></td></tr>
           </tbody></table>
-          <div class="hint" style="padding:12px 18px">평가 항목: STT·TTS 자연스러움, 의도분석 정확도, 주요기능(DTMF·바지인·음성조절·GUI), 응답시간, 생성형(문장수 준수·부적절 답변 거부·생성 정확도·의도 재분류)</div></div>
+          <div class="hint" style="padding:12px 18px">평가 항목: STT, TTS 자연스러움, 의도분석 정확도, 주요기능(DTMF, 바지인, 음성조절, GUI), 응답시간, 생성형(문장수 준수, 부적절 답변 거부, 생성 정확도, 의도 재분류)</div></div>
       </section>
 
       <!-- ===== 상담지원 AI ===== -->
@@ -1311,7 +1311,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div style="display:flex;flex-direction:column;gap:16px">
             <div class="card"><h3>실시간 대화록 (STT, 화자분리) <span class="r"><span id="adeskDur" style="color:var(--dim);font-size:12px;font-weight:700">00:00</span> <button class="primary" onclick="adeskSim()">▶ 시뮬레이션</button> <button onclick="adeskStop()">■ 정지</button></span></h3>
               <div id="adeskConvo" style="padding:14px 18px;display:flex;flex-direction:column;gap:8px"></div>
-              <div class="hint" style="padding:0 18px 10px">추천 키워드 <span class="chip">불량</span> <span class="chip">환불</span> <span class="chip">한우세트</span>, 분석제외(고객번호·내선) 지원</div></div>
+              <div class="hint" style="padding:0 18px 10px">추천 키워드 <span class="chip">불량</span> <span class="chip">환불</span> <span class="chip">한우세트</span>, 분석제외(고객번호, 내선) 지원</div></div>
             <div class="card"><h3>상담 후처리 (요약, 상담유형 자동추천)</h3>
               <div style="padding:14px 18px">
                 <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><select class="adsel" id="adselA" aria-label="대분류 선택"><option>대분류: 반품/교환</option></select><select class="adsel" id="adselB" aria-label="중분류 선택"><option>중분류: 환불</option></select><select class="adsel" id="adselC" aria-label="소분류 선택"><option>소분류: 불량</option></select></div>
@@ -1319,15 +1319,15 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
                 <div id="ares2" style="margin-top:10px"></div><div id="adeskLog" style="margin-top:8px"></div></div></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:16px">
-            <div class="card"><h3>지식·스크립트 추천 (KMS 연계)</h3>
+            <div class="card"><h3>지식과 스크립트 추천 (KMS 연계)</h3>
               <div style="padding:12px 18px"><div style="display:flex;gap:8px"><input id="kmsq2" aria-label="지식 질의 검색" placeholder="지식 질의 (예: 불량이면 환불되나요?)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter')kmsSearch('kmsq2','kmsAns2')"/><button class="primary" onclick="kmsSearch('kmsq2','kmsAns2')">지식추천</button></div>
                 <div id="kmsAns2" style="margin-top:10px"></div>
                 <div style="border-top:1px solid var(--line2);margin-top:12px;padding-top:10px"><div style="font-size:11px;font-weight:800;color:var(--dim);margin-bottom:6px">스크립트 라이브러리</div>
                   <input id="scriptQ" aria-label="스크립트 검색" oninput="renderScripts()" placeholder="스크립트 검색..." style="width:100%;font-size:11px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;background:var(--panel2)"><div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px" id="scriptCats"></div>
                   <div id="scriptList" style="display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto"></div></div>
-                <div class="hint" style="padding:8px 0 0">최적답변 1~3개, 근거문서(제목·경로·요약), 자동추천 On/Off, 중요지식 상단 고정</div></div></div>
+                <div class="hint" style="padding:8px 0 0">최적답변 1~3개, 근거문서(제목, 경로, 요약), 자동추천 On/Off, 중요지식 상단 고정</div></div></div>
             <div class="card"><h3>실시간 코칭, 이상징후</h3>
-              <div class="row"><span>이상징후(금지어·이슈어)</span><span class="tag pos" id="adeskAnom">정상</span></div>
+              <div class="row"><span>이상징후(금지어, 이슈어)</span><span class="tag pos" id="adeskAnom">정상</span></div>
               <div class="row"><span>장시간 상담(임계 초과)</span><span class="tag pos" id="adeskLong">정상</span></div>
               <div class="row"><span>콜봇 인계 요약</span><span style="color:var(--mut);font-size:12px">주문조회 후 환불 문의</span></div>
               <div class="row"><span>관리자 코칭</span><span style="color:var(--mut);font-size:12px">양방향 메신저</span></div>
@@ -1335,12 +1335,12 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <div style="border-top:1px solid var(--line2);margin-top:10px;padding-top:8px"><div style="font-size:11px;font-weight:800;color:var(--dim);margin-bottom:4px">관리자 메신저</div><div id="msgLog" style="max-height:130px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:6px"></div><div style="display:flex;gap:6px"><input id="msgIn" aria-label="상담사에게 메시지 입력" onkeydown="if(event.key==='Enter')msgSend()" placeholder="상담사에게 메시지…" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px"/><button class="primary" onclick="msgSend()">전송</button></div></div></div>
           </div>
         </div>
-      <div class="card" style="margin-top:16px"><h3>상담 Assist 상세 기능</h3><div style="padding:14px 18px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">실시간 STT 원문·화자분리</span><span class="chip">키워드 하이라이트·클리핑</span><span class="chip">지식·스크립트 추천</span><span class="chip">대화 추천</span><span class="chip">상담요약(후처리)</span><span class="chip">상담유형 자동추천</span><span class="chip">이상 상담 감지·알람</span><span class="chip">고객 상담이력 자동조회</span><span class="chip">장시간 상담 감지</span><span class="chip">실시간 모니터링(4/8분할)</span><span class="chip">관리자–상담사 메신저</span><span class="chip">실시간 코칭</span><span class="chip">콜봇 인계 요약</span><span class="chip">OB 어시스트(불완전판매)</span><span class="chip">후처리 자동화 연계</span><span class="chip">디스플레이 설정</span><span class="chip">공지사항</span></div>
-<div class="hint" style="padding:10px 0 0">화면 영역: 상단 공지, 좌/중 실시간 대화록, 우 지식추천, 하단 후처리(분류·요약), 관리자 모드(멀티모드·코칭)</div></div></div>
+      <div class="card" style="margin-top:16px"><h3>상담 Assist 상세 기능</h3><div style="padding:14px 18px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">실시간 STT 원문과 화자분리</span><span class="chip">키워드 하이라이트와 클리핑</span><span class="chip">지식과 스크립트 추천</span><span class="chip">대화 추천</span><span class="chip">상담요약(후처리)</span><span class="chip">상담유형 자동추천</span><span class="chip">이상 상담 감지와 알람</span><span class="chip">고객 상담이력 자동조회</span><span class="chip">장시간 상담 감지</span><span class="chip">실시간 모니터링(4/8분할)</span><span class="chip">관리자–상담사 메신저</span><span class="chip">실시간 코칭</span><span class="chip">콜봇 인계 요약</span><span class="chip">OB 어시스트(불완전판매)</span><span class="chip">후처리 자동화 연계</span><span class="chip">디스플레이 설정</span><span class="chip">공지사항</span></div>
+<div class="hint" style="padding:10px 0 0">화면 영역: 상단 공지, 좌/중 실시간 대화록, 우 지식추천, 하단 후처리(분류, 요약), 관리자 모드(멀티모드·코칭)</div></div></div>
       </section>
 
       <section id="view-ta" class="hidden">
-        <div class="card" style="margin-bottom:16px"><h3>현재 상담 실시간 TA <span class="r"><button class="primary" onclick="assistCall('ta','taLive')">현재 상담 분석</button></span></h3><div id="taLive" style="padding:14px 18px"><div class="summary" style="color:var(--dim)">‘현재 상담 분석’을 누르면 최근 대화의 감정·키워드·의도를 실시간 분석합니다.</div></div></div>
+        <div class="card" style="margin-bottom:16px"><h3>현재 상담 실시간 TA <span class="r"><button class="primary" onclick="assistCall('ta','taLive')">현재 상담 분석</button></span></h3><div id="taLive" style="padding:14px 18px"><div class="summary" style="color:var(--dim)">‘현재 상담 분석’을 누르면 최근 대화의 감정, 키워드, 의도를 실시간 분석합니다.</div></div></div>
         <div class="card" style="margin-bottom:16px"><h3>✍상담 원문 직접 분석 <span class="r"><button class="primary" onclick="assistCall('ta','taPaste','taSrc')">텍스트 분석</button></span></h3><div style="padding:14px 18px"><textarea id="taSrc" aria-label="상담 대화 원문 입력" class="ta" rows="4" placeholder="상담 대화 원문을 붙여넣으세요.&#10;고객: 어제 주문한 상품이 파손돼서 왔어요. 교환 가능한가요?&#10;상담사: 불편을 드려 죄송합니다. 주문번호 확인 후 교환 도와드리겠습니다."></textarea><div id="taPaste" style="margin-top:10px"></div></div></div>
         <div class="kpis">
           <div class="kpi"><div class="l">실시간 인입</div><div class="v" id="taInflow">214</div><div class="s">오늘</div></div>
@@ -1350,7 +1350,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         </div>
         <div class="charts">
           <div class="card"><h3>상담유형 점유율 (드릴다운)</h3><div class="chartbody"><canvas id="taType"></canvas></div></div>
-          <div class="card"><h3>감성 분석 (긍·부정)</h3><div class="chartbody"><canvas id="taSent"></canvas></div></div>
+          <div class="card"><h3>감성 분석 (긍정, 부정)</h3><div class="chartbody"><canvas id="taSent"></canvas></div></div>
         </div>
         <div class="charts2">
           <div class="card"><h3>키워드 콜 인입 추이</h3><div class="chartbody"><canvas id="taKw"></canvas></div></div>
@@ -1368,8 +1368,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <tr><td>불량</td><td class="k">176</td><td class="k">+21%</td><td>반품/불량</td><td><span class="tag neg">부정</span></td></tr>
           </tbody></table></div>
       <div class="card" style="margin-top:16px"><h3>TA 상세 기능</h3><div style="padding:14px 18px">
-<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">분석 종류</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">감성분석(긍·부정·중립)</span><span class="chip">상담유형 자동분류(트리맵)</span><span class="chip">키워드·토픽(워드클라우드)</span><span class="chip">이슈어·급상승·신규어</span><span class="chip">연관어(방사형)</span><span class="chip">군집 분석</span><span class="chip">VoC·민원지수</span><span class="chip">준수·금칙어</span><span class="chip">요약(1·2·3순위)</span></div>
-<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">검색 조건</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">채널별</span><span class="chip">고객별</span><span class="chip">상담유형별</span><span class="chip">기간별</span><span class="chip">발화자별</span><span class="chip">성별·연령</span><span class="chip">시나리오ID</span><span class="chip">AND·OR·NOT</span></div>
+<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">분석 종류</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">감성분석(긍정, 부정, 중립)</span><span class="chip">상담유형 자동분류(트리맵)</span><span class="chip">키워드와 토픽(워드클라우드)</span><span class="chip">이슈어, 급상승, 신규어</span><span class="chip">연관어(방사형)</span><span class="chip">군집 분석</span><span class="chip">VoC, 민원지수</span><span class="chip">준수, 금칙어</span><span class="chip">요약(1, 2, 3순위)</span></div>
+<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">검색 조건</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">채널별</span><span class="chip">고객별</span><span class="chip">상담유형별</span><span class="chip">기간별</span><span class="chip">발화자별</span><span class="chip">성별, 연령</span><span class="chip">시나리오ID</span><span class="chip">AND, OR, NOT</span></div>
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">엔진 알고리즘</div><table><thead><tr><th>항목</th><th>방식</th></tr></thead><tbody>
 <tr><td>형태소 분석</td><td>Rule + 확률(HMM) + 도메인 사전</td></tr><tr><td>개체명 인식</td><td>Rule + 딥러닝</td></tr>
 <tr><td>의도 분석</td><td>5앙상블 KNN·NB·SVM·DL·PATTERN + BERT</td></tr><tr><td>문서 요약</td><td>BART + TextRank</td></tr></tbody></table></div></div>
@@ -1390,9 +1390,9 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card" style="margin-bottom:16px"><h3>종합 품질 게이지</h3><div class="gaugewrap"><canvas id="qaGauge"></canvas></div></div>
         <div class="card"><h3>평가기준표, 자동평가 <span class="r" style="color:var(--dim);font-size:11px">전수분석, 음성+문자 통합</span></h3>
           <table><thead><tr><th>평가항목</th><th>배점</th><th>자동/수동</th><th>이행</th><th>점수</th><th>조치</th></tr></thead><tbody id="qaBody"></tbody></table>
-          <div class="hint" style="padding:12px 18px">수동 항목 점수는 셀 클릭 후 직접 입력 → 총점·평균 자동 재계산, 이의제기(GAP) 등록 지원</div></div>
+          <div class="hint" style="padding:12px 18px">수동 항목 점수는 셀 클릭 후 직접 입력 → 총점과 평균 자동 재계산, 이의제기(GAP) 등록 지원</div></div>
         <div class="card" style="margin-top:16px"><h3>코칭 관리 <span class="r"><button class="primary" onclick="qaCoachAdd()">+ 코칭 등록</button></span></h3>
-          <div style="padding:12px 18px"><input id="qaCoachIn" aria-label="코칭 대상·내용 입력" onkeydown="if(event.key==='Enter')qaCoachAdd()" placeholder="코칭 대상·내용 입력 (예: 김상담 - 끝인사 사후멘트 보완)" style="width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px"/><div id="qaCoachLog" style="margin-top:10px"><div class="row" style="padding:6px 0;color:var(--dim)">등록된 코칭이 없습니다.</div></div></div></div>
+          <div style="padding:12px 18px"><input id="qaCoachIn" aria-label="코칭 대상과 내용 입력" onkeydown="if(event.key==='Enter')qaCoachAdd()" placeholder="코칭 대상과 내용 입력 (예: 김상담 - 끝인사 사후멘트 보완)" style="width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px"/><div id="qaCoachLog" style="margin-top:10px"><div class="row" style="padding:6px 0;color:var(--dim)">등록된 코칭이 없습니다.</div></div></div></div>
       <div class="card" style="margin-top:16px"><h3>QA 자동판정 프로세스</h3>
 <div class="flow" style="padding:20px 18px;flex-wrap:wrap">
 <div class="node"><span class="ty call">수집</span><b>녹취, STT</b></div><div class="arrow"></div>
@@ -1416,14 +1416,14 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div style="display:flex;flex-direction:column;gap:16px">
             <div class="card"><h3>통합검색 (RAG 연계)</h3>
               <div style="padding:12px 18px"><div style="display:flex;gap:8px"><input id="kmsq3" aria-label="지식 검색" placeholder="지식 검색" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter')kmsSearch('kmsq3','kmsAns3')"/><button class="primary" onclick="kmsSearch('kmsq3','kmsAns3')">검색</button></div><div id="kmsAns3" style="margin-top:10px"></div>
-              <div class="hint" style="padding:8px 0 0">형태소·유의어 확장, 오타정정, 하이라이팅, 권한 필터, RAG 생성 연계</div></div></div>
+              <div class="hint" style="padding:8px 0 0">형태소와 유의어 확장, 오타정정, 하이라이팅, 권한 필터, RAG 생성 연계</div></div></div>
             <div class="card"><h3>지식컨텐츠 <span class="r">현재 분류 <b id="kmsCatLabel">전체</b> <button onclick="kmsFilter('전체')">전체보기</button> <button onclick="kmsAutoTag()">자동 태깅</button> <button class="primary" onclick="kmsAdd()">+ 등록</button></span></h3>
               <table><thead><tr><th>제목</th><th>소관부서</th><th>버전</th><th>감수상태</th><th>감수 워크플로우</th></tr></thead><tbody id="kdocBody"></tbody></table>
               <div class="hint" style="padding:8px 18px">감수요청 → (상신) 감수중 → 승인/반려, 개정 시 버전 상향, 분류 트리 클릭으로 필터</div></div>
           </div>
         </div>
       <div class="card" style="margin-top:16px"><h3>KMS 상세 기능</h3><div style="padding:14px 18px">
-<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">기능 그룹</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">개인화(메뉴·페이지·콘텐츠)</span><span class="chip">지식컨텐츠(목록·조회·등록)</span><span class="chip">목차 트리·공동편집(Check in/out)</span><span class="chip">히스토리·버전비교</span><span class="chip">감수 워크플로우</span><span class="chip">용어사전</span><span class="chip">Q&A</span><span class="chip">통합게시판</span><span class="chip">통계</span></div>
+<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">기능 그룹</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">개인화(메뉴, 페이지, 콘텐츠)</span><span class="chip">지식컨텐츠(목록, 조회, 등록)</span><span class="chip">목차 트리·공동편집(Check in/out)</span><span class="chip">히스토리와 버전비교</span><span class="chip">감수 워크플로우</span><span class="chip">용어사전</span><span class="chip">Q&A</span><span class="chip">통합게시판</span><span class="chip">통계</span></div>
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">통합검색 파이프라인</div><div class="flow" style="padding:6px 0">
 <div class="node"><span class="ty call">색인</span><b>수집, 전처리, 역파일</b></div><div class="arrow"></div>
 <div class="node"><span class="ty llm">질의</span><b>형태소, 유의어, 오타정정</b></div><div class="arrow"></div>
@@ -1444,7 +1444,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div style="display:flex;flex-direction:column;gap:16px">
             <div class="card"><h3>모델 성능</h3><div class="chartbody"><canvas id="nluPerf"></canvas></div>
               <div class="hint" style="padding:0 18px 12px">정확율(Precision)·재현율(Recall)·F1, 의도 정확도 ≥90%, Confusion Matrix</div></div>
-            <div class="card"><h3>학습·배포</h3>
+            <div class="card"><h3>학습과 배포</h3>
               <div class="row"><span>학습데이터</span><b>의도 1,240, 질의 38,510</b></div>
               <div class="row"><span>앙상블</span><b>PATTERN·KNN·NB·SVM·DL</b></div>
               <div class="row"><span>배포</span><span class="tag pos">승인 후 적용, 롤백 지원</span></div>
@@ -1462,7 +1462,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
  </div>
  <div class="hint" style="padding:0 18px 14px">발화 추가 → 재학습 시 정확도·F1 향상 반영, 배포는 승인 후 적용(스냅샷 롤백)</div></div>
 <div class="card" style="margin-top:16px"><h3>NLU 상세, 성능</h3><div style="padding:14px 18px">
-<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">엔티티, 사전</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">시스템·패턴·정규식 Entity</span><span class="chip">의미태그(날짜·계좌·지역)</span><span class="chip">유사어(양방향/단방향)</span><span class="chip">사용자 사전</span><span class="chip">기분석 사전</span><span class="chip">개체명 사전</span><span class="chip">화행 사전</span><span class="chip">키워드 사전</span></div>
+<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">엔티티, 사전</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">시스템, 패턴, 정규식 Entity</span><span class="chip">의미태그(날짜, 계좌, 지역)</span><span class="chip">유사어(양방향/단방향)</span><span class="chip">사용자 사전</span><span class="chip">기분석 사전</span><span class="chip">개체명 사전</span><span class="chip">화행 사전</span><span class="chip">키워드 사전</span></div>
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">모델 성능</div><table><thead><tr><th>알고리즘</th><th>전체</th><th>맞음</th><th>틀림</th><th>정확율</th><th>F1</th></tr></thead><tbody>
 <tr><td>PATTERN</td><td class="k">38,510</td><td class="k">35,200</td><td class="k">3,310</td><td class="k">91.4%</td><td class="k">90.2</td></tr>
 <tr><td>DL(BERT)</td><td class="k">38,510</td><td class="k">36,400</td><td class="k">2,110</td><td class="k">94.5%</td><td class="k">93.8</td></tr>
@@ -1505,8 +1505,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <table><thead><tr><th>유즈케이스</th><th>방식</th></tr></thead><tbody>
 <tr><td>지식 추천(1~3 최적답변)</td><td>RAG, KBQA / IRQA</td></tr><tr><td>상담 요약(3~4줄)</td><td>BART</td></tr>
 <tr><td>상담유형 추천(대/중/소)</td><td>파인튜닝</td></tr><tr><td>생성형 답변(미정의 의도)</td><td>RAG</td></tr>
-<tr><td>정제·필터링(욕설·예외)</td><td>후처리 모듈</td></tr><tr><td>피드백 재학습</td><td>RLHF</td></tr></tbody></table>
-<div style="padding:14px 18px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">프롬프트 관리</span><span class="chip">파인튜닝(모델·모드·Epoch)</span><span class="chip">RLHF/피드백</span><span class="chip">평가·재학습</span><span class="chip">가드레일·환각제어</span><span class="chip">커스텀 임베딩</span><span class="chip">서빙 50석</span></div></div></div>
+<tr><td>정제와 필터링(욕설, 예외)</td><td>후처리 모듈</td></tr><tr><td>피드백 재학습</td><td>RLHF</td></tr></tbody></table>
+<div style="padding:14px 18px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">프롬프트 관리</span><span class="chip">파인튜닝(모델, 모드, Epoch)</span><span class="chip">RLHF/피드백</span><span class="chip">평가와 재학습</span><span class="chip">가드레일과 환각제어</span><span class="chip">커스텀 임베딩</span><span class="chip">서빙 50석</span></div></div></div>
       </section>
     </div>
   </main>
