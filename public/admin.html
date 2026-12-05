@@ -1336,7 +1336,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           </div>
         </div>
       <div class="card" style="margin-top:16px"><h3>상담 Assist 상세 기능</h3><div style="padding:14px 18px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">실시간 STT 원문과 화자분리</span><span class="chip">키워드 하이라이트와 클리핑</span><span class="chip">지식과 스크립트 추천</span><span class="chip">대화 추천</span><span class="chip">상담요약(후처리)</span><span class="chip">상담유형 자동추천</span><span class="chip">이상 상담 감지와 알람</span><span class="chip">고객 상담이력 자동조회</span><span class="chip">장시간 상담 감지</span><span class="chip">실시간 모니터링(4/8분할)</span><span class="chip">관리자–상담사 메신저</span><span class="chip">실시간 코칭</span><span class="chip">콜봇 인계 요약</span><span class="chip">OB 어시스트(불완전판매)</span><span class="chip">후처리 자동화 연계</span><span class="chip">디스플레이 설정</span><span class="chip">공지사항</span></div>
-<div class="hint" style="padding:10px 0 0">화면 영역: 상단 공지, 좌/중 실시간 대화록, 우 지식추천, 하단 후처리(분류, 요약), 관리자 모드(멀티모드·코칭)</div></div></div>
+<div class="hint" style="padding:10px 0 0">화면 영역: 상단 공지, 좌/중 실시간 대화록, 우 지식추천, 하단 후처리(분류, 요약), 관리자 모드(멀티모드, 코칭)</div></div></div>
       </section>
 
       <section id="view-ta" class="hidden">
@@ -1423,7 +1423,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           </div>
         </div>
       <div class="card" style="margin-top:16px"><h3>KMS 상세 기능</h3><div style="padding:14px 18px">
-<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">기능 그룹</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">개인화(메뉴, 페이지, 콘텐츠)</span><span class="chip">지식컨텐츠(목록, 조회, 등록)</span><span class="chip">목차 트리·공동편집(Check in/out)</span><span class="chip">히스토리와 버전비교</span><span class="chip">감수 워크플로우</span><span class="chip">용어사전</span><span class="chip">Q&A</span><span class="chip">통합게시판</span><span class="chip">통계</span></div>
+<div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">기능 그룹</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">개인화(메뉴, 페이지, 콘텐츠)</span><span class="chip">지식컨텐츠(목록, 조회, 등록)</span><span class="chip">목차 트리와 공동편집(Check in/out)</span><span class="chip">히스토리와 버전비교</span><span class="chip">감수 워크플로우</span><span class="chip">용어사전</span><span class="chip">Q&A</span><span class="chip">통합게시판</span><span class="chip">통계</span></div>
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">통합검색 파이프라인</div><div class="flow" style="padding:6px 0">
 <div class="node"><span class="ty call">색인</span><b>수집, 전처리, 역파일</b></div><div class="arrow"></div>
 <div class="node"><span class="ty llm">질의</span><b>형태소, 유의어, 오타정정</b></div><div class="arrow"></div>
@@ -1467,7 +1467,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <tr><td>PATTERN</td><td class="k">38,510</td><td class="k">35,200</td><td class="k">3,310</td><td class="k">91.4%</td><td class="k">90.2</td></tr>
 <tr><td>DL(BERT)</td><td class="k">38,510</td><td class="k">36,400</td><td class="k">2,110</td><td class="k">94.5%</td><td class="k">93.8</td></tr>
 <tr class="subtot"><td>통합(앙상블)</td><td class="k">38,510</td><td class="k">36,900</td><td class="k">1,610</td><td class="k">95.8%</td><td class="k">95.1</td></tr></tbody></table>
-<div class="hint" style="padding:8px 0 0">Precision·Recall·F1·Accuracy + Confusion Matrix, 샘플 수치, 학습데이터(의도·질의·답변·시나리오) 정합성 자동검사, 배포 승인→적용·스냅샷 복원</div></div></div>
+<div class="hint" style="padding:8px 0 0">Precision, Recall, F1, Accuracy와 Confusion Matrix, 샘플 수치, 학습데이터(의도, 질의, 답변, 시나리오) 정합성 자동검사, 배포 승인 후 적용과 스냅샷 복원</div></div></div>
       </section>
 
       <section id="view-sllm" class="hidden">
@@ -2449,10 +2449,10 @@ document.addEventListener('keydown',function(e){
  else if(e.key==='Escape'){var _wb=document.querySelector('.wavebg.on');if(_wb&&typeof waveClose==='function'){waveClose();return;}var _cs2=document.querySelector('.csatbg.on');if(_cs2&&typeof csatSubmit==='function'){csatSubmit(0);return;}if(typeof closePops==='function'){var _opn=document.querySelector('.popup.show');closePops();if(_opn){var _tr=_opn.closest?_opn.closest('[aria-haspopup]'):null;if(_tr&&_tr.focus)try{_tr.focus();}catch(e2){}}}if(typeof tmClose==='function')tmClose();var sd=document.querySelector('.side');if(sd&&sd.classList.contains('open'))toggleSide();var tb=document.getElementById('tourbg');if(tb&&tb.classList.contains('on'))tourEnd();}
  else if(e.key==='?'){toast('⌨ 단축키: ⌘/Ctrl+K 명령 팔레트, / 검색, D 다크, H 홈, ESC 닫기');}});
 /* ===== 온보딩 투어 ===== */
-var TOUR=[['','CallBot AICC 포털에 오신 것을 환영합니다','콜봇 상담·실시간 어시스트·통합통계·AI 엔진까지 34개 화면을 한 곳에서 운영합니다.'],
-['','실시간 음성 콜봇 샘플','좌측 「음성 상담」에서 마이크로 실제 음성 상담을 체험하세요. STT·감정·정확도가 실시간 표시됩니다.'],
+var TOUR=[['','CallBot AICC 포털에 오신 것을 환영합니다','콜봇 상담, 실시간 어시스트, 통합통계, AI 엔진까지 34개 화면을 한 곳에서 운영합니다.'],
+['','실시간 음성 콜봇 샘플','좌측 「음성 상담」에서 마이크로 실제 음성 상담을 체험하세요. STT, 감정, 정확도가 실시간 표시됩니다.'],
 ['','실집계 통합통계','「통합통계」의 오늘/1주일전/1개월전 필터를 누르면 표·차트가 실제로 재집계됩니다. 차트를 클릭하면 상세로 이동합니다.'],
-['','상담지원 AI','상담 Assist·TA·QA·KMS·NLU·sLLM에서 요약·분석·감수·학습을 실제로 실행할 수 있습니다.'],
+['','상담지원 AI','상담 Assist, TA, QA, KMS, NLU, sLLM에서 요약, 분석, 감수, 학습을 실행할 수 있습니다.'],
 ['⌨','편의 기능','상단 다크모드, 검색(단축키 /), 엑셀/PDF 내보내기, H 홈 단축키를 활용하세요.']];
 var tourIdx=0;
 function startTour(){tourIdx=0;try{_mSave();}catch(e){}document.getElementById('tourbg').classList.add('on');renderTour();setTimeout(function(){var b=document.getElementById('tourNextBtn');if(b)try{b.focus();}catch(e){}},40);}
