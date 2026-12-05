@@ -1372,7 +1372,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">검색 조건</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">채널별</span><span class="chip">고객별</span><span class="chip">상담유형별</span><span class="chip">기간별</span><span class="chip">발화자별</span><span class="chip">성별, 연령</span><span class="chip">시나리오ID</span><span class="chip">AND, OR, NOT</span></div>
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">엔진 알고리즘</div><table><thead><tr><th>항목</th><th>방식</th></tr></thead><tbody>
 <tr><td>형태소 분석</td><td>Rule + 확률(HMM) + 도메인 사전</td></tr><tr><td>개체명 인식</td><td>Rule + 딥러닝</td></tr>
-<tr><td>의도 분석</td><td>5앙상블 KNN·NB·SVM·DL·PATTERN + BERT</td></tr><tr><td>문서 요약</td><td>BART + TextRank</td></tr></tbody></table></div></div>
+<tr><td>의도 분석</td><td>5앙상블 KNN, NB, SVM, DL, PATTERN + BERT</td></tr><tr><td>문서 요약</td><td>BART + TextRank</td></tr></tbody></table></div></div>
       </section>
 
       <section id="view-qamgmt" class="hidden">
@@ -1401,7 +1401,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <div class="node"><span class="ty dtmf">진단</span><b>표준스크립트 이행률</b></div><div class="arrow"></div>
 <div class="node"><span class="ty end">후속</span><b>공유, GAP, 코칭</b></div></div>
 <div style="padding:0 18px 12px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">필수어</span><span class="chip">금칙어</span><span class="chip">유사어</span><span class="chip">진단제외</span></div></div>
-<div class="hint" style="padding:0 18px 16px">7-Step: 기준설정 → 모니터링 계획 → 자동/수동 평가·불완전판매 검수 → 이상징후 자동분류 → 스크립트·키워드 관리 → 상담사·셀프 모니터링 → 맞춤 코칭</div></div>
+<div class="hint" style="padding:0 18px 16px">7단계: 기준 설정, 모니터링 계획, 자동 및 수동 평가와 불완전판매 검수, 이상징후 자동분류, 스크립트와 키워드 관리, 상담사와 셀프 모니터링, 맞춤 코칭 순</div></div>
       </section>
 
       <section id="view-kms" class="hidden">
@@ -1429,7 +1429,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <div class="node"><span class="ty llm">질의</span><b>형태소, 유의어, 오타정정</b></div><div class="arrow"></div>
 <div class="node"><span class="ty cond">랭킹</span><b>필드가중, 근접도, 권한</b></div><div class="arrow"></div>
 <div class="node"><span class="ty end">생성</span><b>하이라이팅, RAG</b></div></div>
-<div class="hint" style="padding:6px 0 0">감수: 감수요청 → 감수중 → 감수완료(승인/반려·알림), DRM 자동처리, 대/중/소/세 분류</div></div></div>
+<div class="hint" style="padding:6px 0 0">감수: 감수요청, 감수중, 감수완료 순(승인, 반려, 알림), DRM 자동처리, 대, 중, 소, 세 분류</div></div></div>
       </section>
 
       <section id="view-nlu" class="hidden">
@@ -1500,7 +1500,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <div class="node"><span class="ty call">연계</span><b>상담AP</b></div>
           </div>
           <div style="padding:0 18px 8px;display:flex;gap:6px;flex-wrap:wrap"><span class="chip">프롬프트 관리</span><span class="chip">지식추천 확장</span><span class="chip">생성형 답변</span><span class="chip">상담유형 추천</span><span class="chip">Human Feedback 재학습</span></div>
-          <div class="hint" style="padding:8px 18px 16px">프롬프트 인스트럭터(Use-case별) → KBQA/IRQA → 생성형 답변 → 평가·재학습 (문서 기준, 고유명 일반화)</div></div>
+          <div class="hint" style="padding:8px 18px 16px">프롬프트 인스트럭터(업무별), KBQA와 IRQA, 생성형 답변, 평가와 재학습 순</div></div>
       <div class="card" style="margin-top:16px"><h3>sLLM 유즈케이스, LLMOps</h3>
 <table><thead><tr><th>유즈케이스</th><th>방식</th></tr></thead><tbody>
 <tr><td>지식 추천(1~3 최적답변)</td><td>RAG, KBQA / IRQA</td></tr><tr><td>상담 요약(3~4줄)</td><td>BART</td></tr>
@@ -1813,7 +1813,7 @@ function animBars(){clearInterval(barsId);barsId=setInterval(()=>{document.query
 function renderDash(){const tot=totIn+totOut;$('#kCalls').textContent=turns+' 건';$('#kCost').textContent='₩'+won();
   const emt=emo.pos+emo.neu+emo.neg;if(emt)$('#kCsat').textContent=(3.5+1.5*emo.pos/emt).toFixed(1)+'/5';
   mkBar('cVol',['09','10','11','12','13','14','15','16','17','18'],DAYS[0].inHr.map(function(v,i){return Math.max(0,(i===9?v+turns*40:v)+Math.round(Math.sin(liveTick*0.7+i)*9));}));
-  mkDonut('cType',['콜봇처리','연계·멀티모달','상담사연결','거부·이탈'],[DAYS[0].inRes[0]+completed,DAYS[0].inRes[1]+DAYS[0].inRes[2]+Math.max(tools-completed,0),DAYS[0].inRes[4]+escalated,DAYS[0].inRes[5]+DAYS[0].inRes[6]],['#2f6bff','#7c3aed','#1a8f54','#d23a5a']);
+  mkDonut('cType',['콜봇처리','연계 및 멀티모달','상담사연결','거부와 이탈'],[DAYS[0].inRes[0]+completed,DAYS[0].inRes[1]+DAYS[0].inRes[2]+Math.max(tools-completed,0),DAYS[0].inRes[4]+escalated,DAYS[0].inRes[5]+DAYS[0].inRes[6]],['#2f6bff','#7c3aed','#1a8f54','#d23a5a']);
   const cum=[];let a=0;costSeries.forEach(c=>{a+=c;cum.push(Math.round(a*100)/100);});mkLine('cCost',cum.length?cum.map((_,i)=>'턴'+(i+1)):['9시','11시','13시','15시','17시','19시'],cum.length?cum:[1.8,2.6,2.1,3.4,2.9,3.2]);
   var _ce=CALLLOG.filter(function(c){return c.day<1;}),_ep=_ce.filter(function(c){return c.emo[1]==='pos';}).length,_en=_ce.filter(function(c){return c.emo[1]==='neg';}).length;mkDonut('cEmo',['긍정','중립','불만'],[_ep*9+emo.pos+40,(_ce.length-_ep-_en)*9+emo.neu+30,_en*9+emo.neg+8],['#16a34a','#2563EB','#ef4444']);
   const f=$('#feed');f.innerHTML=feed.length?feed.map(x=>`<div class="it"><b>${x.t}</b> ${x.d.replace(/</g,'&lt;')}<span class="tm">${x.tm}</span></div>`).join(''):'<div class="it">아직 활동이 없습니다.<span class="tm">--:--</span></div>';}
@@ -1865,7 +1865,7 @@ function monFetchStats(){if(monStatsTried)return;monStatsTried=true;
  try{fetch('/api/health',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
   if(!d||!d.speech)return;var el=document.getElementById('monSpeech');if(!el)return;
   var sp=d.speech,fmt=function(x,def){if(!x)return def;var t=x.active||x.requested||def;if(x.forced_sim)t+='(sim강제)';return t;};
-  el.textContent='· 엔진 STT '+fmt(sp.stt,'gemini')+' / TTS '+fmt(sp.tts,'edge')+(sp.speech_live?', 실연동 게이트 ON':'');
+  el.textContent='엔진 STT '+fmt(sp.stt,'gemini')+' / TTS '+fmt(sp.tts,'edge')+(sp.speech_live?', 실연동 게이트 ON':'');
   el.title='음성엔진 프로바이더 상태(/api/health)';}).catch(function(){});}catch(e2){}}
 /* B145: 음성엔진(STT/TTS) 프로바이더 health 카드 — 읽기전용 GET 조회. 실호출·키 노출 없음 */
 var _shLoaded=false;
@@ -2200,7 +2200,7 @@ var DAYS=(function(){var arr=[],inHW=[42,88,168,96,75,110,150,128,90,40],outHW=[
 function _selDays(p){return DAYS.slice(0,p==='1개월전'?30:p==='1주일전'?7:1);}
 function _sumArr(days,key){return days.reduce(function(a,day){return day[key].map(function(v,i){return v+(a[i]||0);});},[]);}
 function rStatin(){var f=activeFilters('statin'),days=_selDays(f.period),d=_sumArr(days,'inRes');
- mkDonut('chStatin',['콜봇처리','연계처리','멀티모달','문자·알림','상담사연결','콜봇거부','고객이탈'],d,['#2f6bff','#16a3a3','#7c3aed','#d97706','#1a8f54','#9aa4b6','#d23a5a']);
+ mkDonut('chStatin',['콜봇처리','연계처리','멀티모달','문자 및 알림','상담사연결','콜봇거부','고객이탈'],d,['#2f6bff','#16a3a3','#7c3aed','#d97706','#1a8f54','#9aa4b6','#d23a5a']);
  var tot=d.reduce(function(a,b){return a+b;},0),done=d[0]+d[1]+d[2]+d[3],nc=tot-done,pd=tot?(done/tot*100):0;
  var e1=document.getElementById('statinDone'),e2=document.getElementById('statinNot');if(e1)e1.textContent=done.toLocaleString()+' ('+pd.toFixed(1)+'%)';if(e2)e2.textContent=nc.toLocaleString()+' ('+(100-pd).toFixed(1)+'%)';_tbl('tbStatin',f,statinRow,1);}
 function rStatout(){var f=activeFilters('statout');mkBar('chStatout',['Greeting','안내성공','재통화약속','문자발송','거부','이탈'],_sumArr(_selDays(f.period),'outRes'));_tbl('tbStatout',f,statoutRow,1);}
@@ -2673,7 +2673,7 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e
 /* ===== A/B 프롬프트 편집 ===== */
 function abLoadPrompts(){try{var sv=JSON.parse(localStorage.getItem('cb_abtest')||'null');if(sv){ABTEST.A.name=sv.an||ABTEST.A.name;ABTEST.A.prompt=sv.ap||ABTEST.A.prompt;ABTEST.B.name=sv.bn||ABTEST.B.name;ABTEST.B.prompt=sv.bp||ABTEST.B.prompt;ABTEST.active=sv.act||ABTEST.active;}}catch(e){}
  var g=function(id,v){var e=document.getElementById(id);if(e)e.value=v;};g('abNameA',ABTEST.A.name);g('abPromptA',ABTEST.A.prompt);g('abNameB',ABTEST.B.name);g('abPromptB',ABTEST.B.prompt);abMarkActive();}
-function abMarkActive(){['A','B'].forEach(function(k){var b=document.getElementById('abAct'+k);if(b)b.classList.toggle('on',ABTEST.active===k);});var a=document.getElementById('abActive');if(a)a.textContent='· 현재 운영: 변형 '+ABTEST.active+' ('+ABTEST[ABTEST.active].name+')';}
+function abMarkActive(){['A','B'].forEach(function(k){var b=document.getElementById('abAct'+k);if(b)b.classList.toggle('on',ABTEST.active===k);});var a=document.getElementById('abActive');if(a)a.textContent='현재 운영: 변형 '+ABTEST.active+' ('+ABTEST[ABTEST.active].name+')';}
 function abSetActive(k){ABTEST.active=k;abMarkActive();abSavePrompts(true);toast('운영 변형 → '+k);}
 function abSavePrompts(silent){var g=function(id){return (document.getElementById(id)||{}).value||'';};ABTEST.A.name=g('abNameA').trim()||ABTEST.A.name;ABTEST.A.prompt=g('abPromptA').trim()||ABTEST.A.prompt;ABTEST.B.name=g('abNameB').trim()||ABTEST.B.name;ABTEST.B.prompt=g('abPromptB').trim()||ABTEST.B.prompt;
  try{localStorage.setItem('cb_abtest',JSON.stringify({an:ABTEST.A.name,ap:ABTEST.A.prompt,bn:ABTEST.B.name,bp:ABTEST.B.prompt,act:ABTEST.active}));}catch(e){}
@@ -2703,7 +2703,7 @@ function renderJourney(){var el=document.getElementById('journeyMap');if(!el||ty
  el.innerHTML=stages.map(function(sg,i){var w=(sg[1]*100).toFixed(0),cnt=Math.round(d.inTot*sg[1]),drop=i>0?((stages[i-1][1]-sg[1])/stages[i-1][1]*100):0;
   return '<div style="display:flex;align-items:center;gap:12px;margin-bottom:9px"><div style="width:78px;font-size:12px;font-weight:700;color:var(--mut)">'+sg[0]+'</div><div style="flex:1;background:var(--panel2);border-radius:8px;overflow:hidden"><div style="width:'+w+'%;background:linear-gradient(90deg,'+sg[2]+','+_hex2rgba(sg[2],.55)+');color:#fff;padding:9px 12px;font-size:12px;font-weight:800;white-space:nowrap;transition:width .7s cubic-bezier(.2,.7,.2,1)">'+cnt.toLocaleString()+'콜, '+w+'%</div></div><div style="width:62px;font-size:11px;font-weight:700;color:'+(drop>8?'var(--red)':'var(--dim)')+';text-align:right">'+(i>0?'▼'+drop.toFixed(0)+'%':'—')+'</div></div>';}).join('');}
 function renderSankey(){var el=document.getElementById('sankey');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0],tot=d.inTot;
- var outs=[['콜봇 처리',d.inRes[0],'#1a8f54'],['연계·멀티모달',d.inRes[1]+d.inRes[2],'#7c3aed'],['문자·알림',d.inRes[3],'#2f6bff'],['상담사 연결',d.inRes[4],'#c47d12'],['거부·이탈',d.inRes[5]+d.inRes[6],'#d23a5a']];
+ var outs=[['콜봇 처리',d.inRes[0],'#1a8f54'],['연계 및 멀티모달',d.inRes[1]+d.inRes[2],'#7c3aed'],['문자 및 알림',d.inRes[3],'#2f6bff'],['상담사 연결',d.inRes[4],'#c47d12'],['거부와 이탈',d.inRes[5]+d.inRes[6],'#d23a5a']];
  var W=700,H=300,lx=40,lw=26,rx=W-190,gap=5,lh=H-20,sum=outs.reduce(function(a,o){return a+o[1];},0);
  var svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:300px;overflow:visible">';
  svg+='<rect x="'+lx+'" y="10" width="'+lw+'" height="'+lh+'" rx="5" fill="#2f6bff"/>';
@@ -3003,7 +3003,7 @@ function wbRun(){
 }
 function wbRender(d,append){
   var p=d.payload||{},dl=d.delivery||{},dim=p.dimensions||{};
-  var rows=Object.keys(dim).map(function(k){var v=dim[k]||{};return '<tr><td>'+wbEsc(k)+'</td><td style="text-align:center">'+wbEsc(v.score)+'</td><td>'+wbEsc(v.label)+(v.negated?' <span style="color:var(--mut)">· 부정 표현 반영</span>':'')+'</td></tr>';}).join('');
+  var rows=Object.keys(dim).map(function(k){var v=dim[k]||{};return '<tr><td>'+wbEsc(k)+'</td><td style="text-align:center">'+wbEsc(v.score)+'</td><td>'+wbEsc(v.label)+(v.negated?' <span style="color:var(--mut)">(부정 표현 반영)</span>':'')+'</td></tr>';}).join('');
   if(!rows)rows='<tr><td colspan="3" style="color:var(--mut)">미응답 — 항목별 점수 없음</td></tr>';
   var dtag=dl.skipped?'<span class="tag neu">발송 안 함(콜백 URL 미지정, 페이로드만 생성)</span>'
     :(dl.delivered?'<span class="tag pos">웹훅 전송 성공, 시도 '+wbEsc(dl.attempts||1)+'회</span>'
@@ -3482,7 +3482,7 @@ function renderBuilder(k){var d=SCN[k];if(!d)return;
  fl+='<div class="arrow"></div><div class="node addnode" onclick="bAddNode()"><span class="ty" style="background:var(--panel);color:var(--mut)">추가</span><b>+ 노드</b></div>';
  document.getElementById('bflow').innerHTML=fl;
  document.getElementById('bedge').innerHTML=(d.edge||[]).map(function(e){return '<span class="chip">'+esc(e)+'</span>';}).join('');
- var sc='<table><thead><tr><th style="width:58px"></th><th>단계/의도</th><th>콜봇 발화</th><th>고객 발화 예시</th><th>분기·처리</th></tr></thead><tbody>';
+ var sc='<table><thead><tr><th style="width:58px"></th><th>단계/의도</th><th>콜봇 발화</th><th>고객 발화 예시</th><th>분기와 처리</th></tr></thead><tbody>';
  for(var j=0;j<d.script.length;j++){var r=d.script[j];sc+='<tr><td style="white-space:nowrap"><button id="rmvu'+j+'" class="rmv" type="button" aria-label="위로 이동" title="위로 이동" onclick="bMoveRow('+j+',-1)"'+(j===0?' disabled':'')+'>▲</button><button id="rmvd'+j+'" class="rmv" type="button" aria-label="아래로 이동" title="아래로 이동" onclick="bMoveRow('+j+',1)"'+(j===d.script.length-1?' disabled':'')+'>▼</button><button class="ndel" aria-label="삭제" style="position:static" onclick="bDelRow('+j+')">✕</button></td><td contenteditable="true" onblur="bEdit('+j+',0,this.textContent)"><b>'+esc(r[0])+'</b></td><td contenteditable="true" onblur="bEdit('+j+',1,this.textContent)">'+esc(r[1])+'</td><td contenteditable="true" onblur="bEdit('+j+',2,this.textContent)" style="color:var(--mut)">'+esc(r[2])+'</td><td contenteditable="true" onblur="bEdit('+j+',3,this.textContent)" style="color:var(--mut)">'+esc(r[3])+'</td></tr>';}
  sc+='</tbody></table><div style="padding:10px 0 0"><button onclick="bAddRow()">+ 단계 추가</button></div>';document.getElementById('bscript').innerHTML=sc;
  var _bv=document.getElementById('bValid');if(_bv){_bv.style.display='none';_bv.innerHTML='';}
@@ -3492,7 +3492,7 @@ function bDelNode(i){var d=SCN[curScn];if(d&&d.flow.length>1){_bPush();d.flow.sp
 function bAddNode(){var d=SCN[curScn];if(!d)return;var ty=(prompt('노드 유형 입력 (call/llm/dtmf/cond/end)','llm')||'').trim();if(!ty)return;var lb=(prompt('노드 이름','새 노드')||'').trim();var valid=['call','llm','dtmf','cond','end'].indexOf(ty)>=0?ty:'llm';_bPush();d.flow.push([NTY[valid]||valid,lb||'새 노드',valid]);renderBuilder(curScn);toast(({ko:'노드 추가됨',en:'Node added',ja:'ノードを追加'})[LANG]||'노드 추가됨');}
 function bEdit(j,c,t){if(SCN[curScn]&&SCN[curScn].script[j]){var _v=(t||'').trim();if(SCN[curScn].script[j][c]!==_v){_bPush();SCN[curScn].script[j][c]=_v;}}}
 function bDelRow(j){var d=SCN[curScn];if(d){_bPush();d.script.splice(j,1);renderBuilder(curScn);toast(({ko:'단계 삭제',en:'Step deleted',ja:'ステップを削除'})[LANG]||'단계 삭제');}}
-function bAddRow(){var d=SCN[curScn];if(d){_bPush();d.script.push(['새 단계','콜봇 발화 입력','고객 발화 예시','분기·처리']);renderBuilder(curScn);toast(({ko:'단계 추가됨',en:'Step added',ja:'ステップを追加'})[LANG]||'단계 추가됨');}}
+function bAddRow(){var d=SCN[curScn];if(d){_bPush();d.script.push(['새 단계','콜봇 발화 입력','고객 발화 예시','분기와 처리']);renderBuilder(curScn);toast(({ko:'단계 추가됨',en:'Step added',ja:'ステップを追加'})[LANG]||'단계 추가됨');}}
 /* B139: 시나리오 검증 강화 — 오류/경고 분리, 결과 패널(aria-live) 출력. 전부 로컬 검사(서버·실발신 없음) */
 var BTY=['call','llm','dtmf','cond','end'];
 function bValidate(){var d=SCN[curScn];if(!d)return;var fl=d.flow||[],sc=d.script||[];var er=[],wn=[];
@@ -3614,7 +3614,7 @@ console.log('%cCallBot BUILD B149, 2026-09-01','color:#be5535;font-weight:800');
   </nav>
   <div class="wavebg" id="wavebg" role="dialog" aria-modal="true" aria-labelledby="waveTitle" onclick="if(event.target===this)waveClose()"><div class="wavebox"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b id="waveTitle">녹취 재생</b><button aria-label="재생 닫기" onclick="waveClose()">✕</button></div><div id="waveSvg" style="height:90px;background:var(--panel2);border-radius:10px;overflow:hidden"></div><div style="display:flex;align-items:center;gap:10px;margin-top:12px"><button class="primary" id="wavePlay" onclick="waveToggle()">▶ 재생</button><div style="flex:1;height:6px;background:var(--line2);border-radius:4px;overflow:hidden"><div id="waveProg" style="height:100%;width:0;background:var(--warm)"></div></div><span id="waveTime" style="font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums">00:00</span></div><div class="hint" style="padding:8px 0 0">STT 구간 하이라이트, 화자분리, 배속(샘플)</div></div></div>
   <div class="csatbg" id="csatbg" role="dialog" aria-modal="true" aria-label="상담 만족도 평가"><div class="csatbox"><div style="font-size:30px;margin-bottom:6px"></div><h3 style="margin:0 0 4px">상담은 만족스러우셨나요?</h3><p style="color:var(--mut);font-size:13px;margin:0 0 14px">별점을 남겨주세요</p><div id="csatStars" style="font-size:32px;letter-spacing:6px;cursor:pointer;margin-bottom:14px"></div><div style="display:flex;gap:8px;justify-content:center"><button onclick="csatSubmit(0)">건너뛰기</button></div></div></div>
-  <div class="cmdbg" id="cmdbg" role="dialog" aria-modal="true" aria-label="명령 팔레트" onclick="if(event.target===this)cmdClose()"><div class="cmdbox"><input id="cmdIn" role="combobox" aria-expanded="false" aria-controls="cmdList" aria-autocomplete="list" aria-label="화면·기능 검색" placeholder="화면·기능 검색 (예: 통계, 지식, A/B)" oninput="cmdRender()"/><div id="cmdList" role="listbox" aria-label="검색 결과"></div><div class="cmdhint">↑↓ 이동, Enter 실행, Esc 닫기</div></div></div>
+  <div class="cmdbg" id="cmdbg" role="dialog" aria-modal="true" aria-label="명령 팔레트" onclick="if(event.target===this)cmdClose()"><div class="cmdbox"><input id="cmdIn" role="combobox" aria-expanded="false" aria-controls="cmdList" aria-autocomplete="list" aria-label="화면과 기능 검색" placeholder="화면과 기능 검색 (예: 통계, 지식, A/B)" oninput="cmdRender()"/><div id="cmdList" role="listbox" aria-label="검색 결과"></div><div class="cmdhint">↑↓ 이동, Enter 실행, Esc 닫기</div></div></div>
 <script>
 /* 보이스 스튜디오(09-29) — 서버는 한 줄씩 소리만 준다(/api/voice-studio). 형식 변환·AI 안내 음성 이어 붙이기·ZIP 은 브라우저에서.
    AI 생성 표시: 모든 WAV 의 LIST/INFO 에 「AI 생성」 기록(ISFT·ICMT). 복제 목소리는 AI 안내 음성 붙이기가 기본으로 켜진다. */
@@ -3652,7 +3652,7 @@ function vsLoadFile(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;v
 function vsRender(){var el=document.getElementById('vsOut');var done=Object.keys(VS.out).filter(function(k){return VS.out[k].blob;}).length;
   document.getElementById('vsSummary').textContent=VS.rows.length?(done+' / '+VS.rows.length+'건'):'0건';document.getElementById('vsZipBtn').disabled=!done||VS.busy;
   if(!VS.rows.length){el.innerHTML='<div class="summary" style="padding:12px 10px">아직 만든 멘트가 없습니다. 대본을 넣고 <b>▶ 전체 만들기</b>를 누르세요.</div>';return;}
-  el.innerHTML='<table><caption class="sr-only">만든 멘트 목록</caption><thead><tr><th scope="col">#</th><th scope="col">파일 이름</th><th scope="col">문장</th><th scope="col">상태</th><th scope="col">길이</th><th scope="col">듣기·받기</th></tr></thead><tbody>'+VS.rows.map(function(r,i){var o=VS.out[r.name]||{};
+  el.innerHTML='<table><caption class="sr-only">만든 멘트 목록</caption><thead><tr><th scope="col">#</th><th scope="col">파일 이름</th><th scope="col">문장</th><th scope="col">상태</th><th scope="col">길이</th><th scope="col">듣기와 받기</th></tr></thead><tbody>'+VS.rows.map(function(r,i){var o=VS.out[r.name]||{};
     var st=o.err?'<span class="tag" style="background:#fde8ec;color:#b3261e">'+vsEsc(o.err)+'</span>':o.blob?'<span class="tag" style="background:#e6f4ea;color:#1a7f37">완료</span>':o.busy?'<span class="tag neu">만드는 중…</span>':'<span class="tag neu">대기</span>';
     var act=o.blob?'<button onclick="vsPlay(\''+vsEsc(r.name)+'\')" aria-label="'+vsEsc(r.name)+' 듣기">▶ 듣기</button> <a class="btn" download="'+vsEsc(r.name)+'.wav" href="'+o.url+'">받기</a>':'<button onclick="vsOne('+i+')" '+(VS.busy?'disabled':'')+'>만들기</button>';
     return '<tr><td>'+(i+1)+'</td><td><code>'+vsEsc(r.name)+'.wav</code></td><td style="white-space:normal;min-width:260px">'+vsEsc(r.text)+' <span style="color:var(--mut);font-size:11px">('+r.text.length+'자)</span></td><td>'+st+'</td><td>'+(o.sec?o.sec.toFixed(1)+'초':'—')+'</td><td>'+act+'</td></tr>';}).join('')+'</tbody></table>';}
