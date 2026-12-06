@@ -2011,9 +2011,9 @@ function _cmRender(m){
   +_cmTile('평균 턴',_cmAvg(m.avg_turns),'')
   +'</div>';
  if(m.partial)
-  out+='<div style="font-size:11px;color:var(--mut);margin-top:9px">부분 표본 — 관측 구간 '+_osEsc(_cmWin(m.window_sec))+'. 선택한 기간 전체를 대표하지 않습니다.</div>';
+  out+='<div style="font-size:11px;color:var(--mut);margin-top:9px">부분 표본, 관측 구간'+_osEsc(_cmWin(m.window_sec))+'. 선택한 기간 전체를 대표하지 않습니다.</div>';
  if(col.errors||col.orphan_finishes||col.dropped||col.stale_opens)
-  out+='<div role="alert" style="font-size:11px;color:#b26b16;margin-top:6px">수집 이상 — 오류 '+_osNum(col.errors)+', 시작 누락 종료 '+_osNum(col.orphan_finishes)+', 버림 '+_osNum(col.dropped)+', 종료 누락 만료 '+_osNum(col.stale_opens)+'건. 집계가 실제보다 적게 잡혔을 수 있습니다.</div>';
+  out+='<div role="alert" style="font-size:11px;color:#b26b16;margin-top:6px">수집 이상: 오류'+_osNum(col.errors)+', 시작 누락 종료 '+_osNum(col.orphan_finishes)+', 버림 '+_osNum(col.dropped)+', 종료 누락 만료 '+_osNum(col.stale_opens)+'건. 집계가 실제보다 적게 잡혔을 수 있습니다.</div>';
  var d=m.definition;
  if(d&&d.bot_completed)
   out+='<div style="font-size:10.5px;color:var(--dim);margin-top:8px">‘봇 완결’ 기준: '+_osEsc(d.bot_completed)+'</div>';
@@ -2204,7 +2204,7 @@ function rStatin(){var f=activeFilters('statin'),days=_selDays(f.period),d=_sumA
  var tot=d.reduce(function(a,b){return a+b;},0),done=d[0]+d[1]+d[2]+d[3],nc=tot-done,pd=tot?(done/tot*100):0;
  var e1=document.getElementById('statinDone'),e2=document.getElementById('statinNot');if(e1)e1.textContent=done.toLocaleString()+' ('+pd.toFixed(1)+'%)';if(e2)e2.textContent=nc.toLocaleString()+' ('+(100-pd).toFixed(1)+'%)';_tbl('tbStatin',f,statinRow,1);}
 function rStatout(){var f=activeFilters('statout');mkBar('chStatout',['Greeting','안내성공','재통화약속','문자발송','거부','이탈'],_sumArr(_selDays(f.period),'outRes'));_tbl('tbStatout',f,statoutRow,1);}
-function rStatsvc(){var f=activeFilters('statsvc');mkBar('chStatsvc',['주문조회','배송조회','반품·교환','상품문의','결제문의'],_sumArr(_selDays(f.period),'svc'));rStatsvcTbl(f);}
+function rStatsvc(){var f=activeFilters('statsvc');mkBar('chStatsvc',['주문조회','배송조회','반품, 교환','상품문의','결제문의'],_sumArr(_selDays(f.period),'svc'));rStatsvcTbl(f);}
 function rChan(){var f=activeFilters('chan'),days=_selDays(f.period);var a=days.reduce(function(acc,d){var hr=chanHours(d,f.type);return hr.map(function(v,i){return v+(acc[i]||0);});},[]);
  mkLine('chChan',['09','10','11','12','13','14','15','16','17','18'],a);rChanTbl(f);var cap=(f.type==='전체'||!f.type)?300:200,t0=chanHours(DAYS[0],f.type),mn=Math.min.apply(null,t0),mx=Math.max.apply(null,t0),av=Math.round(t0.reduce(function(x,y){return x+y;},0)/t0.length);_set('chanNow',Math.round(t0[t0.length-1])+'/'+cap);_set('chanMin',Math.round(mn));_set('chanAvg',av);_set('chanMax',Math.round(mx));}
 /* 43차: 자체 학습 전화 STT(GOWON) 상태 — /api/stt 의 health 블록만 그린다.
@@ -2251,7 +2251,7 @@ function rChanTbl(f){var tb=document.getElementById('tbChan');if(!tb)return;var 
  var h='<tr class="subtot"><td>소계</td>'+cel(st(days))+'</tr>';
  var g=f.mode==='비교'?_cmpRows():days.map(function(d,i){return [_dstr(i),[d]];});
  h+=g.map(function(o){return '<tr><td>'+o[0]+'</td>'+cel(st(o[1]))+'</tr>';}).join('');tb.innerHTML=h;}
-var SVCNAME=[['1','주문','주문조회'],['2','배송','배송조회'],['3','반품','반품·교환'],['4','상품','상품문의'],['5','결제','결제문의']];
+var SVCNAME=[['1','주문','주문조회'],['2','배송','배송조회'],['3','반품','반품, 교환'],['4','상품','상품문의'],['5','결제','결제문의']];
 var SVCRATIO=[[0.778,0.071,0.048,0.017,0.054,0.032],[0.735,0.112,0.041,0.018,0.053,0.041],[0.303,0.197,0.237,0.039,0.145,0.079],[0.177,0.258,0.323,0.026,0.135,0.081],[0.139,0.181,0.107,0.018,0.061,0.03]];
 function rStatsvcTbl(f){var tb=document.getElementById('tbStatsvc');if(!tb)return;var svc=_sumArr(_selDays(f.period),'svc'),sub=[0,0,0,0,0,0,0];
  var rows=SVCNAME.map(function(nm,i){var inp=svc[i]||0,r=[inp].concat(SVCRATIO[i].map(function(x){return Math.round(inp*x);}));for(var k=0;k<7;k++)sub[k]+=r[k];return {nm:nm,r:r};});
@@ -2290,14 +2290,14 @@ function acctToggle(el){var on=el.classList.contains('pos');el.classList.toggle(
 function acctAdd(){var b=document.getElementById('acctBody');if(!b)return;var n=b.querySelectorAll('tr').length+1,tr=document.createElement('tr');tr.innerHTML='<td>신규사용자'+n+'</td><td>user'+n+'@callbot</td><td>통계 조회</td><td>운영 현황</td><td>ID/PW</td><td><span class="tag pos" onclick="acctToggle(this)" style="cursor:pointer">활성</span></td>';b.appendChild(tr);toast(({ko:'사용자 추가됨',en:'User added',ja:'ユーザーを追加'})[LANG]||'사용자 추가됨');}
 function renderMmhist(){var el=document.getElementById('mmBody');if(!el)return;
  var q=((document.getElementById('mmQ')||{}).value||'').trim(),tf='전체';document.querySelectorAll('#view-mmhist .seg button.on').forEach(function(b){var t=b.textContent.trim();if(['전체','멀티모달','보이는 ARS'].indexOf(t)>=0)tf=t;});
- var svcmap={'주문조회':'주문상세','배송조회':'배송추적','반품·교환':'반품접수','상품문의':'상품안내','결제문의':'영수증발급'};
+ var svcmap={'주문조회':'주문상세','배송조회':'배송추적','반품, 교환':'반품접수','상품문의':'상품안내','결제문의':'영수증발급'};
  var rows=CALLLOG.filter(function(c){return c.day<7;}).map(function(c,i){var kind=(i%2===0)?'멀티모달':'보이는 ARS';return {c:c,kind:kind,svc:svcmap[c.scn]||c.scn};});
  if(tf!=='전체')rows=rows.filter(function(r){return r.kind===tf;});
  if(q)rows=rows.filter(function(r){return (r.c.ph+r.svc).indexOf(q)>=0;});
  if(!rows.length){el.innerHTML='<tr><td colspan="10" style="color:var(--dim)">이력이 없습니다.</td></tr>';return;}
  el.innerHTML=rows.slice(0,40).map(function(r){var c=r.c,mm=parseInt(c.t.slice(3)),end=c.t.slice(0,3)+('0'+((mm+3)%60)).slice(-2);return '<tr><td>'+r.kind+'</td><td>'+_dstr(c.day).slice(5)+'</td><td>'+c.ph+'</td><td>'+c.t+'</td><td>'+end+'</td><td>00:0'+c.dur+'</td><td>'+r.svc+'</td><td>'+(r.kind==='멀티모달'?'사용완료':'자동런칭')+'</td><td><a onclick="toast(\'여정 보기 (샘플)\')" style="color:var(--accent);cursor:pointer">보기</a></td><td><a onclick="toast(\'로그 조회 (샘플)\')" style="color:var(--accent);cursor:pointer">조회</a></td></tr>';}).join('');}
 function renderDocs(){var el=document.getElementById('docsBody');if(!el)return;var svc=_sumArr(_selDays('1주일전'),'svc');
- var items=[['반품·교환','반품 접수서',svc[2]],['결제','거래 영수증',svc[4]],['배송','배송 확인서',svc[1]],['상품','상품 설명서',Math.round(svc[3]*0.6)],['멤버십','등급 안내문',Math.round(svc[3]*0.3)]];
+ var items=[['반품, 교환','반품 접수서',svc[2]],['결제','거래 영수증',svc[4]],['배송','배송 확인서',svc[1]],['상품','상품 설명서',Math.round(svc[3]*0.6)],['멤버십','등급 안내문',Math.round(svc[3]*0.3)]];
  items.sort(function(a,b){return b[2]-a[2];});
  el.innerHTML=items.map(function(it,i){var req=it[2],snd=Math.round(req*0.95),done=Math.round(req*0.82);return '<tr><td>'+(i+1)+'</td><td>'+it[0]+'</td><td>'+it[1]+'</td><td class="k">'+req.toLocaleString()+'</td><td class="k">'+snd.toLocaleString()+'</td><td class="k">'+done.toLocaleString()+'</td></tr>';}).join('');}
 /* ===== KMS 감수 워크플로우 ===== */
@@ -2328,7 +2328,7 @@ function qaEdit(i,t){var v=parseInt(t);if(isNaN(v)||v<0)v=0;if(v>QAITEMS[i][1])v
 function qaGap(name){toast('이의제기(GAP) 등록: '+name);}
 function qaCoachAdd(){var inp=document.getElementById('qaCoachIn'),v=(inp.value||'').trim();if(!v){toast(({ko:'코칭 내용을 입력하세요',en:'Please enter coaching content',ja:'コーチング内容を入力してください'})[LANG]||'코칭 내용을 입력하세요');return;}var log=document.getElementById('qaCoachLog'),t=new Date().toTimeString().slice(0,5);if(log.querySelector('.dim,[style*="dim"]')||/등록된 코칭이 없습니다/.test(log.innerHTML))log.innerHTML='';log.innerHTML='<div class="row" style="padding:6px 0"><span>'+t+', '+esc(v)+'</span><span class="tag pos">등록</span></div>'+log.innerHTML;inp.value='';toast(({ko:'코칭 등록됨',en:'Coaching saved',ja:'コーチングを登録'})[LANG]||'코칭 등록됨');}
 /* ===== NLU 학습데이터·재학습 ===== */
-var INTENTS=[{name:'업무 접수(신청·변경)',cnt:6310,acc:97.1},{name:'예약 및 접수 신청',cnt:4820,acc:96.2},{name:'접수 확인 문의',cnt:2140,acc:93.4},{name:'멤버십 포인트',cnt:1980,acc:92.0},{name:'필요서류 안내',cnt:1240,acc:94.5},{name:'상담사 연결',cnt:880,acc:90.8}];
+var INTENTS=[{name:'업무 접수(신청, 변경)',cnt:6310,acc:97.1},{name:'예약 및 접수 신청',cnt:4820,acc:96.2},{name:'접수 확인 문의',cnt:2140,acc:93.4},{name:'멤버십 포인트',cnt:1980,acc:92.0},{name:'필요서류 안내',cnt:1240,acc:94.5},{name:'상담사 연결',cnt:880,acc:90.8}];
 var NLUPERF=[93,91,92,92];
 function renderNluData(){var el=document.getElementById('nluIntents');if(el){el.innerHTML=INTENTS.map(function(it,i){var tg=it.acc>=95?'pos':it.acc>=90?'neu':'neg',lb=it.acc>=95?'우수':it.acc>=90?'양호':'개선';return '<tr><td>'+it.name+'</td><td class="k">'+it.cnt.toLocaleString()+'</td><td class="k">'+it.acc.toFixed(1)+'%</td><td><span class="tag '+tg+'">'+lb+'</span></td><td><button onclick="nluAddUtter('+i+')">발화+</button></td></tr>';}).join('');}
  var cm=document.getElementById('nluCM');if(cm){var labs=['반품','주문','결제','상품','멤버십','불만'],h='<table style="font-size:13px;border-collapse:collapse;min-width:520px"><thead><tr><th style="padding:8px 14px"></th>'+labs.map(function(l){return '<th style="padding:8px 14px;font-weight:800">'+l+'</th>';}).join('')+'</tr></thead><tbody>';
@@ -2377,7 +2377,7 @@ function _tmap(list,x,y,w,h,out){if(list.length===1){out.push({x:x,y:y,w:w,h:h,e
 function renderTreemap(id,data){var el=document.getElementById(id);if(!el)return;var items=data.slice().sort(function(a,b){return b.v-a.v;}),out=[];_tmap(items,0,0,100,100,out);
  el.innerHTML=out.map(function(r){var big=r.w>17&&r.h>15;return '<div style="position:absolute;left:'+r.x+'%;top:'+r.y+'%;width:'+r.w+'%;height:'+r.h+'%;background:'+r.e.color+';border:2px solid #fff;box-sizing:border-box;border-radius:7px;overflow:hidden;padding:7px 9px;color:#fff;transition:filter .2s,transform .2s" onmouseover="this.style.filter=\'brightness(1.1)\';this.style.transform=\'scale(1.01)\'" onmouseout="this.style.filter=\'none\';this.style.transform=\'none\'"><div style="font-size:12px;font-weight:800;line-height:1.3">'+(big?r.e.label:'')+'</div><div style="font-size:'+(big?'16px':'11px')+';font-weight:800">'+r.e.v.toLocaleString()+(big?'건':'')+'</div></div>';}).join('');}
 function renderWordcloud(id,words){var el=document.getElementById(id);if(!el)return;el.innerHTML=words.slice().sort(function(a,b){return b.v-a.v;}).map(function(w){var size=13+w.v/6,col=w.s==='neg'?'#d23a5a':w.s==='pos'?'#1a8f54':'#8a857e';return '<span style="font-size:'+size.toFixed(0)+'px;font-weight:'+(w.v>60?800:600)+';color:'+col+';margin:3px 9px;display:inline-block;transition:transform .2s;cursor:default" onmouseover="this.style.transform=\'scale(1.18)\'" onmouseout="this.style.transform=\'none\'">'+w.t+'</span>';}).join('');}
-var TA_TREE=[{label:'주문·배송',v:2240,color:'#2f6bff'},{label:'반품·교환',v:1580,color:'#be5535'},{label:'결제·정산',v:860,color:'#7c3aed'},{label:'상품문의',v:640,color:'#16a3a3'},{label:'멤버십',v:410,color:'#d97706'},{label:'기타',v:220,color:'#9aa4b6'}];
+var TA_TREE=[{label:'주문, 배송',v:2240,color:'#2f6bff'},{label:'반품, 교환',v:1580,color:'#be5535'},{label:'결제, 정산',v:860,color:'#7c3aed'},{label:'상품문의',v:640,color:'#16a3a3'},{label:'멤버십',v:410,color:'#d97706'},{label:'기타',v:220,color:'#9aa4b6'}];
 var TA_WORDS=[{t:'환불',v:96,s:'neg'},{t:'주문조회',v:80,s:'pos'},{t:'배송지연',v:72,s:'neu'},{t:'불량',v:64,s:'neg'},{t:'교환',v:58,s:'neu'},{t:'빠른처리',v:52,s:'pos'},{t:'친절',v:46,s:'pos'},{t:'파손',v:44,s:'neg'},{t:'품질',v:40,s:'neg'},{t:'쿠폰',v:38,s:'pos'},{t:'취소',v:36,s:'neg'},{t:'재고',v:34,s:'neu'},{t:'영수증',v:30,s:'neu'},{t:'적립',v:28,s:'pos'},{t:'멤버십',v:26,s:'neu'},{t:'응대',v:24,s:'pos'}];
 function renderTaViz(){renderTreemap('taTree',TA_TREE);renderWordcloud('taCloud',TA_WORDS);if(typeof renderTaTimeline==='function')renderTaTimeline();
  if(typeof DAYS!=='undefined'){var d=DAYS[0];_set('taInflow',d.inTot.toLocaleString()+' 콜');}
@@ -2460,7 +2460,7 @@ function renderTour(){var t=TOUR[tourIdx];document.getElementById('tourIcon').te
  document.getElementById('tourDots').innerHTML=TOUR.map(function(_,i){return '<i class="'+(i===tourIdx?'on':'')+'"></i>';}).join('');
  document.getElementById('tourPrevBtn').style.display=tourIdx===0?'none':'';document.getElementById('tourNextBtn').textContent=tourIdx===TOUR.length-1?'시작하기':'다음';}
 /* B131: 투어 단계 이동 시 스크린리더 안내(aria-live) */
-function _tourSay(){try{srSay(TOUR[tourIdx][1]+' — '+(tourIdx+1)+'/'+TOUR.length+' 단계');}catch(e){}}
+function _tourSay(){try{srSay(TOUR[tourIdx][1]+', '+(tourIdx+1)+'/'+TOUR.length+' 단계');}catch(e){}}
 function tourNext(){if(tourIdx<TOUR.length-1){tourIdx++;renderTour();_tourSay();}else tourEnd();}
 function tourPrev(){if(tourIdx>0){tourIdx--;renderTour();_tourSay();}}
 function tourEnd(){document.getElementById('tourbg').classList.remove('on');saveSetting('tour','1');try{_mRestore();}catch(e){}}
@@ -2653,7 +2653,7 @@ function _exportRows(view){
  if(typeof _selDays==='function'){
    if(view==='statin'){var d=_sumArr(_selDays('1개월전'),'inRes');return [['구분','콜봇처리','연계','멀티모달','문자','상담사','거부','이탈'],['최근30일'].concat(d)];}
    if(view==='statout'){var o=_sumArr(_selDays('1개월전'),'outRes');return [['구분','Greeting','안내성공','재통화','문자','거부','이탈'],['최근30일'].concat(o)];}
-   if(view==='statsvc'){var v=_sumArr(_selDays('1개월전'),'svc');return [['서비스','인입'],['주문조회',v[0]],['배송조회',v[1]],['반품·교환',v[2]],['상품문의',v[3]],['결제문의',v[4]]];}
+   if(view==='statsvc'){var v=_sumArr(_selDays('1개월전'),'svc');return [['서비스','인입'],['주문조회',v[0]],['배송조회',v[1]],['반품, 교환',v[2]],['상품문의',v[3]],['결제문의',v[4]]];}
    if(view==='calls'&&typeof CALLLOG!=='undefined')return [['세션ID','채널','유형','결과']].concat(CALLLOG.slice(0,50).map(function(c){return [c.sid,c.ch,c.scn,c.rl];}));
  }
  return [['(데이터 없음)']];}
@@ -2682,7 +2682,7 @@ function abSavePrompts(silent){var g=function(id){return (document.getElementByI
 function renderHealth(){var el=document.getElementById('healthBanner');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0],sys=d.sys,err=sys[1]+sys[3]+sys[5],delay=sys[0]+sys[2]+sys[4];
  var now=(typeof monState!=='undefined'&&monState)?monState.filter(function(r){return r.st==='진행';}).length:2;
  var rate=Math.round((d.inRes[0]+d.inRes[1])/d.inTot*100),ov=err>2?['이상','neg']:delay>26?['주의','neu']:['정상','pos'];
- var items=[['시스템 상태',ov[0],ov[1]],['활성 세션',now+' 콜','neu'],['STT·SOE·TTS','지연 '+delay+', 장애 '+err,err>2?'neg':delay>26?'neu':'pos'],['평균 응답','1.4s','pos'],['봇 처리율',rate+'%',rate>=70?'pos':'neu']];
+ var items=[['시스템 상태',ov[0],ov[1]],['활성 세션',now+' 콜','neu'],['STT, SOE, TTS','지연 '+delay+', 장애 '+err,err>2?'neg':delay>26?'neu':'pos'],['평균 응답','1.4s','pos'],['봇 처리율',rate+'%',rate>=70?'pos':'neu']];
  el.innerHTML=items.map(function(x){return '<div class="hpill '+x[2]+'"><b>'+x[0]+'</b><span class="st">'+x[1]+'</span></div>';}).join('');}
 function renderMonGauge(){if(typeof mkGauge!=='function')return;var d=(typeof DAYS!=='undefined')?DAYS[0]:null;var rate=d?Math.round((d.inRes[0]+d.inRes[1])/d.inTot*100):72;mkGauge('monGauge',rate,100,rate>=75?'#1a8f54':rate>=60?'#c47d12':'#d23a5a');}
 /* ===== 감정 타임라인·응답 히트맵·리포트 요약 ===== */
@@ -2693,13 +2693,13 @@ function renderSysHeat(){var el=document.getElementById('sysHeat');if(!el||typeo
  for(var r=0;r<hrs.length;r++){h+='<tr><td style="font-weight:700;padding:5px 8px">'+hrs[r]+'시</td>';for(var c=0;c<cols.length;c++){var isErr=c%2===1,mx=isErr?2:5,v=Math.floor(rng()*(mx+1)),al=v/(mx||1),bg=v?(isErr?'rgba(210,58,90,'+(0.14+al*0.68)+')':'rgba(196,125,18,'+(0.10+al*0.6)+')'):'transparent',cl=(v&&al>0.6)?'#fff':'inherit';h+='<td style="text-align:center;padding:5px 8px;background:'+bg+';color:'+cl+';border-radius:4px">'+v+'</td>';}h+='</tr>';}h+='</tbody></table>';el.innerHTML=h;}
 async function reportSummary(){var el=document.getElementById('repSum');if(!el)return;el.innerHTML=(typeof skel==='function')?skel(3):'생성 중…';
  var t=DAYS.slice(0,7),tin=t.reduce(function(a,d){return a+d.inTot;},0),tout=t.reduce(function(a,d){return a+d.outTot;},0),d0=DAYS[0],proc=Math.round((d0.inRes[0]+d0.inRes[1])/d0.inTot*100),svc=_sumArr(_selDays('1주일전'),'svc');
- var text='최근 7일 인바운드 '+tin.toLocaleString()+'콜, 아웃바운드 '+tout.toLocaleString()+'콜. 오늘 봇 처리율 '+proc+'%, 상담사 전환 '+d0.inRes[4]+'건. 서비스 유형: 주문조회 '+svc[0]+', 반품·교환 '+svc[2]+', 결제문의 '+svc[4]+'.';
+ var text='최근 7일 인바운드 '+tin.toLocaleString()+'콜, 아웃바운드 '+tout.toLocaleString()+'콜. 오늘 봇 처리율 '+proc+'%, 상담사 전환 '+d0.inRes[4]+'건. 서비스 유형: 주문조회 '+svc[0]+', 반품, 교환 '+svc[2]+', 결제문의 '+svc[4]+'.';
  try{var r=await fetch('/api/assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:'summary',text:'다음 콜센터 운영 지표를 임원 보고용으로 요약하라. '+text})});var dd=(await r.json()).result||{};
    if(dd.summary){el.innerHTML='<div class="summary"><b>요약</b> '+esc(dd.summary)+'</div>'+(dd.points||[]).map(function(p){return '<div class="summary" style="margin-top:3px">• '+esc(p)+'</div>';}).join('')+(dd.action?'<div class="summary" style="margin-top:6px"><b>제언</b> '+esc(dd.action)+'</div>':'');return;}}catch(e){}
  el.innerHTML='<div class="summary"><b>요약</b> '+esc(text)+'</div><div class="summary" style="margin-top:5px;color:var(--dim)">봇 처리율 '+(proc>=70?'양호(목표 달성)':'개선 필요')+', 반품, 환불 응대 스크립트 및 지식 최신화 권장, 아웃바운드 재컨택 캠페인 지속</div>';}
 /* ===== 여정 퍼널·Sankey·지식 자동태깅 ===== */
 function renderJourney(){var el=document.getElementById('journeyMap');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0];
- var stages=[['인입',1.0,'#2f6bff'],['IVR 응답',0.98,'#2f6bff'],['본인확인',0.92,'#16a3a3'],['의도 분석',0.88,'#7c3aed'],['정책·처리',0.76,'#c47d12'],['완결',0.68,'#1a8f54']];
+ var stages=[['인입',1.0,'#2f6bff'],['IVR 응답',0.98,'#2f6bff'],['본인확인',0.92,'#16a3a3'],['의도 분석',0.88,'#7c3aed'],['정책 처리',0.76,'#c47d12'],['완결',0.68,'#1a8f54']];
  el.innerHTML=stages.map(function(sg,i){var w=(sg[1]*100).toFixed(0),cnt=Math.round(d.inTot*sg[1]),drop=i>0?((stages[i-1][1]-sg[1])/stages[i-1][1]*100):0;
   return '<div style="display:flex;align-items:center;gap:12px;margin-bottom:9px"><div style="width:78px;font-size:12px;font-weight:700;color:var(--mut)">'+sg[0]+'</div><div style="flex:1;background:var(--panel2);border-radius:8px;overflow:hidden"><div style="width:'+w+'%;background:linear-gradient(90deg,'+sg[2]+','+_hex2rgba(sg[2],.55)+');color:#fff;padding:9px 12px;font-size:12px;font-weight:800;white-space:nowrap;transition:width .7s cubic-bezier(.2,.7,.2,1)">'+cnt.toLocaleString()+'콜, '+w+'%</div></div><div style="width:62px;font-size:11px;font-weight:700;color:'+(drop>8?'var(--red)':'var(--dim)')+';text-align:right">'+(i>0?'▼'+drop.toFixed(0)+'%':'—')+'</div></div>';}).join('');}
 function renderSankey(){var el=document.getElementById('sankey');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0],tot=d.inTot;
@@ -2793,7 +2793,7 @@ function renderLogs(){var el=document.getElementById('logABody');if(!el)return;v
 var repSched=null;
 function reportSchedule(){var cur=repSched?('현재: '+repSched):'미설정';var v=prompt('리포트 자동 발송 주기 입력 (매일 08:00 / 매주 월 09:00 / 매월 1일 / 해제)','매일 08:00');if(v===null)return;v=v.trim();if(v==='해제'||!v){repSched=null;saveSetting('repsched','');}else{repSched=v;saveSetting('repsched',v);}renderSchedInfo();toast(repSched?('리포트 예약: '+repSched):'예약 해제');}
 function renderSchedInfo(){var el=document.getElementById('schedInfo');if(!el)return;try{if(!repSched)repSched=localStorage.getItem('cb_repsched')||null;}catch(e){}el.textContent=repSched?('자동 발송 예약: '+repSched+', 담당자 이메일로 PDF 리포트 발송'):'';}
-var NOTICES=[{t:'7/1 02:00~04:00 STT 엔진 정기 점검 예정',lv:'info'},{t:'반품, 환불 정책 개정 반영(7/1) — 지식 최신화 필요',lv:'warn'}];
+var NOTICES=[{t:'7/1 02:00~04:00 STT 엔진 정기 점검 예정',lv:'info'},{t:'반품, 환불 정책 개정 반영(7/1), 지식 최신화 필요',lv:'warn'}];
 function renderNotice(){var el=document.getElementById('noticeBar');if(!el)return;if(!NOTICES.length){el.style.display='none';return;}el.style.display='';var n=NOTICES[0];
  el.style.cssText='padding:9px 22px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:10px;'+(n.lv==='warn'?'background:var(--amberbg);color:var(--warm2)':'background:#eaf2ff;color:#2747c9')+';border-bottom:1px solid var(--line)';
  el.innerHTML='<span style="flex:1">'+n.t+'</span>'+(NOTICES.length>1?'<button onclick="noticeNext()" style="font-size:11px">다음('+NOTICES.length+')</button>':'')+'<button aria-label="공지 닫기" onclick="noticeClose()" style="font-size:11px">✕</button>';}
@@ -2922,7 +2922,7 @@ function reasonAdd(){var name=(prompt('사유명','신규 상담사유')||'').tr
 function saveReasons(){try{localStorage.setItem('cb_reasons',JSON.stringify(REASONS));}catch(e){}}
 function loadReasons(){try{var v=JSON.parse(localStorage.getItem('cb_reasons')||'null');if(Array.isArray(v)&&v.length)REASONS=v;}catch(e){}}
 /* ===== 스크립트 라이브러리·CSAT 설문 ===== */
-var SCRIPTS={'인사':['안녕하세요, 고객센터입니다. 무엇을 도와드릴까요?','네 고객님, 반갑습니다. 성함과 연락처 확인 부탁드립니다.'],'사과':['불편을 드려 대단히 죄송합니다. 즉시 확인해 드리겠습니다.','기다리게 해서 죄송합니다. 최대한 빠르게 처리하겠습니다.'],'안내':['환불은 승인 후 결제수단 기준 2~3영업일 내 처리됩니다.','불량 상품은 무상 반품·교환이 가능하며 수거 후 재배송해 드립니다.'],'마무리':['도움이 되셨길 바랍니다. 이용해 주셔서 감사합니다.','추가 문의사항 있으시면 언제든 연락 주세요. 좋은 하루 되세요.']};
+var SCRIPTS={'인사':['안녕하세요, 고객센터입니다. 무엇을 도와드릴까요?','네 고객님, 반갑습니다. 성함과 연락처 확인 부탁드립니다.'],'사과':['불편을 드려 대단히 죄송합니다. 즉시 확인해 드리겠습니다.','기다리게 해서 죄송합니다. 최대한 빠르게 처리하겠습니다.'],'안내':['환불은 승인 후 결제수단 기준 2~3영업일 내 처리됩니다.','불량 상품은 무상 반품과 교환이 가능하며 수거 후 재배송해 드립니다.'],'마무리':['도움이 되셨길 바랍니다. 이용해 주셔서 감사합니다.','추가 문의사항 있으시면 언제든 연락 주세요. 좋은 하루 되세요.']};
 var scriptCat='인사';
 function renderScripts(){var cats=document.getElementById('scriptCats');if(cats)cats.innerHTML=Object.keys(SCRIPTS).map(function(c){return '<span class="chip" onclick="scriptCat=\''+c+'\';renderScripts()" style="cursor:pointer;'+(c===scriptCat?'background:var(--warmbg);color:var(--warm2)':'')+'">'+c+'</span>';}).join('');
  var q=(document.getElementById('scriptQ')||{}).value||'';q=q.trim();var items;if(q){items=[];Object.keys(SCRIPTS).forEach(function(c){SCRIPTS[c].forEach(function(t){if(t.indexOf(q)>=0)items.push(t);});});}else{items=SCRIPTS[scriptCat]||[];}
