@@ -630,7 +630,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-chat" class="hidden">
         <div class="grid">
           <div class="card" style="display:flex;flex-direction:column"><h3>실시간 대화</h3><div style="padding:10px 14px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:12px;color:var(--mut)">샘플</b><span class="seg demoSel"><button class="on" data-k="welfare" onclick="pickDemo('welfare')">고객 문의 상담</button><button data-k="trio" onclick="pickDemo('trio')">예약 및 접수</button><button data-k="refund" onclick="pickDemo('refund')">반품, 환불</button><button data-k="integrity" onclick="pickDemo('integrity')">여신 청렴도 조사</button><button data-k="overdue" onclick="pickDemo('overdue')">연체 안내</button></span></div><div id="chat"></div>
-            <div class="hint">예: “예약 변경하고 싶어요” → “주민센터 안 가고 되나요?” → “네”.</div>
+            <div class="hint">예: “예약 변경하고 싶어요”, “주민센터 안 가고 되나요?”, “네” 순으로 말합니다.</div>
             <div class="inbar"><input id="msg" aria-label="메시지 입력" placeholder="메시지 입력 후 Enter…" autocomplete="off"/><button class="primary" onclick="send()">보내기</button></div></div>
           <div style="display:flex;flex-direction:column;gap:16px">
             <div class="card"><h3>토큰 / 비용</h3><div class="row"><span>이번 턴</span><b id="tturn">in 0 / out 0</b></div>
@@ -1408,8 +1408,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="kmsgrid">
           <div class="card"><h3>분류체계 (트리)</h3>
             <div class="tree">
-              <div class="t1" style="cursor:pointer" onclick="kmsFilter('예금')"><span class="ic">▾</span> 예금</div><div class="t2" onclick="toast('분류: 예금상품')">· 예금상품</div><div class="t2" onclick="toast('분류: 예금금리')">· 예금금리</div><div class="t2" onclick="toast('분류: 예금약관')">· 예금약관</div>
-              <div class="t1" style="cursor:pointer" onclick="kmsFilter('대출')"><span class="ic">▾</span> 대출</div><div class="t2" onclick="toast('분류: 가계대출')">· 가계대출</div><div class="t2" onclick="toast('분류: 상환/연체')">· 상환/연체</div><div class="t2" onclick="toast('분류: 한도조회')">· 한도조회</div>
+              <div class="t1" style="cursor:pointer" onclick="kmsFilter('예금')"><span class="ic">▾</span> 예금</div><div class="t2" onclick="toast('분류: 예금상품')">예금상품</div><div class="t2" onclick="toast('분류: 예금금리')">예금금리</div><div class="t2" onclick="toast('분류: 예금약관')">예금약관</div>
+              <div class="t1" style="cursor:pointer" onclick="kmsFilter('대출')"><span class="ic">▾</span> 대출</div><div class="t2" onclick="toast('분류: 가계대출')">가계대출</div><div class="t2" onclick="toast('분류: 상환/연체')">상환/연체</div><div class="t2" onclick="toast('분류: 한도조회')">한도조회</div>
               <div class="t1" style="cursor:pointer" onclick="kmsFilter('반품, 교환, 환불')"><span class="ic">▸</span> 반품, 교환, 환불</div>
               <div class="t1" style="cursor:pointer" onclick="kmsFilter('배송/결제')"><span class="ic">▸</span> 배송/결제</div>
               <div class="t1" style="cursor:pointer" onclick="kmsFilter('멤버십/적립')"><span class="ic">▸</span> 멤버십/적립</div></div></div>
@@ -1436,9 +1436,9 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="kmsgrid">
           <div class="card"><h3>의도 분류 체계 (대/중/소/세)</h3>
             <div class="tree">
-              <div class="t1"><span class="ic">▾</span> 문의 (대분류)</div><div class="t2">· 예금 › 예금상품 / 예금금리 / 예금약관</div><div class="t2">· 대출 › 상환 / 연체 / 한도</div>
-              <div class="t1"><span class="ic">▾</span> 요청</div><div class="t2">· 반품 / 교환 / 환불</div>
-              <div class="t1"><span class="ic">▾</span> 불만</div><div class="t2">· 배송지연 / 불량 / 오배송</div>
+              <div class="t1"><span class="ic">▾</span> 문의 (대분류)</div><div class="t2">예금: 예금상품 / 예금금리 / 예금약관</div><div class="t2">대출: 상환 / 연체 / 한도</div>
+              <div class="t1"><span class="ic">▾</span> 요청</div><div class="t2">반품 / 교환 / 환불</div>
+              <div class="t1"><span class="ic">▾</span> 불만</div><div class="t2">배송지연 / 불량 / 오배송</div>
               <div class="hint" style="padding:8px 8px 0">멀티 인텐트, 폴백 인텐트(후보 제시), 신뢰도 임계값</div></div>
             <div class="hint" style="padding:0 18px 14px">멀티 인텐트, 폴백 인텐트(후보 제시), 신뢰도 임계값 설정</div></div>
           <div style="display:flex;flex-direction:column;gap:16px">
@@ -1911,7 +1911,7 @@ function _histNote(d){
  if(typeof ret==='number'&&typeof n==='number'&&ret>n)s+=' / 장부 보관 '+_osNum(ret)+'건';
  if(typeof cap==='number'&&cap>0)s+=', 보관 상한 '+_osNum(cap)+'건';
  if(typeof drop==='number'&&drop>0){
-  s+=', <b>상한 초과로 버린 '+_osNum(drop)+'건</b>(복구 불가 — 영속 보관은 [승인 필요])';
+  s+=', <b>상한 초과로 버린 '+_osNum(drop)+'건</b>(복구 불가, 영속 보관은 [승인 필요])';
  }else{
   s+=', 버려진 줄 없음(기록을 고치지는 않습니다)';
  }
@@ -2054,7 +2054,7 @@ function _etAge(sec){
 }
 function _etRow(t){
  var st=ET_STATE[t.state]||[t.state||'—','neu'];
- var sum=t.summary_dropped?'<span style="color:#b26b16">요약 버림 — 개인정보를 가릴 수 없어 싣지 않았습니다</span>'
+ var sum=t.summary_dropped?'<span style="color:#b26b16">요약 버림: 개인정보를 가릴 수 없어 싣지 않았습니다</span>'
   :(t.summary?_osEsc(t.summary):'<span style="color:var(--dim)">요약 없음</span>');
  return '<tr><td style="white-space:nowrap"><code>'+_osEsc(t.id)+'</code></td>'
   +'<td><span class="tag '+st[1]+'">'+_osEsc(st[0])+'</span></td>'
@@ -2311,7 +2311,7 @@ function renderKms(){var el=document.getElementById('kdocBody');if(!el)return;va
   else act='<button onclick="kmsRevise('+i+')">개정</button>';
   return '<tr><td><a onclick="toast(\'문서 열기: '+d.t+'\')" style="color:var(--accent);cursor:pointer">'+d.t+'</a>'+((d.tags&&d.tags.length)?'<div style="margin-top:3px">'+d.tags.map(function(tg){return '<span class="chip" style="font-size:10px;padding:2px 7px">#'+tg+'</span>';}).join(' ')+'</div>':'')+'</td><td>'+d.dept+'</td><td>'+d.ver+'</td><td><span class="tag '+tg+'">'+d.st+'</span></td><td>'+act+'</td></tr>';}).join(''):'<tr><td colspan="5" style="color:var(--dim)">해당 분류 문서가 없습니다.</td></tr>';
  _set('kmsCatLabel',kmsCat);}
-function kmsWf(i,st){KDOCS[i].st=st;renderKms();toast('감수상태 → '+st);}
+function kmsWf(i,st){KDOCS[i].st=st;renderKms();toast('감수 상태: '+st);}
 function kmsRevise(i){var d=KDOCS[i],n=(parseFloat(d.ver.replace('v',''))+0.1).toFixed(1);d.ver='v'+n;d.st='감수요청';renderKms();toast('개정 상신 '+d.ver);}
 function kmsFilter(cat){kmsCat=cat;renderKms();toast('분류: '+cat);}
 function kmsAdd(){var t=(prompt('지식 제목','신규 지식 문서')||'').trim();if(!t)return;var dept=(prompt('소관부서','CS기획')||'').trim();KDOCS.unshift({t:t,cat:kmsCat==='전체'?'반품, 교환, 환불':kmsCat,dept:dept||'CS기획',ver:'v1.0',st:'감수요청'});renderKms();toast(({ko:'지식 등록 (감수요청)',en:'Knowledge submitted (review requested)',ja:'ナレッジを登録（監修依頼）'})[LANG]||'지식 등록 (감수요청)');}
@@ -2336,7 +2336,7 @@ function renderNluData(){var el=document.getElementById('nluIntents');if(el){el.
 function nluAddIntent(){var n=(prompt('의도명 입력','신규 의도')||'').trim();if(!n)return;INTENTS.push({name:n,cnt:0,acc:0});renderNluData();toast('의도 추가: '+n);}
 function nluAddUtter(i){var u=(prompt('학습 발화 입력 (예: 환불하고 싶어요)','')||'').trim();if(!u)return;INTENTS[i].cnt+=1;if(INTENTS[i].acc===0)INTENTS[i].acc=80;renderNluData();toast('발화 추가, '+INTENTS[i].name+' ('+INTENTS[i].cnt.toLocaleString()+'건)');}
 function nluTrain(){var steps=['형태소와 엔티티 전처리','앙상블 학습(KNN, NB, SVM, DL, PATTERN)','교차검증과 F1 산출','스냅샷 생성'],k=0;toast('재학습 시작, 5모델 앙상블');var t=setInterval(function(){if(k<steps.length){toast('학습 중: '+steps[k]);k++;}else{clearInterval(t);NLUPERF=NLUPERF.map(function(x){return Math.min(99,x+Math.random()*1.8);});INTENTS.forEach(function(it){if(it.acc>0)it.acc=Math.min(99,it.acc+Math.random()*0.7);});if(typeof rNlu==='function')rNlu();renderNluData();toast('✓ 재학습 완료, 성능 향상 반영');}},650);}
-function nluDeploy(){toast(({ko:'배포 승인 요청 → 승인 후 적용, 스냅샷 롤백 지원',en:'Deployment approval requested → applied after approval, snapshot rollback supported',ja:'デプロイ承認リクエスト → 承認後に適用, スナップショットロールバック対応'})[LANG]||'배포 승인 요청 → 승인 후 적용, 스냅샷 롤백 지원');}
+function nluDeploy(){toast(({ko:'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다',en:'Deployment approval requested → applied after approval, snapshot rollback supported',ja:'デプロイ承認リクエスト → 承認後に適用, スナップショットロールバック対応'})[LANG]||'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다');}
 /* ===== 상담 Assist 라이브 시뮬레이션 ===== */
 var ADESK_SCRIPT=[['고객','안녕하세요, 어제 주문한 한우세트가 상해서 왔어요.'],['상담사','불편을 드려 죄송합니다. 주문번호 확인 도와드리겠습니다.'],['고객','주문번호는 260630-0421 입니다.'],['상담사','확인했습니다. 불량 상품은 무상 환불이 가능합니다.'],['고객','환불은 언제 되나요?'],['상담사','수거 확인 후 2~3영업일 내 환불됩니다.'],['고객','네 알겠습니다. 감사합니다.'],['상담사','이용해 주셔서 감사합니다. 좋은 하루 되세요.']];
 var adeskTimer=null,adeskSec=0,adeskIdx=0;
@@ -2385,7 +2385,7 @@ function renderTaViz(){renderTreemap('taTree',TA_TREE);renderWordcloud('taCloud'
 /* ===== 에이전트(콜봇) 관리 ===== */
 var AGT=[{name:'인바운드 주문봇',type:'인바운드',ch:'전화 1600-1234',tts:'SunHi(여)',wf:'주문접수 v3',st:'운영'},{name:'이탈고객 재발신봇',type:'아웃바운드',ch:'ACS 070-5163',tts:'SunHi(여)',wf:'이탈재컨택 v2',st:'운영'},{name:'무통장 미입금 안내봇',type:'아웃바운드',ch:'ACS 070-5163',tts:'InJoon(남)',wf:'입금안내 v1',st:'검수'},{name:'반품/교환 상담봇',type:'인바운드',ch:'웹챗·앱',tts:'SunHi(여)',wf:'반품환불 v4',st:'운영'}];
 function renderAgentMgmt(){var el=document.getElementById('agtBody');if(!el)return;el.innerHTML=AGT.map(function(a,i){var tg=a.st==='운영'?'pos':a.st==='중지'?'neg':'neu';return '<tr><td>'+a.name+'</td><td>'+a.type+'</td><td>'+a.ch+'</td><td>'+a.tts+' <a onclick="agtPreview(\''+a.tts+'\')" title="미리듣기" style="color:var(--warm);cursor:pointer">▶</a></td><td><a onclick="show(\'builder\')" style="color:var(--accent);cursor:pointer">'+a.wf+'</a></td><td><span class="tag '+tg+'" onclick="agtToggle('+i+')" style="cursor:pointer">'+a.st+'</span></td></tr>';}).join('');}
-function agtToggle(i){var o=['운영','검수','중지'];AGT[i].st=o[(o.indexOf(AGT[i].st)+1)%3];renderAgentMgmt();toast('상태 → '+AGT[i].st);}
+function agtToggle(i){var o=['운영','검수','중지'];AGT[i].st=o[(o.indexOf(AGT[i].st)+1)%3];renderAgentMgmt();toast('상태: '+AGT[i].st);}
 function agtShowForm(){var f=document.getElementById('agtForm');if(f)f.style.display=(f.style.display==='none'||!f.style.display)?'flex':'none';}
 function agtAdd(){var g=function(id){return ((document.getElementById(id)||{}).value||'').trim();};var name=g('agName');if(!name){toast(({ko:'콜봇명을 입력하세요',en:'Please enter a bot name',ja:'コールボット名を入力してください'})[LANG]||'콜봇명을 입력하세요');return;}AGT.push({name:name,type:g('agType')||'인바운드',ch:g('agCh')||'전화',tts:g('agTts')||'SunHi(여)',wf:g('agWf')||'신규 v1',st:'검수'});renderAgentMgmt();agtShowForm();['agName','agCh','agWf'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});toast('에이전트 생성: '+name+' (검수)');}
 function agtPreview(tts){var msg='안녕하세요, 콜봇 상담 도우미입니다. 무엇을 도와드릴까요?';if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(msg);u.lang='ko-KR';u.rate=1;try{var vs=speechSynthesis.getVoices().filter(function(v){return (v.lang||'').indexOf('ko')>=0;});if(vs.length){var male=tts.indexOf('남')>=0;u.voice=vs.filter(function(v){return male?/injoon|hyunsu|male|남/i.test(v.name):/sunhi|jimin|heami|female|여/i.test(v.name);})[0]||vs[0];}}catch(e){}speechSynthesis.cancel();speechSynthesis.speak(u);toast('TTS 미리듣기: '+tts);}else toast(({ko:'브라우저 TTS 미지원',en:'Browser TTS not supported',ja:'ブラウザTTS非対応'})[LANG]||'브라우저 TTS 미지원');}
@@ -2601,7 +2601,7 @@ function batchCsv(){var r=(_bcCur&&_bcCur.results)||[];
   setTimeout(function(){try{URL.revokeObjectURL(a.href);a.parentNode.removeChild(a);}catch(e){}},1000);
   toast('배치 결과 CSV 내보내기, '+r.length+'건');}catch(e){toast('CSV 내보내기 실패, '+e.message);}}
 async function runBatch(){var btn=document.getElementById('batchBtn'),el=document.getElementById('batchBody');if(!el)return;var scn=(typeof curScn!=='undefined'?curScn:'refund');var cases=_batchCases(scn);_bcCur={scn:scn,cases:cases};
- if(!cases.length){toast(({ko:'테스트 케이스가 없습니다 — 대본 단계에 고객 발화 예시를 추가하세요',en:'No test cases — add customer utterance examples',ja:'テストケースがありません'})[LANG]||'테스트 케이스가 없습니다');return;}
+ if(!cases.length){toast(({ko:'테스트 케이스가 없습니다. 대본 단계에 고객 발화 예시를 추가하세요',en:'No test cases — add customer utterance examples',ja:'テストケースがありません'})[LANG]||'테스트 케이스가 없습니다');return;}
  if(btn){btn.disabled=true;btn.textContent='실행 중…';}el.innerHTML='<tr><td colspan="5" style="color:var(--dim)">배치 실행 중…</td></tr>';
  var out=[],rows=[];for(var i=0;i<cases.length;i++){var c=cases[i],reply='',ok=false,err='';
   var full='';
@@ -2674,7 +2674,7 @@ document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e
 function abLoadPrompts(){try{var sv=JSON.parse(localStorage.getItem('cb_abtest')||'null');if(sv){ABTEST.A.name=sv.an||ABTEST.A.name;ABTEST.A.prompt=sv.ap||ABTEST.A.prompt;ABTEST.B.name=sv.bn||ABTEST.B.name;ABTEST.B.prompt=sv.bp||ABTEST.B.prompt;ABTEST.active=sv.act||ABTEST.active;}}catch(e){}
  var g=function(id,v){var e=document.getElementById(id);if(e)e.value=v;};g('abNameA',ABTEST.A.name);g('abPromptA',ABTEST.A.prompt);g('abNameB',ABTEST.B.name);g('abPromptB',ABTEST.B.prompt);abMarkActive();}
 function abMarkActive(){['A','B'].forEach(function(k){var b=document.getElementById('abAct'+k);if(b)b.classList.toggle('on',ABTEST.active===k);});var a=document.getElementById('abActive');if(a)a.textContent='현재 운영: 변형 '+ABTEST.active+' ('+ABTEST[ABTEST.active].name+')';}
-function abSetActive(k){ABTEST.active=k;abMarkActive();abSavePrompts(true);toast('운영 변형 → '+k);}
+function abSetActive(k){ABTEST.active=k;abMarkActive();abSavePrompts(true);toast('운영 변형: '+k);}
 function abSavePrompts(silent){var g=function(id){return (document.getElementById(id)||{}).value||'';};ABTEST.A.name=g('abNameA').trim()||ABTEST.A.name;ABTEST.A.prompt=g('abPromptA').trim()||ABTEST.A.prompt;ABTEST.B.name=g('abNameB').trim()||ABTEST.B.name;ABTEST.B.prompt=g('abPromptB').trim()||ABTEST.B.prompt;
  try{localStorage.setItem('cb_abtest',JSON.stringify({an:ABTEST.A.name,ap:ABTEST.A.prompt,bn:ABTEST.B.name,bp:ABTEST.B.prompt,act:ABTEST.active}));}catch(e){}
  if(typeof renderAbtest==='function')renderAbtest();abMarkActive();if(!silent)toast(({ko:'프롬프트 저장, 적용됨',en:'Prompt saved, applied',ja:'プロンプトを保存・適用'})[LANG]||'프롬프트 저장, 적용됨');}
@@ -2696,7 +2696,7 @@ async function reportSummary(){var el=document.getElementById('repSum');if(!el)r
  var text='최근 7일 인바운드 '+tin.toLocaleString()+'콜, 아웃바운드 '+tout.toLocaleString()+'콜. 오늘 봇 처리율 '+proc+'%, 상담사 전환 '+d0.inRes[4]+'건. 서비스 유형: 주문조회 '+svc[0]+', 반품·교환 '+svc[2]+', 결제문의 '+svc[4]+'.';
  try{var r=await fetch('/api/assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:'summary',text:'다음 콜센터 운영 지표를 임원 보고용으로 요약하라. '+text})});var dd=(await r.json()).result||{};
    if(dd.summary){el.innerHTML='<div class="summary"><b>요약</b> '+esc(dd.summary)+'</div>'+(dd.points||[]).map(function(p){return '<div class="summary" style="margin-top:3px">• '+esc(p)+'</div>';}).join('')+(dd.action?'<div class="summary" style="margin-top:6px"><b>제언</b> '+esc(dd.action)+'</div>':'');return;}}catch(e){}
- el.innerHTML='<div class="summary"><b>요약</b> '+esc(text)+'</div><div class="summary" style="margin-top:5px;color:var(--dim)">· 봇 처리율 '+(proc>=70?'양호(목표 달성)':'개선 필요')+', 반품, 환불 응대 스크립트 및 지식 최신화 권장, 아웃바운드 재컨택 캠페인 지속</div>';}
+ el.innerHTML='<div class="summary"><b>요약</b> '+esc(text)+'</div><div class="summary" style="margin-top:5px;color:var(--dim)">봇 처리율 '+(proc>=70?'양호(목표 달성)':'개선 필요')+', 반품, 환불 응대 스크립트 및 지식 최신화 권장, 아웃바운드 재컨택 캠페인 지속</div>';}
 /* ===== 여정 퍼널·Sankey·지식 자동태깅 ===== */
 function renderJourney(){var el=document.getElementById('journeyMap');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0];
  var stages=[['인입',1.0,'#2f6bff'],['IVR 응답',0.98,'#2f6bff'],['본인확인',0.92,'#16a3a3'],['의도 분석',0.88,'#7c3aed'],['정책·처리',0.76,'#c47d12'],['완결',0.68,'#1a8f54']];
