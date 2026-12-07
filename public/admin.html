@@ -1396,8 +1396,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <div class="card" style="margin-top:16px"><h3>QA 자동판정 프로세스</h3>
 <div class="flow" style="padding:20px 18px;flex-wrap:wrap">
 <div class="node"><span class="ty call">수집</span><b>녹취, STT</b></div><div class="arrow"></div>
-<div class="node"><span class="ty llm">음성</span><b>파형→균질도→신호등</b></div><div class="arrow"></div>
-<div class="node"><span class="ty cond">문자</span><b>형태소→키워드</b></div><div class="arrow"></div>
+<div class="node"><span class="ty llm">음성</span><b>파형, 균질도, 신호등</b></div><div class="arrow"></div>
+<div class="node"><span class="ty cond">문자</span><b>형태소, 키워드</b></div><div class="arrow"></div>
 <div class="node"><span class="ty dtmf">진단</span><b>표준스크립트 이행률</b></div><div class="arrow"></div>
 <div class="node"><span class="ty end">후속</span><b>공유, GAP, 코칭</b></div></div>
 <div style="padding:0 18px 12px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">필수어</span><span class="chip">금칙어</span><span class="chip">유사어</span><span class="chip">진단제외</span></div></div>
@@ -1728,7 +1728,7 @@ tblSortInit();tblFilterInit();
 (function(){var t=null;try{new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){tblSortInit();tblFilterInit();},250);}).observe(document.body,{childList:true,subtree:true});}catch(e){}})();
 function detectIntent(t){t=t||'';if(/환불/.test(t))return'환불 요청';if(/교환|바꿔/.test(t))return'교환 요청';if(/반품|불량|파손|상했|하자|누락|오배송/.test(t))return'반품/불량';if(/배송|언제|어디|도착|송장|조회|상태/.test(t))return'배송 조회';if(/결제|환불금|카드|영수증|정산/.test(t))return'결제 문의';return'일반 문의';}
 function detectEmo(t){t=t||'';if(/화|짜증|왜|황당|최악|불만|어이|열받/.test(t))return{l:'불만',c:'neg',v:18};if(/감사|고마|좋아|최고|친절|괜찮/.test(t))return{l:'긍정',c:'pos',v:85};return{l:'중립',c:'neu',v:55};}
-function actionsFor(i){return({'반품/불량':['주문 조회로 상품·사유 확인','환불 또는 교환 제시'],'환불 요청':['환불 금액 산정','확정 동의 후 접수'],'교환 요청':['교환 가능 여부 확인','수거/재배송 안내'],'배송 조회':['주문/송장 상태 확인','도착 예정 안내'],'결제 문의':['결제·환불금 내역 확인','정산 일정 안내'],'일반 문의':['의도 파악 질문','관련 정책 안내']}[i]||['의도 파악']);}
+function actionsFor(i){return({'반품/불량':['주문 조회로 상품과 사유 확인','환불 또는 교환 제시'],'환불 요청':['환불 금액 산정','확정 동의 후 접수'],'교환 요청':['교환 가능 여부 확인','수거/재배송 안내'],'배송 조회':['주문/송장 상태 확인','도착 예정 안내'],'결제 문의':['결제와 환불금 내역 확인','정산 일정 안내'],'일반 문의':['의도 파악 질문','관련 정책 안내']}[i]||['의도 파악']);}
 function updateAssist(u){const intent=detectIntent(u),e=detectEmo(u);$('#aIntent').textContent=intent;$('#aEmo').textContent=e.l;$('#aEmo').className='tag '+e.c;$('#aEmoBar').style.width=e.v+'%';
   var _stt=96+Math.floor(Math.random()*4);var _se=document.getElementById('aStt');if(_se)_se.textContent=_stt+'%';var _sb=document.getElementById('aSttBar');if(_sb)_sb.style.width=_stt+'%';$('#aSum').textContent=`고객이 "${(history[0]?history[0].u:u)}" 로 문의. 현재 [${intent}] 처리 중. 총 ${turns}턴.`;$('#aActs').innerHTML=actionsFor(intent).map(a=>`<li>${a}</li>`).join('');emo[e.c]++;return{intent,emo:e};}
 async function api(text){messages.push({role:'user',content:text});
@@ -1741,7 +1741,7 @@ async function api(text){messages.push({role:'user',content:text});
   history.push({u:text,b:st.reply,intent:meta.intent,emo:meta.emo,result:st.transferred?'전환':(usedTool?'완결':'진행'),tok:st.usage.input+st.usage.output});
   pushFeed((usedTool?'환불/교환 처리':st.transferred?'상담사 전환':'응답'),text.slice(0,24));$('#topCost').textContent='₩'+won();logLines(st.log);return st;}
 function pushFeed(t,d){feed.unshift({t,d,tm:new Date().toTimeString().slice(0,5)});}
-function logLines(log){(log||[]).forEach(e=>{let cls='',txt='';if(e.turn==='tool'){cls='t';tools++;txt=''+e.tool+' → '+JSON.stringify(e.out).slice(0,60);}
+function logLines(log){(log||[]).forEach(e=>{let cls='',txt='';if(e.turn==='tool'){cls='t';tools++;txt=''+e.tool+': '+JSON.stringify(e.out).slice(0,60);}
   else if(e.turn==='guard'){cls='g';txt='차단 '+e.tool+' : '+e.blocked;}else if(e.turn==='bot'){txt=''+(e.text||'').slice(0,60);}else return;
   const d=document.createElement('div');d.className='lg';d.innerHTML='<span class="'+cls+'">'+txt.replace(/</g,'&lt;')+'</span>';if($('#log'))$('#log').insertBefore(d,$('#log').firstChild);});}
 function addC(role,t){const d=document.createElement('div');d.className='msg '+(role==='me'?'me2':'bot2');d.textContent=t;$('#chat').appendChild(d);$('#chat').scrollTop=$('#chat').scrollHeight;}
@@ -2336,7 +2336,7 @@ function renderNluData(){var el=document.getElementById('nluIntents');if(el){el.
 function nluAddIntent(){var n=(prompt('의도명 입력','신규 의도')||'').trim();if(!n)return;INTENTS.push({name:n,cnt:0,acc:0});renderNluData();toast('의도 추가: '+n);}
 function nluAddUtter(i){var u=(prompt('학습 발화 입력 (예: 환불하고 싶어요)','')||'').trim();if(!u)return;INTENTS[i].cnt+=1;if(INTENTS[i].acc===0)INTENTS[i].acc=80;renderNluData();toast('발화 추가, '+INTENTS[i].name+' ('+INTENTS[i].cnt.toLocaleString()+'건)');}
 function nluTrain(){var steps=['형태소와 엔티티 전처리','앙상블 학습(KNN, NB, SVM, DL, PATTERN)','교차검증과 F1 산출','스냅샷 생성'],k=0;toast('재학습 시작, 5모델 앙상블');var t=setInterval(function(){if(k<steps.length){toast('학습 중: '+steps[k]);k++;}else{clearInterval(t);NLUPERF=NLUPERF.map(function(x){return Math.min(99,x+Math.random()*1.8);});INTENTS.forEach(function(it){if(it.acc>0)it.acc=Math.min(99,it.acc+Math.random()*0.7);});if(typeof rNlu==='function')rNlu();renderNluData();toast('✓ 재학습 완료, 성능 향상 반영');}},650);}
-function nluDeploy(){toast(({ko:'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다',en:'Deployment approval requested → applied after approval, snapshot rollback supported',ja:'デプロイ承認リクエスト → 承認後に適用, スナップショットロールバック対応'})[LANG]||'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다');}
+function nluDeploy(){toast(({ko:'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다',en:'Deployment approval requested, applied after approval, snapshot rollback supported',ja:'デプロイ承認リクエスト → 承認後に適用, スナップショットロールバック対応'})[LANG]||'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다');}
 /* ===== 상담 Assist 라이브 시뮬레이션 ===== */
 var ADESK_SCRIPT=[['고객','안녕하세요, 어제 주문한 한우세트가 상해서 왔어요.'],['상담사','불편을 드려 죄송합니다. 주문번호 확인 도와드리겠습니다.'],['고객','주문번호는 260630-0421 입니다.'],['상담사','확인했습니다. 불량 상품은 무상 환불이 가능합니다.'],['고객','환불은 언제 되나요?'],['상담사','수거 확인 후 2~3영업일 내 환불됩니다.'],['고객','네 알겠습니다. 감사합니다.'],['상담사','이용해 주셔서 감사합니다. 좋은 하루 되세요.']];
 var adeskTimer=null,adeskSec=0,adeskIdx=0;
@@ -2354,7 +2354,7 @@ function adeskClassify(){var txt=((document.getElementById('adeskConvo')||{}).in
  if(a)a.innerHTML='<option>대분류: '+cat+'</option>';if(b)b.innerHTML='<option>중분류: '+mid+'</option>';if(c)c.innerHTML='<option>소분류: '+sub+'</option>';
  toast('상담유형 자동추천: '+cat+' › '+mid+' › '+sub);}
 function renderAdeskHist(){var el=document.getElementById('adeskHist');if(!el)return;var rows=CALLLOG.slice(0,3);
- el.innerHTML='<div style="color:var(--dim);font-size:11px;font-weight:800;margin-bottom:4px">고객 상담이력 (자동조회)</div>'+rows.map(function(c){return '<div class="row" style="padding:4px 0;font-size:12px"><span>'+_dstr(c.day).slice(5)+', '+c.cat+'·'+c.scn+'</span><span class="tag '+c.rc+'">'+c.rl+'</span></div>';}).join('');}
+ el.innerHTML='<div style="color:var(--dim);font-size:11px;font-weight:800;margin-bottom:4px">고객 상담이력 (자동조회)</div>'+rows.map(function(c){return '<div class="row" style="padding:4px 0;font-size:12px"><span>'+_dstr(c.day).slice(5)+', '+c.cat+', '+c.scn+'</span><span class="tag '+c.rc+'">'+c.rl+'</span></div>';}).join('');}
 /* ===== sLLM 프롬프트·파인튜닝·RLHF ===== */
 var SLLM_DEFAULT={kbqa:'당신은 콜센터 지식 상담 도우미입니다. 근거 문서에 기반해 2문장 이내로 정확히 답하고, 모르면 상담사 연결을 안내하세요.',summary:'상담 대화를 3~4줄로 요약하세요. 핵심 요청·처리 결과·다음 조치를 포함합니다.',classify:'상담 내용을 업무 대/중/소 분류로 추천하고 신뢰도를 함께 제시하세요.',generate:'미정의 의도에는 정책 문서를 검색(RAG)해 2문장 이내로 생성형 답변을 하되, 부적절 질의는 정중히 거부하세요.'};
 var SLLM_PROMPTS=JSON.parse(JSON.stringify(SLLM_DEFAULT));
@@ -2430,7 +2430,7 @@ var agQueue=[],agAssignTimer=null,AG_TYPES=['주문 조회','반품/불량','배
 function renderAgQueue(){var q=document.getElementById('agtQueue');if(!q)return;q.innerHTML=agQueue.length?agQueue.map(function(c){return '<span class="chip" style="background:var(--amberbg);color:var(--amber);margin:2px">⏳ '+c+'</span>';}).join(''):'<span style="color:var(--dim);font-size:12px">대기 콜 없음, 원활</span>';}
 function agAssignTick(){if(Math.random()<0.6&&agQueue.length<7)agQueue.push(AG_TYPES[Math.floor(Math.random()*AG_TYPES.length)]);
  var free=AGENTS.filter(function(a){return a.s==='on';});
- if(agQueue.length&&free.length){var call=agQueue.shift(),ag=free[Math.floor(Math.random()*free.length)];ag.s='busy';ag.t++;var log=document.getElementById('agtAssignLog');if(log){var t=new Date().toTimeString().slice(0,5);log.innerHTML='<div class="row anim" style="padding:5px 0"><span>'+t+', <b>'+call+'</b> → '+ag.n+' ('+ag.r+')</span><span class="tag pos">배정 완료</span></div>'+log.innerHTML;var rows=log.querySelectorAll('.row');for(var i=8;i<rows.length;i++)rows[i].remove();}}
+ if(agQueue.length&&free.length){var call=agQueue.shift(),ag=free[Math.floor(Math.random()*free.length)];ag.s='busy';ag.t++;var log=document.getElementById('agtAssignLog');if(log){var t=new Date().toTimeString().slice(0,5);log.innerHTML='<div class="row anim" style="padding:5px 0"><span>'+t+', <b>'+call+'</b>, 배정 '+ag.n+' ('+ag.r+')</span><span class="tag pos">배정 완료</span></div>'+log.innerHTML;var rows=log.querySelectorAll('.row');for(var i=8;i<rows.length;i++)rows[i].remove();}}
  AGENTS.forEach(function(a){if(a.s==='busy'&&Math.random()<0.25)a.s='on';});
  if(typeof renderAgents==='function')renderAgents();renderAgQueue();if(typeof updateActive==='function')updateActive();}
 /* ===== 설정 영속화·단축키·드릴다운 ===== */
