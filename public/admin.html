@@ -2472,7 +2472,7 @@ function printReport(){var v=document.getElementById('view-'+curView);if(!v){toa
  var cards=kpis.length?kpis:bcards;if(cards.length){h+='<div class="kpis">';Array.prototype.forEach.call(cards,function(k){h+='<div class="kpi">'+k.innerHTML+'</div>';});h+='</div>';}
  if(table)h+=table.outerHTML.replace(/<button[^>]*>.*?<\/button>/g,'').replace(/<select[\s\S]*?<\/select>/gi,'').replace(/<input[^>]*>/gi,'').replace(/[▲▼]/g,'');
  h+='<div class="foot">본 리포트는 CallBot 포털에서 자동 생성되었습니다. 인쇄 대화상자에서 “PDF로 저장”을 선택하세요.</div></body></html>';
- var w=window.open('','_blank');if(!w){toast(({ko:'팝업 차단을 해제해 주세요',en:'Please disable the pop-up blocker',ja:'ポップアップブロックを解除してください'})[LANG]||'팝업 차단을 해제해 주세요');return;}w.document.write(h);w.document.close();setTimeout(function(){w.focus();w.print();},450);toast(({ko:'PDF 리포트 인쇄 창 (저장→PDF)',en:'Print PDF report (Save→PDF)',ja:'PDFレポート印刷（保存→PDF）'})[LANG]||'PDF 리포트 인쇄 창 (저장→PDF)');}
+ var w=window.open('','_blank');if(!w){toast(({ko:'팝업 차단을 해제해 주세요',en:'Please disable the pop-up blocker',ja:'ポップアップブロックを解除してください'})[LANG]||'팝업 차단을 해제해 주세요');return;}w.document.write(h);w.document.close();setTimeout(function(){w.focus();w.print();},450);toast(({ko:'PDF 리포트 인쇄 창입니다. PDF로 저장을 선택하세요',en:'Print PDF report (Save as PDF)',ja:'PDFレポート印刷（PDFとして保存）'})[LANG]||'PDF 리포트 인쇄 창입니다. PDF로 저장을 선택하세요');}
 /* ===== 실시간 알림 토스트 ===== */
 var ALERT_EVENTS=['신규 인바운드 콜 인입','대기 콜 임계 근접','콜봇 자동완결 +5건','봇 처리율 변동 감지','VoC 급상승 키워드 감지','지식 감수 요청 도착','상담사 전환 발생','QA 이상징후 1건'];
 var alertTimer=null,alertsOn=true;
@@ -2910,7 +2910,7 @@ function scnDiffRender(){var el=document.getElementById('scnDiffBody');if(!el)re
  var rows=_scnDiffLines(a,b);
  if(!rows.length){el.innerHTML='<span style="color:var(--dim)">두 버전이 동일합니다.</span>';return;}
  var ic={add:'＋',del:'－',mod:'✎'},co={add:'#2fa363',del:'#d05a5a',mod:'#c9862e'};
- el.innerHTML=rows.map(function(r){return '<div style="display:flex;gap:8px;align-items:baseline"><span aria-hidden="true" style="color:'+co[r[0]]+';font-weight:800;flex-shrink:0">'+ic[r[0]]+'</span><span class="tag" style="flex-shrink:0">'+r[1]+'</span><span'+(r[3]&&r[3]!==r[2]?' title="'+esc(r[3])+'"':'')+'>'+esc(r[2])+'</span></div>';}).join('')+'<div style="color:var(--dim);margin-top:8px">기준 → 비교 방향의 변경입니다 (＋ 추가, － 삭제, ✎ 수정)</div>';}
+ el.innerHTML=rows.map(function(r){return '<div style="display:flex;gap:8px;align-items:baseline"><span aria-hidden="true" style="color:'+co[r[0]]+';font-weight:800;flex-shrink:0">'+ic[r[0]]+'</span><span class="tag" style="flex-shrink:0">'+r[1]+'</span><span'+(r[3]&&r[3]!==r[2]?' title="'+esc(r[3])+'"':'')+'>'+esc(r[2])+'</span></div>';}).join('')+'<div style="color:var(--dim);margin-top:8px">기준 버전에서 비교 버전으로 바뀐 내용입니다 (＋ 추가, － 삭제, ✎ 수정)</div>';}
 
 /* 콜 리즌 코드 */
 var REASONS=[{code:'R-APL',cat:'업무',name:'업무 접수(신청·변경)',type:'인바운드',cnt:1260,on:true},{code:'R-RSV',cat:'예약',name:'예약 및 접수 신청',type:'인바운드',cnt:980,on:true},{code:'R-CFM',cat:'확인',name:'접수 확인 문의',type:'인바운드',cnt:562,on:true},{code:'R-PNT',cat:'포인트',name:'멤버십 포인트',type:'인바운드',cnt:620,on:true},{code:'R-OB1',cat:'캠페인',name:'업무 재안내',type:'아웃바운드',cnt:410,on:true},{code:'R-OB2',cat:'안내',name:'서류 보완 안내',type:'아웃바운드',cnt:300,on:false}];
@@ -3268,7 +3268,7 @@ function slRate(){slBtns(true);slBusy('요율표를 확인하는 중…');
       ? '<table><thead><tr><th>요율 키(파트너/유입경로)</th><th>매출 수수료율(%)</th><th>건당 수수료(원)</th></tr></thead><tbody>'
         +keys.map(function(k){var r=d.rates[k]||{};return '<tr><td><code>'+slEsc(k)+'</code></td><td style="text-align:right">'+slEsc(r.commission_pct==null?'—':r.commission_pct)+'</td><td style="text-align:right">'+slEsc(r.unit_fee_krw==null?'—':r.unit_fee_krw)+'</td></tr>';}).join('')+'</tbody></table>'
       : '<div class="summary">등록된 요율이 없습니다. 계약 요율을 환경변수 <code>PARTNER_RATE_CARD</code> 로 등록하기 전까지 수수료는 산출되지 않습니다. <b>[승인 필요]</b></div>';
-    slSet(head+probs+body+'<div class="hint" style="margin-top:8px">요율 조회는 우선순위를 따릅니다: <code>파트너/경로</code> → <code>파트너/*</code> → <code>*/경로</code> → <code>*/*</code>.</div>');
+    slSet(head+probs+body+'<div class="hint" style="margin-top:8px">요율 조회 우선순위: <code>파트너/경로</code>, <code>파트너/*</code>, <code>*/경로</code>, <code>*/*</code> 순입니다.</div>');
   }).catch(function(e){slFail('요청 실패: '+slEsc(e));}).then(function(){slBtns(false);},function(){slBtns(false);});}
 function slCoverage(){var q=slQuery();if(q===null)return;slBtns(true);slBusy('실적 커버리지를 확인하는 중…');
   fetch('/api/settlement?op=usage'+(q?'&'+q:''),{cache:'no-store'}).then(slJson).then(function(x){
@@ -3556,13 +3556,13 @@ function _bImpDiff(o){
  var ci=ids(cf),ni=ids(nf),add=0,del=0,k;
  for(k in ni)if(!ci[k])add++;
  for(k in ci)if(!ni[k])del++;
- L.push('· 노드 '+cf.length+'개 → '+nf.length+'개'+((add||del)?' (추가 '+add+', 삭제 '+del+')':' (구성 동일)'));
- L.push('· 분기(edge) '+ce.length+'개 → '+ne.length+'개');
- L.push('· 대본 단계 '+cs.length+'행 → '+ns.length+'행');
+ L.push('노드 '+cf.length+'개에서 '+nf.length+'개로'+((add||del)?' (추가 '+add+', 삭제 '+del+')':' (구성 동일)'));
+ L.push('분기 '+ce.length+'개에서 '+ne.length+'개로');
+ L.push('대본 단계 '+cs.length+'행에서 '+ns.length+'행으로');
  var ck=0;try{var a=_kwOvAll()[curScn];ck=a?Object.keys(a).length:0;}catch(e){}
  if(o.batchKeywords==null)L.push('· 기대 키워드 '+ck+'건 (파일에 없음, 변경 없음)');
  else{var nk=0;try{nk=Object.keys(o.batchKeywords).length;}catch(e2){}
-  L.push('· 기대 키워드 '+ck+'건 → '+nk+'건'+(nk?' (현재 시나리오만 교체)':' (초기화)'));}
+  L.push('기대 키워드 '+ck+'건에서 '+nk+'건으로'+(nk?' (현재 시나리오만 교체)':' (초기화)'));}
  if(o.scenario&&o.scenario!==curScn)L.push('· 파일 원본 탭: '+String(o.scenario).slice(0,20)+' — 현재 탭('+curScn+')에 적용됩니다');
  return L.join('\n');
 }
