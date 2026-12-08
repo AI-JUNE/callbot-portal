@@ -2566,7 +2566,7 @@ function _kwCell(i,c){
  return '<span class="kwEdit" data-i="'+i+'" style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap">'
  +'<input type="text" value="'+_kwAttr(val)+'" placeholder="키워드" aria-label="케이스 '+(i+1)+' 기대 키워드" style="width:84px;padding:2px 4px;font-size:12px" onchange="kwSave(this)"/>'
  +'<label style="font-size:11px;color:var(--dim);cursor:pointer" title="엄격: 응답에 이 키워드가 없으면 실패로 판정합니다. 해제 시 참고 경고만 표시합니다."><input type="checkbox" '+(hard?'checked ':'')+'onchange="kwSave(this)" style="vertical-align:-1px"/> 엄격</label>'
- +(ov?'':'<span style="font-size:11px;color:var(--dim)" title="고객 발화에서 자동 추론된 참고값 — 저장 전">추론</span>')
+ +(ov?'':'<span style="font-size:11px;color:var(--dim)" title="고객 발화에서 자동 추론된 참고값입니다. 저장 전 상태입니다">추론</span>')
  +'</span>';}
 function kwSave(el){try{var w=el.parentNode;while(w&&!(w.className&&(''+w.className).indexOf('kwEdit')>=0))w=w.parentNode;
  if(!w||!_bcCur)return;var i=parseInt(w.getAttribute('data-i'),10);var c=_bcCur.cases[i];if(!c)return;
@@ -3071,7 +3071,7 @@ function dcChecksTable(checks){var rows=(checks||[]).map(function(c){var ic=c.pa
 function dcRenderEffective(e,head){var src=e.source==='tenant'?'<span class="tag pos">테넌트 설정, v'+dcEsc(e.version)+'</span>':'<span class="tag neu">기본 문구(설정 없음)</span>';
   return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(head||'')+src+'<span class="tag '+(e.ok?'pos':'neg')+'">'+(e.ok?'요건 충족':'요건 미충족')+'</span><span class="tag neu">녹음 '+(e.recording_live?'ON, 녹음 고지 필요':'OFF, 녹음 언급 금지')+'</span>'+(e.tenant_id?'<span class="tag neu">tenant <code>'+dcEsc(e.tenant_id)+'</code></span>':'')+'</div>'
     +'<div class="summary" style="margin-bottom:12px"><b>통화 첫 발화</b><br>“'+dcEsc(e.text)+'”</div>'+dcChecksTable(e.checks)
-    +'<div class="hint">저장은 서버 인스턴스 메모리에만 남습니다 — 영속 저장소·관리자 인증은 <b>[승인 필요]</b>. 최종 법정 문안은 사람이 확정합니다.</div>';}
+    +'<div class="hint">저장은 서버 인스턴스 메모리에만 남습니다. 영속 저장소와 관리자 인증은 <b>[승인 필요]</b>입니다. 최종 법정 문안은 사람이 확정합니다.</div>';}
 function dcLoad(){var v=dcValidate(false);if(!v)return;dcBtns(true);dcBusy('실효 문구·요건 불러오는 중…');
   fetch('/api/disclosure?tenant='+encodeURIComponent(v.tenant_id)).then(dcJson).then(function(x){
     if(!x.d){dcFail('서버 응답을 해석하지 못했습니다 (HTTP '+x.s+').');return;}
@@ -3108,7 +3108,7 @@ function dcList(){dcBtns(true);dcBusy('설정된 테넌트 조회 중…');
     if(!x.d){dcFail('서버 응답을 해석하지 못했습니다 (HTTP '+x.s+').');return;}
     if(x.s>=400){dcHttpErr(x);return;}
     var rs=x.d.tenants||[];
-    if(!rs.length){dcSet('<div class="summary">설정된 테넌트가 없습니다 — 모든 통화가 기본 고지 문구를 씁니다. 위에서 문구를 입력하고 <b>검사 후 저장</b>을 누르면 여기에 나타납니다. (인스턴스 메모리라 재배포 후에는 비어 있습니다)</div>');return;}
+    if(!rs.length){dcSet('<div class="summary">설정된 테넌트가 없습니다. 모든 통화가 기본 고지 문구를 씁니다. 위에서 문구를 입력하고 <b>검사 후 저장</b>을 누르면 여기에 나타납니다. (인스턴스 메모리라 재배포 후에는 비어 있습니다)</div>');return;}
     var rows=rs.map(function(r){return '<tr><td><code>'+dcEsc(r.tenant_id)+'</code></td><td>'+dcEsc(r.brand)+'</td><td>v'+dcEsc(r.version)+'</td><td>'+dcEsc(r.updated_at)+'</td><td style="white-space:pre-wrap">'+dcEsc(r.text)+'</td></tr>';}).join('');
     dcSet('<div class="hint" style="margin-bottom:8px">설정된 테넌트 '+rs.length+'건, '+dcEsc(x.d.persistence||'')+'</div><table><thead><tr><th>테넌트</th><th>브랜드</th><th>버전</th><th>수정 시각(UTC)</th><th>문구(템플릿)</th></tr></thead><tbody>'+rows+'</tbody></table>');
   }).catch(function(e){dcFail('요청 실패: '+dcEsc(e));}).then(function(){dcBtns(false);},function(){dcBtns(false);});}
@@ -3149,7 +3149,7 @@ function scQuery(){scClearErr();
   var q=[];if(m)q.push('month='+encodeURIComponent(m));if(t)q.push('tenant='+encodeURIComponent(t));return q.join('&');}
 function scStatusTag(st,demo){if(demo)return '<span class="tag bad">샘플 데이터</span>';var m={ok:['ok','산출완료'],amount_missing:['neu','금액 미확정']},v=m[st]||['neu',st||'-'];return '<span class="tag '+v[0]+'">'+scEsc(v[1])+'</span>';}
 function scRows(lines){
-  if(!lines||!lines.length)return '<div class="summary">아직 집계된 과금 라인이 없습니다. 이 달에 관측된 실적이 없거나 테넌트 필터에 맞는 줄이 없습니다 — 다른 정산월을 고르거나 테넌트 ID 를 비우고 다시 조회하세요(없는 수치를 만들지 않습니다).</div>';
+  if(!lines||!lines.length)return '<div class="summary">아직 집계된 과금 라인이 없습니다. 이 달에 관측된 실적이 없거나 테넌트 필터에 맞는 줄이 없습니다. 다른 정산월을 고르거나 테넌트 ID 를 비우고 다시 조회하세요(없는 수치를 만들지 않습니다).</div>';
   return '<table><caption class="sr-only">테넌트 과금 라인</caption><thead><tr><th scope="col">기간</th><th scope="col">테넌트</th><th scope="col">건수</th><th scope="col">과금 단위</th><th scope="col">금액(원)</th><th scope="col">상태</th><th scope="col">비고</th></tr></thead><tbody>'
     +lines.map(function(l){return '<tr><td>'+scEsc(l.period)+'</td><td><code>'+scEsc(l.tenant_id)+'</code></td><td style="text-align:right">'+scNum(l.count)+'</td><td>'+scEsc(l.unit_label||l.unit)+'</td><td style="text-align:right"><b>'+scNum(l.amount_krw)+'</b></td><td>'+scStatusTag(l.status,l.demo)+'</td><td class="hint">'+scEsc(l.note||'')+'</td></tr>';}).join('')+'</tbody></table>';}
 /* 건수 칩 — 단위가 섞이면 한 숫자로 합치지 않는다(38차). 「통화 과금 단위 1,240」+「세션 수 310」 을
@@ -3160,7 +3160,7 @@ function scCountTags(t,units){var by=t.counts_by_unit,ks=by?Object.keys(by):[],u
 function scRender(d){SC.d=d;var t=d.totals||{};
   document.getElementById('scSourceTag').textContent=d.demo?'샘플 데이터':'출처 '+(d.source||'-');document.getElementById('scCountTag').textContent=scNum(t.lines||0)+'줄';
   var chips='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="tag neu">'+scEsc(d.month)+' 정산</span><span class="tag neu">초안(draft)</span>'
-    +(d.demo?'<span class="tag bad">샘플 데이터 — 실측 아님</span>':'<span class="tag ok">출처 '+scEsc(d.source)+'</span>')
+    +(d.demo?'<span class="tag bad">샘플 데이터, 실측 아님</span>':'<span class="tag ok">출처 '+scEsc(d.source)+'</span>')
     +'<span class="tag neu">테넌트 '+scNum(t.tenants)+'</span>'+scCountTags(t,d.units)
     +'<span class="tag '+(t.amount_complete?'ok':'neu')+'">금액 합계 '+scNum(t.amount_krw)+'원'+(t.amount_complete?'':', 일부 미확정')+'</span></div>';
   var warn=d.demo?'<div class="summary" style="margin-bottom:10px"><b>샘플 데이터입니다.</b> 아래 수치는 실측이 아니며 화면 확인용입니다. 실제 집계는 <code>SETTLEMENT_SOURCE</code> 설정 후 표시됩니다. <b>[승인 필요]</b></div>':'';
@@ -3230,11 +3230,11 @@ function slRender(d){
     +'<span class="tag '+(t.complete?'ok':'bad')+'">수수료 합계 '+slNum(t.commission_krw)+'원'+(t.complete?'':', 미완')+'</span>'
     +(d.in_progress?'<span class="tag bad">진행 중인 달</span>':'')+'</div>';
   var warn='';
-  if(!rc.configured)warn+='<div class="summary" style="margin-bottom:10px"><b>요율표가 설정되지 않았습니다</b> — 계약 요율을 <code>PARTNER_RATE_CARD</code> 에 등록하기 전까지 수수료를 산출하지 않습니다(0원으로 계산하지 않습니다). <b>[승인 필요]</b></div>';
+  if(!rc.configured)warn+='<div class="summary" style="margin-bottom:10px"><b>요율표가 설정되지 않았습니다</b>. 계약 요율을 <code>PARTNER_RATE_CARD</code> 에 등록하기 전까지 수수료를 산출하지 않습니다(0원으로 계산하지 않습니다). <b>[승인 필요]</b></div>';
   (rc.problems||[]).forEach(function(p){warn+='<div class="summary" style="color:var(--red);margin-bottom:6px">요율표: '+slEsc(p)+'</div>';});
   if((d.attention||[]).length){
     warn+='<div class="summary" style="margin-bottom:10px"><b>확인이 필요한 '+d.attention.length+'건</b><ul style="margin:6px 0 0 18px">'
-      +d.attention.map(function(a){return '<li><code>'+slEsc(a.tenant_id)+'</code> '+slStatusTag(a.status)+' — '+slEsc(a.note)+'</li>';}).join('')+'</ul></div>';}
+      +d.attention.map(function(a){return '<li><code>'+slEsc(a.tenant_id)+'</code> '+slStatusTag(a.status)+': '+slEsc(a.note)+'</li>';}).join('')+'</ul></div>';}
   if(d.in_progress)warn+='<div class="hint" style="margin-bottom:10px">아직 끝나지 않은 달입니다. 확정 대상이 아니라 중간 집계입니다.</div>';
   var roll='';
   if((d.by_partner||[]).length){
@@ -3278,7 +3278,7 @@ function slCoverage(){var q=slQuery();if(q===null)return;slBtns(true);slBusy('�
     var note=(d.data_source==='measured')
       ? '<div class="hint">매출을 함께 보고한 버킷 '+slNum(d.revenue_reported_buckets)+'/'+slNum(d.buckets)+'건. 매출이 없는 줄은 비율 요율을 적용할 근거가 없어 금액을 비웁니다.</div>'
       : '<div class="summary">이 달에 수집된 이용 실적이 없습니다. 실적이 없으면 정산 리포트도 비어 있습니다(샘플 수치를 채우지 않습니다).</div>';
-    slSet(chips+note+'<div class="hint" style="margin-top:8px">보관 '+slEsc(c.retention_days)+'일, 집계 범위 '+slEsc(c.scope)+' — 인스턴스 메모리라 다중 인스턴스 합산·영속 집계는 <b>[승인 필요]</b>.</div>');
+    slSet(chips+note+'<div class="hint" style="margin-top:8px">보관 '+slEsc(c.retention_days)+'일, 집계 범위 '+slEsc(c.scope)+'. 인스턴스 메모리라 다중 인스턴스 합산과 영속 집계는 <b>[승인 필요]</b>입니다.</div>');
   }).catch(function(e){slFail('요청 실패: '+slEsc(e));}).then(function(){slBtns(false);},function(){slBtns(false);});}
 (function(){var s=document.getElementById('view-settle');if(!s||!window.MutationObserver)return;var done=false;new MutationObserver(function(){if(done||s.classList.contains('hidden'))return;done=true;slRun();}).observe(s,{attributes:true,attributeFilter:['class']});})();
 function ciEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
@@ -3316,7 +3316,7 @@ function ciEvidenceInput(){var t=((document.getElementById('ciEvidence')||{}).va
 function ciPost(payload,okMsg){ciBtns(true);ciBusy('처리 중…');
   return fetch('/api/caller_id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(ciJson).then(function(x){
     if(x.s!==200||!x.d||!x.d.ok){ciHttpErr(x);return;}
-    var note='<div class="summary" role="status">'+ciEsc(okMsg)+' — <code>'+ciEsc(x.d.number.id)+'</code> '+ciBadge(x.d.number.status)+'</div><div class="hint" style="margin:8px 0">'+ciEsc(x.d.activation_note||'')+'</div>';
+    var note='<div class="summary" role="status">'+ciEsc(okMsg)+': <code>'+ciEsc(x.d.number.id)+'</code> '+ciBadge(x.d.number.status)+'</div><div class="hint" style="margin:8px 0">'+ciEsc(x.d.activation_note||'')+'</div>';
     ciSet(note);
     ciList(note); /* 처리 결과를 위에 두고 전체 번호 목록(승인·반려 버튼 포함)을 다시 보여 준다 — 만료 현황(ciLoad)은 새 신청을 보여 주지 않았다 */
   }).catch(function(e){ciFail('요청 실패: '+ciEsc(e));}).then(function(){ciBtns(false);},function(){ciBtns(false);});}
