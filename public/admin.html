@@ -3061,7 +3061,7 @@ function dcValidate(needText){dcClearErr();var v=dcInputs();
   if(!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(v.tenant_id)){dcFieldErr('tenant_id','영문 소문자, 숫자, -, _ 로 1~40자만 가능합니다.');return null;}
   if(needText&&!v.text){dcFieldErr('text','고지 문구를 입력하세요.');return null;}
   return v;}
-function dcHttpErr(x){var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+dcEsc(f.key||f.field)+'</b> — '+dcEsc(f.reason)+'</li>';}).join('');
+function dcHttpErr(x){var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+dcEsc(f.key||f.field)+'</b>: '+dcEsc(f.reason)+'</li>';}).join('');
   dcFail(dcEsc(x.d.error||x.d.message||'요청이 거부되었습니다')+' (HTTP '+x.s+(x.d.code?', '+dcEsc(x.d.code):'')+')'
     +(li?'<ul style="margin:8px 0 0 18px">'+li+'</ul>':'')
     +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':''));
@@ -3078,14 +3078,14 @@ function dcLoad(){var v=dcValidate(false);if(!v)return;dcBtns(true);dcBusy('실�
     if(x.s>=400){dcHttpErr(x);return;}
     var t=document.getElementById('dcText'),b=document.getElementById('dcBrand');if(t){t.value=x.d.template||'';dcCounter();}if(b&&x.d.brand)b.value=x.d.brand;
     dcSet(dcRenderEffective(x.d,''));
-  }).catch(function(e){dcFail('네트워크 오류로 요청이 실패했습니다: '+dcEsc(e)+' — 연결을 확인한 뒤 다시 시도하세요.');})
+  }).catch(function(e){dcFail('네트워크 오류로 요청이 실패했습니다: '+dcEsc(e)+'. 연결을 확인한 뒤 다시 시도하세요.');})
    .then(function(){dcBtns(false);},function(){dcBtns(false);});}
 function dcPost(body,busy,onOk){dcBtns(true);dcBusy(busy);
   fetch('/api/disclosure',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(dcJson).then(function(x){
     if(!x.d){dcFail('서버 응답을 해석하지 못했습니다 (HTTP '+x.s+').');return;}
     if(x.s>=400){dcHttpErr(x);return;}
     onOk(x.d);
-  }).catch(function(e){dcFail('네트워크 오류로 요청이 실패했습니다: '+dcEsc(e)+' — 연결을 확인한 뒤 다시 시도하세요.');})
+  }).catch(function(e){dcFail('네트워크 오류로 요청이 실패했습니다: '+dcEsc(e)+'. 연결을 확인한 뒤 다시 시도하세요.');})
    .then(function(){dcBtns(false);},function(){dcBtns(false);});}
 function dcCheck(){var v=dcValidate(true);if(!v)return;
   dcPost({tenant_id:v.tenant_id,brand:v.brand,text:v.text,dry_run:true},'요건 검사 중… (저장하지 않음)',function(d){
@@ -3134,7 +3134,7 @@ function scClearErr(){['scMonthErr','scTenantErr'].forEach(function(i){var e=doc
 function scFieldErr(field,msg){var map={month:['scMonth','scMonthErr'],tenant:['scTenant','scTenantErr']},m=map[field];if(!m)return false;
   var i=document.getElementById(m[0]),e=document.getElementById(m[1]);if(e)e.textContent=msg||'';if(i){i.setAttribute('aria-invalid','true');try{i.focus();}catch(err){}}return true;}
 function scHttpErr(x){if(!x.d){scFail('서버가 예상과 다른 응답을 보냈습니다 (HTTP '+x.s+'). 잠시 뒤 다시 시도해 주세요.');return;}
-  var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+scEsc(f.key||f.field)+'</b> — '+scEsc(f.reason)+'</li>';}).join('');
+  var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+scEsc(f.key||f.field)+'</b>: '+scEsc(f.reason)+'</li>';}).join('');
   scFail(scEsc(x.d.error||x.d.message||'요청이 거부되었습니다')+' (HTTP '+x.s+(x.d.code?', '+scEsc(x.d.code):'')+')'
     +(li?'<ul style="margin:8px 0 0 18px">'+li+'</ul>':'')
     +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':'')
@@ -3191,7 +3191,7 @@ function slClearErr(){['slMonthErr','slPartnerErr'].forEach(function(i){var e=do
 function slFieldErr(field,msg){var map={month:['slMonth','slMonthErr'],partner:['slPartner','slPartnerErr']},m=map[field];if(!m)return false;
   var i=document.getElementById(m[0]),e=document.getElementById(m[1]);if(e)e.textContent=msg||'';if(i){i.setAttribute('aria-invalid','true');try{i.focus();}catch(err){}}return true;}
 function slHttpErr(x){if(!x.d){slFail('서버가 예상과 다른 응답을 보냈습니다 (HTTP '+x.s+').');return;}
-  var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+slEsc(f.key||f.field)+'</b> — '+slEsc(f.reason)+'</li>';}).join('');
+  var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+slEsc(f.key||f.field)+'</b>: '+slEsc(f.reason)+'</li>';}).join('');
   slFail(slEsc(x.d.error||x.d.message||'요청이 거부되었습니다')+' (HTTP '+x.s+(x.d.code?', '+slEsc(x.d.code):'')+')'
     +(li?'<ul style="margin:8px 0 0 18px">'+li+'</ul>':'')
     +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':'')
@@ -3289,7 +3289,7 @@ function ciBtns(dis){['ciRegBtn','ciLoadBtn','ciListBtn','ciPolicyBtn','ciHistBt
 function ciJson(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t);}catch(e){}return {s:r.status,d:d};});}
 function ciClearErr(){['ciTenantErr','ciNumberErr','ciEvidenceErr','ciIssuedErr','ciValidErr'].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent='';});['ciTenant','ciNumber','ciEvidence','ciIssued','ciValid'].forEach(function(i){var e=document.getElementById(i);if(e)e.removeAttribute('aria-invalid');});}
 function ciFieldErr(field,msg){var map={tenant_id:['ciTenant','ciTenantErr'],tenant:['ciTenant','ciTenantErr'],number:['ciNumber','ciNumberErr'],evidence_type:['ciEvidence','ciEvidenceErr'],issued_at:['ciIssued','ciIssuedErr'],valid_days:['ciValid','ciValidErr']},m=map[field];if(!m)return false;var i=document.getElementById(m[0]),e=document.getElementById(m[1]);if(e)e.textContent=msg||'';if(i){i.setAttribute('aria-invalid','true');i.focus();}return true;}
-function ciHttpErr(x){if(!x.d){ciFail('서버가 예상과 다른 응답을 보냈습니다 (HTTP '+x.s+').');return;}var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+ciEsc(f.key||f.field)+'</b> — '+ciEsc(f.reason)+'</li>';}).join('');
+function ciHttpErr(x){if(!x.d){ciFail('서버가 예상과 다른 응답을 보냈습니다 (HTTP '+x.s+').');return;}var det=(x.d.details||[]);var li=det.map(function(f){return '<li><b>'+ciEsc(f.key||f.field)+'</b>: '+ciEsc(f.reason)+'</li>';}).join('');
   ciFail(ciEsc(x.d.error||x.d.message||'요청이 거부되었습니다')+' (HTTP '+x.s+(x.d.code?', '+ciEsc(x.d.code):'')+')'
     +(li?'<ul style="margin:8px 0 0 18px">'+li+'</ul>':'')
     +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':'')
@@ -3345,8 +3345,8 @@ function ciLoad(){ciBtns(true);ciBusy('등록 현황을 불러오는 중…');
       +'<span class="tag '+(d.cpaas_live?'ok':'neu')+'">실발신 게이트 '+(d.cpaas_live?'ON':'OFF')+'</span>'
       +'<span class="tag '+(d.vault&&d.vault.available?'ok':'bad')+'">번호 봉인 '+(d.vault&&d.vault.available?'사용':'키 미설정')+'</span></div>';
     var warn='';
-    if((d.expiring_soon||[]).length)warn+='<div class="summary" style="margin-bottom:10px"><b>⏰ 만료 임박 '+d.expiring_soon.length+'건</b> — 증빙을 재제출해 갱신하세요.</div>';
-    if((d.expired||[]).length)warn+='<div class="summary" style="color:var(--red);margin-bottom:10px"><b>⛔ 만료 '+d.expired.length+'건</b> — 이 번호로는 발신할 수 없습니다.</div>';
+    if((d.expiring_soon||[]).length)warn+='<div class="summary" style="margin-bottom:10px"><b>⏰ 만료 임박 '+d.expiring_soon.length+'건</b>: 증빙을 재제출해 갱신하세요.</div>';
+    if((d.expired||[]).length)warn+='<div class="summary" style="color:var(--red);margin-bottom:10px"><b>⛔ 만료 '+d.expired.length+'건</b>: 이 번호로는 발신할 수 없습니다.</div>';
     if(!(d.vault&&d.vault.available))warn+='<div class="hint" style="margin-bottom:10px">번호 원문 봉인 키(<code>PII_MASTER_KEY</code>)가 설정되지 않아 <b>번호 원문을 보관하지 않습니다</b>(마스킹만 저장). 키 등록은 <b>[승인 필요]</b>.</div>';
     ciSet(chips+warn+'<div class="hint" style="margin-bottom:8px">'+ciEsc(d.activation_note||'')+', 저장: '+ciEsc(d.persistence||'')+'</div>'+ciRows((d.expiring_soon||[]).concat(d.expired||[]).length?(d.expiring_soon||[]).concat(d.expired||[]):null)+'<div class="hint" style="margin-top:8px">전체 목록은 <b>번호 목록</b>에서 봅니다.</div>');
   }).catch(function(e){ciFail('요청 실패: '+ciEsc(e));}).then(function(){ciBtns(false);},function(){ciBtns(false);});}
@@ -3500,14 +3500,14 @@ function bValidate(){var d=SCN[curScn];if(!d)return;var fl=d.flow||[],sc=d.scrip
  else{if(fl[0][2]!=='call')wn.push('시작 노드가 콜처리(call)가 아닙니다');
   if(fl[fl.length-1][2]!=='end')er.push('마지막 노드는 종료(end)여야 합니다');
   var mid=fl.slice(0,-1).filter(function(n){return n[2]==='end';}).length;
-  if(mid)er.push('중간에 종료(end) 노드 '+mid+'개 — 이후 노드에 도달할 수 없습니다');
+  if(mid)er.push('중간에 종료(end) 노드 '+mid+'개. 이후 노드에 도달할 수 없습니다');
   var nseen={};fl.forEach(function(n,i){var nm=(''+n[1]).trim();
    if(!nm)er.push((i+1)+'번 노드명이 비어 있습니다');
    else if(nseen[nm])wn.push('노드명 중복: '+nm);else nseen[nm]=1;
    if(BTY.indexOf(n[2])<0)er.push((i+1)+'번 노드 유형이 올바르지 않음: '+n[2]);});}
  var RX=/호전환|상담사|에스컬|이관|상담사 연결/;
  var hasEsc=fl.some(function(n){return RX.test(''+n[1]);})||sc.some(function(r){return RX.test(''+r[1]+' '+r[3]);});
- if(!hasEsc)wn.push('상담사 호전환(에스컬레이션) 경로가 보이지 않습니다 — 무인 운영 폴백 권장');
+ if(!hasEsc)wn.push('상담사 호전환(에스컬레이션) 경로가 보이지 않습니다. 무인 운영 시 대체 경로를 권장합니다');
  if(!sc.length)er.push('대본 단계가 없습니다');
  var sseen={};
  sc.forEach(function(r,i){var nm=(''+r[0]).trim(),tag=nm||(i+1)+'번 단계';
@@ -3516,15 +3516,15 @@ function bValidate(){var d=SCN[curScn];if(!d)return;var fl=d.flow||[],sc=d.scrip
   var say=(''+r[1]).trim();
   if(!say)er.push(tag+': 콜봇 발화가 비어 있습니다');
   else{var sn=say.split(/[.!?]+\s+|[.!?]+$/).filter(function(x){return x.trim();}).length;
-   if(sn>2)wn.push(tag+': 발화 '+sn+'문장 — 2문장 이내 권장');
-   if(say.length>120)wn.push(tag+': 발화 '+say.length+'자 — TTS 낭독 과다 우려');}
-  if(!(''+r[2]).trim())wn.push(tag+': 고객 발화 예시가 없습니다 — 의도 학습·배치테스트 불가');});
+   if(sn>2)wn.push(tag+': 발화 '+sn+'문장, 2문장 이내를 권장합니다');
+   if(say.length>120)wn.push(tag+': 발화 '+say.length+'자, 음성 낭독이 길어질 수 있습니다');}
+  if(!(''+r[2]).trim())wn.push(tag+': 고객 발화 예시가 없습니다. 의도 학습과 배치 테스트를 할 수 없습니다');});
  bValidRender(er,wn,fl.length,sc.length);}
 function bValidRender(er,wn,nc,scn){var el=document.getElementById('bValid');
  var line=(er.length?'❌ 오류 '+er.length+'건':'오류 없음')+(wn.length?', 경고 '+wn.length+'건':'')+', 노드 '+nc+'개, 단계 '+scn+'개';
  if(el){var rows=er.map(function(x){return '<div style="color:var(--red)">❌ '+esc(x)+'</div>';}).concat(wn.map(function(x){return '<div style="color:var(--amber)">'+esc(x)+'</div>';}));
   el.style.display='';
-  el.innerHTML='<b style="display:block;margin-bottom:6px">'+esc(line)+'</b>'+(rows.length?rows.join(''):'<div style="color:var(--dim)">검증 통과 — 구조·대본 이상 없음.</div>');}
+  el.innerHTML='<b style="display:block;margin-bottom:6px">'+esc(line)+'</b>'+(rows.length?rows.join(''):'<div style="color:var(--dim)">검증 통과. 구조와 대본에 이상이 없습니다.</div>');}
  if(typeof toast==='function')toast(er.length?'검증 실패, 오류 '+er.length+'건':(wn.length?'검증 통과, 경고 '+wn.length+'건':'✓ 검증 통과'));}
 /* B144: 시나리오 JSON 내보내기 — 기대 키워드 오버라이드 동봉(저장본이 있을 때만). 하위호환: batchKeywords 키가 없으면 종전과 동일 */
 function bExport(){var d=SCN[curScn];var o={scenario:curScn,flow:d.flow,edge:d.edge,script:d.script};
