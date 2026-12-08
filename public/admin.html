@@ -2352,7 +2352,7 @@ function adeskClassify(){var txt=((document.getElementById('adeskConvo')||{}).in
  if(/환불|불량|반품|교환/.test(txt)){cat='반품/교환';mid='환불';sub='불량';}else if(/배송|택배|송장|지연/.test(txt)){cat='배송';mid='배송조회';sub='지연';}else if(/결제|카드|입금|정산/.test(txt)){cat='결제';mid='결제문의';sub='오류';}
  var a=document.getElementById('adselA'),b=document.getElementById('adselB'),c=document.getElementById('adselC');
  if(a)a.innerHTML='<option>대분류: '+cat+'</option>';if(b)b.innerHTML='<option>중분류: '+mid+'</option>';if(c)c.innerHTML='<option>소분류: '+sub+'</option>';
- toast('상담유형 자동추천: '+cat+' › '+mid+' › '+sub);}
+ toast('상담유형 자동추천: '+cat+', '+mid+', '+sub);}
 function renderAdeskHist(){var el=document.getElementById('adeskHist');if(!el)return;var rows=CALLLOG.slice(0,3);
  el.innerHTML='<div style="color:var(--dim);font-size:11px;font-weight:800;margin-bottom:4px">고객 상담이력 (자동조회)</div>'+rows.map(function(c){return '<div class="row" style="padding:4px 0;font-size:12px"><span>'+_dstr(c.day).slice(5)+', '+c.cat+', '+c.scn+'</span><span class="tag '+c.rc+'">'+c.rl+'</span></div>';}).join('');}
 /* ===== sLLM 프롬프트·파인튜닝·RLHF ===== */
@@ -2601,14 +2601,14 @@ function batchCsv(){var r=(_bcCur&&_bcCur.results)||[];
   setTimeout(function(){try{URL.revokeObjectURL(a.href);a.parentNode.removeChild(a);}catch(e){}},1000);
   toast('배치 결과 CSV 내보내기, '+r.length+'건');}catch(e){toast('CSV 내보내기 실패, '+e.message);}}
 async function runBatch(){var btn=document.getElementById('batchBtn'),el=document.getElementById('batchBody');if(!el)return;var scn=(typeof curScn!=='undefined'?curScn:'refund');var cases=_batchCases(scn);_bcCur={scn:scn,cases:cases};
- if(!cases.length){toast(({ko:'테스트 케이스가 없습니다. 대본 단계에 고객 발화 예시를 추가하세요',en:'No test cases — add customer utterance examples',ja:'テストケースがありません'})[LANG]||'테스트 케이스가 없습니다');return;}
+ if(!cases.length){toast(({ko:'테스트 케이스가 없습니다. 대본 단계에 고객 발화 예시를 추가하세요',en:'No test cases. Add customer utterance examples',ja:'テストケースがありません'})[LANG]||'테스트 케이스가 없습니다');return;}
  if(btn){btn.disabled=true;btn.textContent='실행 중…';}el.innerHTML='<tr><td colspan="5" style="color:var(--dim)">배치 실행 중…</td></tr>';
  var out=[],rows=[];for(var i=0;i<cases.length;i++){var c=cases[i],reply='',ok=false,err='';
   var full='';
   try{var r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:c[0]}],phone:'01012345678',scenario:scn})});var d=await r.json();full=d.reply||'';reply=full.slice(0,60);if(d.error){err=d.error;}else{ok=!!reply&&(!c[1]||full.indexOf(c[1])>=0);}}catch(e){err=e.message;}
   var soft=c[3]||'',softMiss=!!(soft&&!err&&full.indexOf(soft)<0);
   rows.push({n:i+1,u:c[0],src:c[2]||'',kw:c[1]||soft,mode:c[1]?'엄격':(soft?'참고':''),reply:full,err:err,ok:ok,warn:!!(ok&&softMiss)});
-  out.push('<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+(c[2]?' <span class="tag" title="대본 단계에서 자동 생성">자동·'+esc(c[2])+'</span>':'')+'</td><td>'+_kwCell(i,c)+'</td><td>'+(err?'<span style=\"color:var(--red)\">'+esc(err)+'</span>':esc(reply))+'</td><td><span class="tag '+(ok?'pos':'neg')+'">'+(ok?'통과':'실패')+'</span>'+(ok&&softMiss?' <span class="tag" title="추론 키워드 «'+esc(soft)+'» 가 응답에 없습니다(참고용 — 실패 아님)">키워드</span>':'')+'</td></tr>');
+  out.push('<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+(c[2]?' <span class="tag" title="대본 단계에서 자동 생성">자동 '+esc(c[2])+'</span>':'')+'</td><td>'+_kwCell(i,c)+'</td><td>'+(err?'<span style=\"color:var(--red)\">'+esc(err)+'</span>':esc(reply))+'</td><td><span class="tag '+(ok?'pos':'neg')+'">'+(ok?'통과':'실패')+'</span>'+(ok&&softMiss?' <span class="tag" title="추론 키워드 «'+esc(soft)+'» 가 응답에 없습니다(참고용이며 실패는 아닙니다)">키워드</span>':'')+'</td></tr>');
   el.innerHTML=out.join('')+'<tr><td colspan="5" style="color:var(--dim)">…'+(cases.length-i-1)+'건 남음</td></tr>';}
  var pass=out.filter(function(x){return x.indexOf('통과')>=0;}).length;el.innerHTML=out.join('');if(btn){btn.disabled=false;btn.textContent='▶ 배치 실행';}
  _batchLast={scn:scn,pass:pass,total:cases.length,at:new Date()};_bvBatchLine();try{_bcCur.results=rows;}catch(e){}
@@ -2777,7 +2777,7 @@ function loadCKpi(){try{var v=JSON.parse(localStorage.getItem('cb_ckpi')||'[]');
 var LBL_QUEUE=['접수 결과 언제 나오나요','포인트 어떻게 쌓나요','예약 언제 확정되나요','서류 뭐가 필요한가요','본인확인 꼭 해야 하나요'],LBL_LOG=[];
 function renderLblQueue(){var q=document.getElementById('lblQueue');if(q)q.innerHTML='<span style="font-size:11px;color:var(--dim);align-self:center">미분류 큐:</span>'+LBL_QUEUE.map(function(u){return '<span class="chip" style="cursor:pointer" onclick="document.getElementById(\'lblUtter\').value=this.textContent">'+u+'</span>';}).join('');
  var sel=document.getElementById('lblIntent');if(sel&&typeof INTENTS!=='undefined')sel.innerHTML=INTENTS.map(function(it){return '<option>'+it.name+'</option>';}).join('');
- var log=document.getElementById('lblLog');if(log)log.innerHTML=LBL_LOG.map(function(l){return '<div class="row" style="padding:4px 0;font-size:12px"><span>'+esc(l.u)+' → <b>'+l.i+'</b></span><span class="tag pos">라벨됨</span></div>';}).join('');}
+ var log=document.getElementById('lblLog');if(log)log.innerHTML=LBL_LOG.map(function(l){return '<div class="row" style="padding:4px 0;font-size:12px"><span>'+esc(l.u)+': <b>'+l.i+'</b></span><span class="tag pos">라벨됨</span></div>';}).join('');}
 function lblAdd(){var u=(document.getElementById('lblUtter').value||'').trim(),i=(document.getElementById('lblIntent')||{}).value||'';if(!u){toast(({ko:'발화를 입력하세요',en:'Please enter an utterance',ja:'発話を入力してください'})[LANG]||'발화를 입력하세요');return;}
  LBL_LOG.unshift({u:u,i:i});var qi=LBL_QUEUE.indexOf(u);if(qi>=0)LBL_QUEUE.splice(qi,1);
  if(typeof INTENTS!=='undefined'){var it=INTENTS.filter(function(x){return x.name===i;})[0];if(it)it.cnt++;if(typeof renderNluData==='function')renderNluData();}
@@ -2862,7 +2862,7 @@ function scnSaveVer(){var d=SCN[curScn];var vers=[];try{vers=JSON.parse(localSto
 function scnVersions(){var vers=[];try{vers=JSON.parse(localStorage.getItem(_scnKey())||'[]');}catch(e){}if(!vers.length){toast(({ko:'저장된 버전이 없습니다',en:'No saved versions',ja:'保存されたバージョンがありません'})[LANG]||'저장된 버전이 없습니다');return;}
  var list=vers.map(function(v,i){return (i+1)+') '+v.ts;}).join('\n');var pick=prompt('복원할 버전 번호 (1~'+vers.length+'), JSON 내보내기는 e+번호(예: e2)\n'+list,'1');if(!pick)return;pick=(''+pick).trim();
  if(/^[eE]\d+$/.test(pick)){var xi=parseInt(pick.slice(1))-1;if(xi<0||xi>=vers.length){toast(({ko:'잘못된 번호',en:'Invalid number',ja:'無効な番号'})[LANG]||'잘못된 번호');return;}
-  try{var xd=JSON.parse(vers[xi].data);var xb=new Blob([JSON.stringify({scenario:curScn,savedAt:vers[xi].ts,flow:xd.flow,edge:xd.edge,script:xd.script},null,2)],{type:'application/json'});var xa=document.createElement('a');xa.href=URL.createObjectURL(xb);xa.download='scenario_'+curScn+'_v'+(xi+1)+'.json';xa.click();toast('버전 '+(xi+1)+' JSON 내보내기 — ⬆ 가져오기로 복원 가능');}catch(e){toast(({ko:'내보내기 실패',en:'Export failed',ja:'エクスポートに失敗'})[LANG]||'내보내기 실패');}return;}
+  try{var xd=JSON.parse(vers[xi].data);var xb=new Blob([JSON.stringify({scenario:curScn,savedAt:vers[xi].ts,flow:xd.flow,edge:xd.edge,script:xd.script},null,2)],{type:'application/json'});var xa=document.createElement('a');xa.href=URL.createObjectURL(xb);xa.download='scenario_'+curScn+'_v'+(xi+1)+'.json';xa.click();toast('버전 '+(xi+1)+' JSON 내보내기 완료. 가져오기로 복원할 수 있습니다');}catch(e){toast(({ko:'내보내기 실패',en:'Export failed',ja:'エクスポートに失敗'})[LANG]||'내보내기 실패');}return;}
  var idx=parseInt(pick)-1;if(idx<0||idx>=vers.length){toast(({ko:'잘못된 번호',en:'Invalid number',ja:'無効な番号'})[LANG]||'잘못된 번호');return;}
  try{_bPush();}catch(e0){}
  try{var d=JSON.parse(vers[idx].data);SCN[curScn].flow=d.flow;SCN[curScn].edge=d.edge;SCN[curScn].script=d.script;renderBuilder(curScn);toast('버전 복원: '+vers[idx].ts);}catch(e){toast(({ko:'복원 실패',en:'Restore failed',ja:'復元に失敗'})[LANG]||'복원 실패');}}
@@ -2958,7 +2958,7 @@ function renderCoachCal(){var el=document.getElementById('coachCal');if(!el)retu
  for(var d=1;d<=dim;d++){var ev=data[d],has=ev&&ev.length;html+='<div onclick="coachPick('+d+')" style="cursor:pointer;min-height:38px;border:1px solid var(--line);border-radius:7px;padding:3px 4px;background:'+(has?'var(--warmbg)':'var(--panel2)')+';text-align:center"><div style="font-size:11px;font-weight:700">'+d+'</div>'+(has?'<div style="font-size:9px;color:var(--warm2);font-weight:800">\u25cf'+ev.length+'</div>':'')+'</div>';}
  html+='</div>';el.innerHTML=html;el._data=data;var det=document.getElementById('coachDet');if(det)det.textContent='이번 달 코칭 '+Object.keys(data).reduce(function(a,k){return a+data[k].length;},0)+'건 예정, 날짜 클릭 시 상세.';}
 function coachMove(d){_coachOff+=d;renderCoachCal();}
-function coachPick(d){var el=document.getElementById('coachCal'),det=document.getElementById('coachDet');if(!el||!det)return;var ev=(el._data||{})[d];if(!ev){det.textContent=d+'일, 예정된 코칭 없음';return;}det.innerHTML=d+'일 코칭 '+ev.length+'건 — '+ev.map(function(e){return '<b>'+esc(e.ag)+'</b> '+('0'+e.hh).slice(-2)+':00 '+esc(e.tp);}).join(', ');}
+function coachPick(d){var el=document.getElementById('coachCal'),det=document.getElementById('coachDet');if(!el||!det)return;var ev=(el._data||{})[d];if(!ev){det.textContent=d+'일, 예정된 코칭 없음';return;}det.innerHTML=d+'일 코칭 '+ev.length+'건: '+ev.map(function(e){return '<b>'+esc(e.ag)+'</b> '+('0'+e.hh).slice(-2)+':00 '+esc(e.tp);}).join(', ');}
 function favList(){try{var v=JSON.parse(localStorage.getItem('cb_favs')||'[]');return Array.isArray(v)?v.filter(function(k){return typeof k==='string'&&titles[k];}):[];}catch(e){return[];}}
 function renderFavs(){var favs=favList(),sec=document.getElementById('favSec'),nav=document.getElementById('favNav');if(!nav)return;
  favs=favs.filter(function(v){return typeof titles!=='undefined'&&titles[v];});
@@ -2973,7 +2973,7 @@ function wbBusy(m){wbSet('<div class="summary" role="status">⏳ '+wbEsc(m)+'</d
 function wbFail(m){wbSet('<div class="summary" style="color:var(--red)" role="alert"><b>요청을 처리하지 못했습니다</b><br>'+wbEsc(m)+'</div>');}
 function wbBtns(dis){['wbRunBtn','wbSpecBtn','wbRecentBtn'].forEach(function(i){var b=document.getElementById(i);if(b)b.disabled=!!dis;});}
 function wbJson(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t);}catch(e){}return {s:r.status,d:d};});}
-function wbRiskTag(lv){var m={low:['pos','저위험'],mid:['neu','관찰 필요'],high:['neg','위험 — 담당자 확인 필요'],unknown:['neu','판정 불가(미응답)']};var v=m[lv]||['neu',String(lv||'')];return '<span class="tag '+v[0]+'">'+wbEsc(v[1])+'</span>';}
+function wbRiskTag(lv){var m={low:['pos','저위험'],mid:['neu','관찰 필요'],high:['neg','위험, 담당자 확인 필요'],unknown:['neu','판정 불가(미응답)']};var v=m[lv]||['neu',String(lv||'')];return '<span class="tag '+v[0]+'">'+wbEsc(v[1])+'</span>';}
 function wbRun(){
   var el=document.getElementById('wbSenior'),err=document.getElementById('wbSeniorErr');
   var id=((el&&el.value)||'').trim(),prof=(document.getElementById('wbProfile')||{}).value||'ok';
@@ -2989,7 +2989,7 @@ function wbRun(){
     .then(wbJson).then(function(x){
       if(!x.d){wbFail('서버 응답을 해석하지 못했습니다 (HTTP '+x.s+').');return;}
       if(x.s>=400){
-        var det=(x.d.details||[]).map(function(f){return '<li><b>'+wbEsc(f.field)+'</b> — '+wbEsc(f.reason)+'</li>';}).join('');
+        var det=(x.d.details||[]).map(function(f){return '<li><b>'+wbEsc(f.field)+'</b>: '+wbEsc(f.reason)+'</li>';}).join('');
         wbFail((x.d.error||x.d.message||'요청이 거부되었습니다')+' (HTTP '+x.s+(x.d.code?', '+x.d.code:'')+')'
           +(det?'<ul style="margin:8px 0 0 18px">'+det+'</ul>':'')
           +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':'')
@@ -2998,13 +2998,13 @@ function wbRun(){
         if(f0&&f0.field==='senior_id'){var se=document.getElementById('wbSeniorErr'),si=document.getElementById('wbSenior');if(se)se.textContent=f0.reason||'';if(si)si.setAttribute('aria-invalid','true');}
         if(x.d.payload)wbRender(x.d,true);return;}
       wbRender(x.d,false);})
-    .catch(function(e){wbFail('네트워크 오류로 요청이 실패했습니다: '+e+' — 연결을 확인한 뒤 다시 시도하세요.');})
+    .catch(function(e){wbFail('네트워크 오류로 요청이 실패했습니다: '+e+'. 연결을 확인한 뒤 다시 시도하세요.');})
     .then(function(){wbBtns(false);},function(){wbBtns(false);});
 }
 function wbRender(d,append){
   var p=d.payload||{},dl=d.delivery||{},dim=p.dimensions||{};
   var rows=Object.keys(dim).map(function(k){var v=dim[k]||{};return '<tr><td>'+wbEsc(k)+'</td><td style="text-align:center">'+wbEsc(v.score)+'</td><td>'+wbEsc(v.label)+(v.negated?' <span style="color:var(--mut)">(부정 표현 반영)</span>':'')+'</td></tr>';}).join('');
-  if(!rows)rows='<tr><td colspan="3" style="color:var(--mut)">미응답 — 항목별 점수 없음</td></tr>';
+  if(!rows)rows='<tr><td colspan="3" style="color:var(--mut)">미응답으로 항목별 점수가 없습니다</td></tr>';
   var dtag=dl.skipped?'<span class="tag neu">발송 안 함(콜백 URL 미지정, 페이로드만 생성)</span>'
     :(dl.delivered?'<span class="tag pos">웹훅 전송 성공, 시도 '+wbEsc(dl.attempts||1)+'회</span>'
     :'<span class="tag neg">웹훅 전송 실패, '+wbEsc(dl.error||dl.reason||'사유 미상')+'</span>');
