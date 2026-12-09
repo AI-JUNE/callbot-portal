@@ -485,7 +485,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <body>
 <div role="note" style="display:flex;align-items:center;gap:8px;background:#fff4ee;border:1px solid #f4d9c8;color:#a8451f;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:700;position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:99999;max-width:min(640px,92vw);box-shadow:0 4px 14px rgba(40,32,26,.18);pointer-events:none"><span aria-hidden="true"></span><span>본 서비스는 인공지능(AI)이 응대합니다. AI가 생성한 안내가 포함될 수 있습니다.</span></div>
 <div id="sample-banner" role="status" style="position:sticky;top:0;z-index:9999;background:#7c2d12;color:#fff;font-size:12.5px;font-weight:700;text-align:center;padding:7px 12px;letter-spacing:.2px">
-  본 콘솔에 표시되는 통계·회선·상담사·인식률 등 모든 수치는 <u>샘플 데이터</u>이며 실제 운영 실적이 아닙니다.
+  본 콘솔에 표시되는 통계, 회선, 상담사, 인식률 등 모든 수치는 <u>샘플 데이터</u>이며 실제 운영 실적이 아닙니다.
 </div>
 
 <div id="srlive" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -671,7 +671,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <div style="min-width:280px;flex:1">
                 <label for="wbCallback" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">콜백 URL <span style="color:var(--mut);font-weight:400">(선택, 비우면 발송 없이 페이로드만 생성)</span></label>
                 <input id="wbCallback" onkeydown="if(event.key==='Enter'){event.preventDefault();wbRun();}" type="url" placeholder="https://… (https 만 허용)" maxlength="2048" autocomplete="off" aria-describedby="wbCallbackHint" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px">
-                <div id="wbCallbackHint" class="hint" style="margin-top:4px">입력하면 서버가 해당 주소로 HMAC 서명된 웹훅을 실제 전송합니다(사설·루프백 주소는 차단).</div>
+                <div id="wbCallbackHint" class="hint" style="margin-top:4px">입력하면 서버가 해당 주소로 HMAC 서명된 웹훅을 실제 전송합니다(사설 주소와 루프백 주소는 차단).</div>
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -2451,7 +2451,7 @@ document.addEventListener('keydown',function(e){
 /* ===== 온보딩 투어 ===== */
 var TOUR=[['','CallBot AICC 포털에 오신 것을 환영합니다','콜봇 상담, 실시간 어시스트, 통합통계, AI 엔진까지 34개 화면을 한 곳에서 운영합니다.'],
 ['','실시간 음성 콜봇 샘플','좌측 「음성 상담」에서 마이크로 실제 음성 상담을 체험하세요. STT, 감정, 정확도가 실시간 표시됩니다.'],
-['','실집계 통합통계','「통합통계」의 오늘/1주일전/1개월전 필터를 누르면 표·차트가 실제로 재집계됩니다. 차트를 클릭하면 상세로 이동합니다.'],
+['','실집계 통합통계','「통합통계」의 오늘/1주일전/1개월전 필터를 누르면 표와 차트가 실제로 재집계됩니다. 차트를 클릭하면 상세로 이동합니다.'],
 ['','상담지원 AI','상담 Assist, TA, QA, KMS, NLU, sLLM에서 요약, 분석, 감수, 학습을 실행할 수 있습니다.'],
 ['⌨','편의 기능','상단 다크모드, 검색(단축키 /), 엑셀/PDF 내보내기, H 홈 단축키를 활용하세요.']];
 var tourIdx=0;
