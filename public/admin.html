@@ -3425,7 +3425,7 @@ var SCN={
    ['이미 갚음','안내와 실제 납부가 엇갈릴 수 있습니다. 이미 납부하셨다면 그대로 처리됩니다.','입금했어요 / 이미 냈는데요','안내 후 추가질의'],
    ['연체사실 모름','연체 안내를 드리려 연락드렸습니다. 정확한 미납 내역은 확인되는 대로 안내드리겠습니다.','연체라니요 / 자동납부인데요','미납 금액은 조회 전이므로 임의 안내하지 않음'],
    ['통화종료 요청','연체 안내를 드렸습니다. 앞으로 관리 부탁드립니다.','알고 있으니 끊어요 / 가서 상담할게요','→통화 종료'],
-   ['No match(생성형)','(제도·용어의 뜻만 2문장 이내 생성형 답변 — 요율·세액·금액은 미안내)','원리금/원금균등 차이? 인지세? 만기 전 상환 비용?','sLLM 재분류 후 생성, 근거 문서 미연동 상태이므로 수치는 안내하지 않음'],
+   ['No match(생성형)','(제도와 용어의 뜻만 2문장 이내 생성형 답변, 요율, 세액, 금액은 미안내)','원리금/원금균등 차이? 인지세? 만기 전 상환 비용?','sLLM 재분류 후 생성, 근거 문서 미연동 상태이므로 수치는 안내하지 않음'],
    ['답변 거부','말씀하신 내용은 도와드리기 어렵습니다.','날씨·저녁메뉴·타행 영업시간·통장잔고 두 배','부적절 질의 거부'],
    ['추가질의 없음','감사합니다. 통화를 종료하겠습니다.','더 없습니다 / 안 궁금해요','']],
   edge:['sLLM 의도 재분류(No Match 재시도)','RAG 쿼리 리라이팅(미연결)','응답시간 측정','문장수 2문장 준수(쿠션어·종결 제외)','부적절 질의 답변 거부']}
@@ -3447,7 +3447,7 @@ function bUndo(){var k=curScn,st=_bUndoS[k]||[];
  catch(e){_bUndoSync();toast(({ko:'실행취소 실패',en:'Undo failed',ja:'元に戻せませんでした'})[LANG]||'실행취소 실패');return;}
  _bPushTo(_bRedoS,cur);
  renderBuilder(k);
- toast(({ko:'실행취소 — 남은 단계 '+st.length,en:'Undone — '+st.length+' left',ja:'元に戻しました — 残り'+st.length})[LANG]||'실행취소');}
+ toast(({ko:'실행취소: 남은 단계 '+st.length,en:'Undone — '+st.length+' left',ja:'元に戻しました — 残り'+st.length})[LANG]||'실행취소');}
 /* B148: 다시실행(Redo) — bUndo 로 되돌린 상태를 재적용. 브라우저 메모리 전용(서버 저장 없음), 새 편집 시 스택 무효화 */
 function bRedo(){var k=curScn,st=_bRedoS[k]||[];
  if(!st.length){toast(({ko:'다시 실행할 편집이 없습니다',en:'Nothing to redo',ja:'やり直す操作がありません'})[LANG]||'다시 실행할 편집이 없습니다');_bUndoSync();return;}
@@ -3456,7 +3456,7 @@ function bRedo(){var k=curScn,st=_bRedoS[k]||[];
  catch(e){_bUndoSync();toast(({ko:'다시실행 실패',en:'Redo failed',ja:'やり直せませんでした'})[LANG]||'다시실행 실패');return;}
  _bPushTo(_bUndoS,cur);
  renderBuilder(k);
- toast(({ko:'다시실행 — 남은 단계 '+st.length,en:'Redone — '+st.length+' left',ja:'やり直しました — 残り'+st.length})[LANG]||'다시실행');}
+ toast(({ko:'다시실행: 남은 단계 '+st.length,en:'Redone — '+st.length+' left',ja:'やり直しました — 残り'+st.length})[LANG]||'다시실행');}
 /* B148: 노드 순서 변경 — 인접 노드와 교환. Undo 스택에 적립되어 되돌릴 수 있습니다 */
 function _bFoc(id,alt){try{var e=document.getElementById(id);if(e&&!e.disabled&&e.focus){e.focus();return;}var e2=alt&&document.getElementById(alt);if(e2&&!e2.disabled&&e2.focus)e2.focus();}catch(e3){}}
 function bMoveNode(i,dir,fromKey){var d=SCN[curScn];if(!d||!Array.isArray(d.flow))return;var j=i+dir;
@@ -3568,7 +3568,7 @@ function _bImpDiff(o){
 }
 function bImport(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
  var rd=new FileReader();
- rd.onload=function(){var o;try{o=JSON.parse(rd.result);}catch(e){toast(({ko:'JSON 파싱 실패 — 파일을 확인해 주세요',en:'Invalid JSON file',ja:'JSONの解析に失敗'})[LANG]||'JSON 파싱 실패 — 파일을 확인해 주세요');return;}
+ rd.onload=function(){var o;try{o=JSON.parse(rd.result);}catch(e){toast(({ko:'JSON 파싱에 실패했습니다. 파일을 확인해 주세요',en:'Invalid JSON file',ja:'JSONの解析に失敗'})[LANG]||'JSON 파싱에 실패했습니다. 파일을 확인해 주세요');return;}
   var er=_bImpCheck(o);
   if(er){toast((({ko:'가져오기 불가: ',en:'Import failed: ',ja:'インポート不可: '})[LANG]||'가져오기 불가: ')+er);return;}
   var _dm='';try{_dm=_bImpDiff(o);}catch(e){_dm='';}
@@ -3579,9 +3579,9 @@ function bImport(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='
   d.script=o.script.map(function(r){return [String(r[0]),String(r[1]),String(r[2]==null?'':r[2]),String(r[3]==null?'':r[3])];});
   var _kn=-1;try{_kn=_kwOvApply(curScn,o.batchKeywords);}catch(e){}
   renderBuilder(curScn);try{bValidate();}catch(e){}
-  var note=(o.scenario&&o.scenario!==curScn)?', 원본('+String(o.scenario).slice(0,20)+') 탭과 다름 — 현재 탭에 적용됨':'';
+  var note=(o.scenario&&o.scenario!==curScn)?', 원본('+String(o.scenario).slice(0,20)+') 탭과 다릅니다. 현재 탭에 적용됨':'';
   if(_kn>0)note+=', 기대 키워드 '+_kn+'건 적용';else if(_kn===0)note+=', 기대 키워드 초기화';
-  toast((({ko:'시나리오 가져오기 완료 — 이전 상태는 버전에 백업',en:'Scenario imported (previous state backed up)',ja:'シナリオをインポート（旧状態はバージョンに保存）'})[LANG]||'시나리오 가져오기 완료 — 이전 상태는 버전에 백업')+note);};
+  toast((({ko:'시나리오 가져오기 완료. 이전 상태는 버전에 백업',en:'Scenario imported (previous state backed up)',ja:'シナリオをインポート（旧状態はバージョンに保存）'})[LANG]||'시나리오 가져오기 완료. 이전 상태는 버전에 백업')+note);};
  rd.readAsText(f,'utf-8');}
 function renderQa(){var m=_sumArr(_selDays('1개월전'),'inRes').reduce(function(a,b){return a+b;},0)/1080;mkBar('chQa',['돌발질의','의도재분류','갚을예정','이미갚음','연체모름','종료요청','끝인사','답변거부'],[25,99,23,21,2,17,13,23].map(function(x){return Math.round(x*m);}));}
 
@@ -3647,7 +3647,7 @@ function vsParse(){var t=document.getElementById('vsScript').value,rows=[],seen=
     body=body.split('   #')[0].trim();if(!body)return;name=name.trim().replace(/[^0-9A-Za-z가-힣_\-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||String(rows.length+1).padStart(3,'0');
     seen[name]=(seen[name]||0)+1;if(seen[name]>1)name=name+'-'+seen[name];if(body.length>max&&!err)err='「'+name+'」 줄이 '+max+'자를 넘습니다. 문장을 나눠 주세요.';rows.push({name:name,text:body});});
   VS.rows=rows;document.getElementById('vsCount').textContent='('+rows.length+'줄)';document.getElementById('vsScriptErr').textContent=err;vsRender();return !err;}
-function vsSample(){document.getElementById('vsScript').value=['# 예시 — 파일이름 | 문장','welcome | 안녕하십니까, 고객센터입니다. 원하시는 서비스 번호를 눌러 주십시오.','menu | 예약 문의는 일 번, 변경과 취소는 이 번, 상담사 연결은 영 번을 눌러 주십시오.','busy | 죄송합니다. 지금은 모든 상담사가 통화 중입니다. 잠시만 기다려 주십시오.','closed | 지금은 상담 시간이 아닙니다. 평일 오전 아홉 시부터 오후 여섯 시까지 이용해 주십시오.'].join('\n');vsParse();}
+function vsSample(){document.getElementById('vsScript').value=['# 예시: 파일이름 | 문장','welcome | 안녕하십니까, 고객센터입니다. 원하시는 서비스 번호를 눌러 주십시오.','menu | 예약 문의는 일 번, 변경과 취소는 이 번, 상담사 연결은 영 번을 눌러 주십시오.','busy | 죄송합니다. 지금은 모든 상담사가 통화 중입니다. 잠시만 기다려 주십시오.','closed | 지금은 상담 시간이 아닙니다. 평일 오전 아홉 시부터 오후 여섯 시까지 이용해 주십시오.'].join('\n');vsParse();}
 function vsLoadFile(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){document.getElementById('vsScript').value=String(rd.result||'');vsParse();toast('대본 '+VS.rows.length+'줄을 불러왔습니다.');};rd.readAsText(f,'utf-8');ev.target.value='';}
 function vsRender(){var el=document.getElementById('vsOut');var done=Object.keys(VS.out).filter(function(k){return VS.out[k].blob;}).length;
   document.getElementById('vsSummary').textContent=VS.rows.length?(done+' / '+VS.rows.length+'건'):'0건';document.getElementById('vsZipBtn').disabled=!done||VS.busy;
@@ -3662,7 +3662,7 @@ async function vsSynth(text,voice){var r=await fetch('/api/voice-studio?op=synth
   var j=null;try{j=await r.json();}catch(e){}
   /* 한 줄 = 요청 1건이라 대본이 길면 분당 한도에 걸린다. 남은 줄을 계속 두드리지 말고
      얼마나 기다려야 하는지 알려 준다(서버가 Retry-After 로 내려보낸다). */
-  if(r.status===429){var w=parseInt(r.headers.get('Retry-After')||'0',10);VS.wait=(w>0?w:60);var e429=new Error('요청 한도 — '+VS.wait+'초 뒤에 다시 시도해 주세요.');e429.rate=true;throw e429;}
+  if(r.status===429){var w=parseInt(r.headers.get('Retry-After')||'0',10);VS.wait=(w>0?w:60);var e429=new Error('요청 한도에 걸렸습니다. '+VS.wait+'초 뒤에 다시 시도해 주세요.');e429.rate=true;throw e429;}
   if(!r.ok||!j||!j.ok)throw new Error((j&&j.error)||'음성을 만들지 못했습니다.');return await vsAC().decodeAudioData(vsB64(j.audio_b64));}
 /* 모노로 합치고(앞 0.1초·AI 안내·0.35초 쉼·본문·뒤 0.45초) 목표 표본율로 다시 뽑는다 */
 async function vsRender1(parts,rate){var total=0;parts.forEach(function(p){total+=p.buf?p.buf.duration:p.gap;});var len=Math.ceil(total*rate);var oc=new OfflineAudioContext(1,Math.max(1,len),rate);var t=0;
@@ -3692,7 +3692,7 @@ async function vsRunAll(){if(VS.busy)return;if(!VS.st){await vsInit();if(!VS.st)
   for(var i=0;i<VS.rows.length&&!VS.stop;i++){await vsOne(i);var p=Math.round((i+1)/VS.rows.length*100);bar.style.width=p+'%';pg.setAttribute('aria-valuenow',p);}
   VS.busy=false;document.getElementById('vsRunBtn').disabled=false;document.getElementById('vsStopBtn').disabled=true;vsRender();
   var ok=VS.rows.filter(function(r){return VS.out[r.name]&&VS.out[r.name].blob;}).length;
-  toast(VS.wait?('요청 한도에 걸려 멈췄습니다 — '+ok+'건 완료. '+VS.wait+'초 뒤에 다시 눌러 주세요(한 줄씩 「만들기」로도 이어갈 수 있습니다).'):(VS.stop?('중지했습니다 — '+ok+'건 완료'):('멘트 '+ok+'/'+VS.rows.length+'건을 만들었습니다.')));}
+  toast(VS.wait?('요청 한도에 걸려 멈췄습니다. '+ok+'건 완료. '+VS.wait+'초 뒤에 다시 눌러 주세요(한 줄씩 「만들기」로도 이어갈 수 있습니다).'):(VS.stop?('중지했습니다. '+ok+'건 완료'):('멘트 '+ok+'/'+VS.rows.length+'건을 만들었습니다.')));}
 function vsStop(){VS.stop=true;}
 function vsPlay(name){var o=VS.out[name];if(!o||!o.url)return;if(VS.audio)VS.audio.pause();VS.audio=new Audio(o.url);VS.audio.play().catch(function(){toast('재생하지 못했습니다. 받아서 들어 보세요.');});}
 /* 무압축 ZIP(STORE) — 파일 이름은 UTF-8(일반 목적 비트 11) */
