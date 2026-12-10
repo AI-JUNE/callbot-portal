@@ -773,7 +773,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <div style="min-width:200px">
                 <label for="ciEvidence" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px">증빙 종류</label>
                 <select id="ciEvidence" aria-describedby="ciEvidenceErr" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px">
-                  <option value="">— 정책을 불러오는 중 —</option>
+                  <option value="">정책을 불러오는 중</option>
                 </select>
                 <div id="ciEvidenceErr" class="hint" role="alert" style="color:var(--red);min-height:16px;margin-top:4px"></div>
               </div>
@@ -860,9 +860,9 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div style="padding:14px 18px">
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
               <span style="background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:#2f6fbf">전화 고객, CPaaS 회선<br><span style="font-weight:400;color:var(--mut)">임차, 종량제</span></span>
-              <span style="color:var(--dim)">→</span>
-              <span style="background:var(--warmbg);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--warm2)">api/voice.py<br><span style="font-weight:400;color:var(--mut)">신규 어댑터 1개</span></span>
-              <span style="color:var(--dim)">→</span>
+              <span aria-hidden="true" style="display:inline-block;width:18px;height:2px;background:var(--line)"></span>
+              <span style="background:var(--warmbg);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--warm2)">음성 연동 어댑터<br><span style="font-weight:400;color:var(--mut)">신규 1개</span></span>
+              <span aria-hidden="true" style="display:inline-block;width:18px;height:2px;background:var(--line)"></span>
               <span style="background:#eaf6ee;border:1px solid #c8e6d3;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;color:#1a8f54">콜봇 두뇌 (STT, LLM, 시나리오, TTS)<br><span style="font-weight:400;color:var(--mut)">기존 자산 재사용</span></span>
             </div>
             <div class="hint" style="margin-bottom:14px">아래 버튼은 <b>실제 배포된 API</b>를 호출합니다. 전화망을 타지 않으므로 통신비는 발생하지 않습니다(과금은 실통화 라이브 전환 시에만).</div>
