@@ -1,0 +1,48 @@
+# -*- coding: utf-8 -*-
+"""공개 첫 화면(GOWON AICC) 브랜드 회귀 테스트.
+
+배포 주소 "/" 는 저장소 루트 index.html 을, 로컬 서버(local_server.py)는 public/index.html 을 쓴다.
+두 파일이 어긋나면 운영과 로컬 화면이 달라지므로 같은 내용인지 확인한다.
+"""
+import io
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _read(*p):
+    return io.open(os.path.join(ROOT, *p), encoding="utf-8").read()
+
+
+def test_root_and_public_landing_identical():
+    a = io.open(os.path.join(ROOT, "index.html"), "rb").read()
+    b = io.open(os.path.join(ROOT, "public", "index.html"), "rb").read()
+    assert b"\x00" not in a, "루트 index.html 에 NUL 바이트가 섞였다"
+    assert a == b, "루트 index.html 과 public/index.html 이 다르다. 한쪽을 고쳤으면 다른 쪽에 복사한다"
+
+
+def test_landing_uses_gowon_brand():
+    s = _read("public", "index.html")
+    assert "GOWON<span>AICC</span>" in s
+    assert "/brand/gowon-mark.png" in s
+    for name in ("콜봇", "상담 어시스트", "지식 검색", "품질 분석", "통합 허브", "챗봇", "보이는 ARS"):
+        assert name in s, name
+    for host in ("callbot", "assist", "kms", "qa", "aihub", "chat", "dars"):
+        assert "https://%s.gowon.co.kr" % host in s, host
+
+
+def test_landing_has_no_old_brand_or_orange():
+    s = _read("public", "index.html")
+    for word in ("CallBot", "멈추지 않는", "혁신", "24/7", "고원 챗봇", "CAAS", "CaaS"):
+        assert word not in s, word
+    for hexv in ("#be5535", "#c2542f", "#e0693a", "#9f4226", "#fbe9e1"):
+        assert hexv not in s.lower(), hexv
+
+
+def test_landing_copy_has_no_middle_dot():
+    s = _read("public", "index.html")
+    body = s[s.index("<body"):]
+    text = re.sub(r"<script.*?</script>", "", body, flags=re.S)
+    text = re.sub(r"<[^>]+>", " ", text)
+    assert "·" not in text and "ㆍ" not in text

@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
-<title>CallBot · React</title>
+<title>GOWON AICC | 콜봇 체험</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700&display=swap"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#f6f5f3;--panel:#fff;--panel2:#f7f6f4;--line:#e9e6e1;--line2:#f0eee9;--txt:#22201d;--mut:#6b6660;--dim:#a39d95;--accent:#2f6bff;--warm:#be5535;--warm2:#9f4226;--warmbg:#fbe9e1;--green:#1a8f54;--greenbg:#dcf3e6;--red:#d23a5a;--redbg:#fbe2e7;--sh:0 1px 2px rgba(40,32,26,.05),0 2px 8px rgba(40,32,26,.06)}
+:root{--bg:#F4F6FA;--panel:#fff;--panel2:#F7F8FA;--line:#DFE3EA;--line2:#EEF1F5;--txt:#172B4D;--mut:#44546F;--dim:#626F86;--accent:#0C66E4;--warm:#0C66E4;--warm2:#0A4FB3;--warmbg:#E9F2FF;--green:#1a8f54;--greenbg:#dcf3e6;--red:#d23a5a;--redbg:#fbe2e7;--sh:0 1px 2px rgba(9,30,66,.05),0 2px 8px rgba(9,30,66,.06)}
 *{box-sizing:border-box}html,body,#root{margin:0;height:100%}
 body{background:var(--bg);color:var(--txt);font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif;font-size:14px;letter-spacing:-.01em}
 .app{display:grid;grid-template-columns:236px 1fr;height:100vh;overflow:hidden}
 .side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;overflow:auto}
 .brand{display:flex;gap:10px;align-items:center;font-weight:800;padding:6px 8px 16px;cursor:pointer}
-.brand .lg{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#be5535,#d8703f);display:grid;place-items:center;color:#fff;box-shadow:var(--sh)}
+.brand .lg{width:34px;height:34px;display:grid;place-items:center}.brand .lg img{width:34px;height:auto;display:block}.brand .wm{font-family:Montserrat,sans-serif;letter-spacing:.06em}.brand .wm b{color:#0C66E4;font-weight:700}
 .brand small{display:block;color:var(--dim);font-size:9px;font-weight:700}
 .navsec{color:var(--dim);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:12px 10px 5px;font-weight:800}
 .nav a{display:flex;gap:10px;align-items:center;color:var(--mut);padding:10px 11px;border-radius:10px;cursor:pointer;font-weight:600;text-decoration:none}
@@ -25,7 +27,7 @@ body{background:var(--bg);color:var(--txt);font-family:'Pretendard',-apple-syste
 .topbar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:14px 22px}
 .topbar h2{margin:0;font-size:18px;font-weight:800}.crumb{color:var(--dim);font-size:12px}.sp{flex:1}
 .hamb{display:none;width:38px;height:38px;border-radius:9px;place-items:center;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px}
-.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2f6bff,#6a4cff);color:#fff;display:grid;place-items:center;font-weight:700}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0C66E4,#0A4FB3);color:#fff;display:grid;place-items:center;font-weight:700}
 button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer;font-weight:700;box-shadow:var(--sh)}
 button.primary{background:var(--warm);border:0;color:#fff}
 .wrap{padding:22px}
@@ -33,13 +35,13 @@ button.primary{background:var(--warm);border:0;color:#fff}
 .card h3{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0;padding:14px 18px;border-bottom:1px solid var(--line2);font-weight:800}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--sh);position:relative;overflow:hidden}
-.kpi:before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#be5535,#2f6bff)}
+.kpi:before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0C66E4,#0C66E4)}
 .kpi .l{color:var(--mut);font-size:12px;font-weight:700}.kpi .v{font-size:23px;font-weight:800;margin-top:8px}.kpi .s{font-size:11px;color:var(--green);margin-top:5px;font-weight:700}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
 .seg button{border:0;border-radius:0;box-shadow:none;background:var(--panel);padding:7px 12px;color:var(--mut)}
 .seg button.on{background:var(--warm);color:#fff}
-.callstage{background:linear-gradient(180deg,#fbf1ec,#fff 60%);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;align-items:center;box-shadow:var(--sh)}
-.orb{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff,#fbe9e1);box-shadow:0 8px 24px rgba(190,85,53,.16),inset 0 0 0 1px #f1ddd3;display:grid;place-items:center;font-size:44px;margin:12px 0}
+.callstage{background:linear-gradient(180deg,#F4F8FF,#fff 60%);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;align-items:center;box-shadow:var(--sh)}
+.orb{width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff,#E9F2FF);box-shadow:0 8px 24px rgba(12,102,228,.16),inset 0 0 0 1px #CCE0FF;display:grid;place-items:center;font-size:44px;margin:12px 0}
 .tr{width:100%;max-width:640px;display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .tb{max-width:82%;padding:11px 14px;border-radius:14px;line-height:1.5;font-size:15px}
 .tb.me{align-self:flex-end;background:var(--warm);color:#fff}.tb.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
@@ -61,9 +63,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
  table{display:block;overflow-x:auto;white-space:nowrap}
 }
 @media(max-width:480px){.kpis{grid-template-columns:1fr}}
-.umenu{position:absolute;top:44px;right:0;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(40,32,26,.16);padding:6px;z-index:40}
+.umenu{position:absolute;top:44px;right:0;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(9,30,66,.16);padding:6px;z-index:40}
 .umenu .uhead{display:flex;gap:10px;align-items:center;padding:10px 10px;border-bottom:1px solid var(--line2);margin-bottom:4px}
-.umenu .uava{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2f6bff,#6a4cff);color:#fff;display:grid;place-items:center;font-weight:800}
+.umenu .uava{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0C66E4,#0A4FB3);color:#fff;display:grid;place-items:center;font-weight:800}
 .umenu .uit{padding:9px 11px;border-radius:8px;cursor:pointer;font-size:13px}.umenu .uit:hover{background:var(--panel2)}
 </style>
 </head>
@@ -87,7 +89,7 @@ const SCN={
 };
 function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 
-function Donut({data}){const ref=useRef();useEffect(()=>{const c=new Chart(ref.current,{type:'doughnut',data:{labels:['콜봇처리','연계','멀티모달','문자','상담사','거부','이탈'],datasets:[{data,backgroundColor:['#2f6bff','#16a3a3','#7c3aed','#d97706','#1a8f54','#9aa4b6','#d23a5a'],borderWidth:0}]},options:{cutout:'62%',plugins:{legend:{position:'bottom',labels:{color:'#6b6660'}}}}});return()=>c.destroy();},[]);return <canvas ref={ref} style={{maxHeight:240}}/>;}
+function Donut({data}){const ref=useRef();useEffect(()=>{const c=new Chart(ref.current,{type:'doughnut',data:{labels:['콜봇처리','연계','멀티모달','문자','상담사','거부','이탈'],datasets:[{data,backgroundColor:['#0C66E4','#16a3a3','#7c3aed','#d97706','#1a8f54','#9aa4b6','#d23a5a'],borderWidth:0}]},options:{cutout:'62%',plugins:{legend:{position:'bottom',labels:{color:'#44546F'}}}}});return()=>c.destroy();},[]);return <canvas ref={ref} style={{maxHeight:240}}/>;}
 
 async function callApi(messages,scenario){const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,phone:'01012345678',scenario})});return r.json();}
 
@@ -175,7 +177,7 @@ function App(){
  const go=v=>{setView(v);setOpen(false);};
  return <div className="app">
   <aside className={'side'+(open?' open':'')}>
-   <div className="brand" onClick={()=>go('home')}><span className="lg">☎</span><div>CallBot<small>REACT · MOBILE</small></div></div>
+   <div className="brand" onClick={()=>go('home')}><span className="lg"><img src="/brand/gowon-mark.png" alt=""/></span><div><span className="wm">GOWON <b>AICC</b></span><small>콜봇 체험</small></div></div>
    {NAV.map((g,i)=><div key={i}><div className="navsec">{g.sec}</div><nav className="nav">{g.items.map(it=>
     <a key={it[0]} className={view===it[0]?'on':''} onClick={()=>go(it[0])}><span>{it[1]}</span> {it[2]}</a>)}</nav></div>)}
    <div style={{marginTop:'auto',color:'var(--dim)',fontSize:11,padding:10}}>React 반응형 · 동일 백엔드(/api)</div>
