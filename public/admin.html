@@ -3021,7 +3021,7 @@ function wbRender(d,append){
   if(append){var o=document.getElementById('wbOut');if(o)o.innerHTML=o.innerHTML+h;}else wbSet(h);
 }
 function wbSpec(){
-  wbBtns(true);wbBusy('문항·서명 규약 불러오는 중…');
+  wbBtns(true);wbBusy('문항과 서명 규약을 불러오는 중…');
   fetch('/api/wellbeing').then(wbJson).then(function(x){
     if(!x.d||x.s>=400){wbFail('규약 정보를 불러오지 못했습니다 (HTTP '+x.s+').');return;}
     var d=x.d,qs=(d.questions||[]).map(function(q,i){return '<li>'+wbEsc(q.text)+' <span style="color:var(--mut)">('+wbEsc(q.key)+')</span></li>';}).join('');
@@ -3072,7 +3072,7 @@ function dcRenderEffective(e,head){var src=e.source==='tenant'?'<span class="tag
   return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(head||'')+src+'<span class="tag '+(e.ok?'pos':'neg')+'">'+(e.ok?'요건 충족':'요건 미충족')+'</span><span class="tag neu">녹음 '+(e.recording_live?'ON, 녹음 고지 필요':'OFF, 녹음 언급 금지')+'</span>'+(e.tenant_id?'<span class="tag neu">tenant <code>'+dcEsc(e.tenant_id)+'</code></span>':'')+'</div>'
     +'<div class="summary" style="margin-bottom:12px"><b>통화 첫 발화</b><br>“'+dcEsc(e.text)+'”</div>'+dcChecksTable(e.checks)
     +'<div class="hint">저장은 서버 인스턴스 메모리에만 남습니다. 영속 저장소와 관리자 인증은 <b>[승인 필요]</b>입니다. 최종 법정 문안은 사람이 확정합니다.</div>';}
-function dcLoad(){var v=dcValidate(false);if(!v)return;dcBtns(true);dcBusy('실효 문구·요건 불러오는 중…');
+function dcLoad(){var v=dcValidate(false);if(!v)return;dcBtns(true);dcBusy('실효 문구와 요건을 불러오는 중…');
   fetch('/api/disclosure?tenant='+encodeURIComponent(v.tenant_id)).then(dcJson).then(function(x){
     if(!x.d){dcFail('서버 응답을 해석하지 못했습니다 (HTTP '+x.s+').');return;}
     if(x.s>=400){dcHttpErr(x);return;}
@@ -3117,8 +3117,8 @@ function dcHistory(){dcBtns(true);dcBusy('변경 이력 조회 중…');
     if(!x.d){dcFail('서버 응답을 해석하지 못했습니다 (HTTP '+x.s+').');return;}
     if(x.s>=400){dcHttpErr(x);return;}
     var hs=(x.d.history||[]).slice().reverse();
-    if(!hs.length){dcSet('<div class="summary">변경 이력이 없습니다. 저장·복귀가 일어나면 순서대로 남습니다(기록을 고치지는 않습니다).</div>');return;}
-    var rows=hs.map(function(h){return '<tr><td>'+dcEsc(h.ts)+'</td><td><code>'+dcEsc(h.tenant_id)+'</code></td><td>'+dcEsc(h.op==='reset'?'기본 복귀':'저장')+'</td><td>v'+dcEsc(h.from_version)+' → v'+dcEsc(h.version)+'</td><td>'+dcEsc(h.actor||'-')+'</td><td style="white-space:pre-wrap">'+dcEsc(h.text||'')+'</td></tr>';}).join('');
+    if(!hs.length){dcSet('<div class="summary">변경 이력이 없습니다. 저장과 복귀가 일어나면 순서대로 남습니다(기록을 고치지는 않습니다).</div>');return;}
+    var rows=hs.map(function(h){return '<tr><td>'+dcEsc(h.ts)+'</td><td><code>'+dcEsc(h.tenant_id)+'</code></td><td>'+dcEsc(h.op==='reset'?'기본 복귀':'저장')+'</td><td>v'+dcEsc(h.from_version)+'에서 v'+dcEsc(h.version)+'</td><td>'+dcEsc(h.actor||'-')+'</td><td style="white-space:pre-wrap">'+dcEsc(h.text||'')+'</td></tr>';}).join('');
     dcSet('<div class="hint" style="margin-bottom:8px">'+_histNote(x.d)+'</div><table><thead><tr><th>시각(UTC)</th><th>테넌트</th><th>동작</th><th>버전</th><th>주체</th><th>문구</th></tr></thead><tbody>'+rows+'</tbody></table>');
   }).catch(function(e){dcFail('요청 실패: '+dcEsc(e));}).then(function(){dcBtns(false);},function(){dcBtns(false);});}
 (function(){var s=document.getElementById('view-disclosure');if(!s||!window.MutationObserver)return;var done=false;new MutationObserver(function(){if(done||s.classList.contains('hidden'))return;done=true;dcCounter();dcLoad();}).observe(s,{attributes:true,attributeFilter:['class']});})();
@@ -3368,12 +3368,12 @@ function ciHistory(){ciBtns(true);ciBusy('변경 이력을 불러오는 중…')
   fetch('/api/caller_id?op=history').then(ciJson).then(function(x){
     if(x.s!==200||!x.d||!x.d.ok){ciHttpErr(x);return;}
     var hs=(x.d.history||[]).slice().reverse();
-    if(!hs.length){ciSet('<div class="summary">변경 이력이 없습니다. 등록·승인·갱신·중지가 일어나면 순서대로 남습니다.</div>');return;}
+    if(!hs.length){ciSet('<div class="summary">변경 이력이 없습니다. 등록, 승인, 갱신, 중지가 일어나면 순서대로 남습니다.</div>');return;}
     var rows=hs.map(function(h){return '<tr><td>'+ciEsc(h.ts)+'</td><td><code>'+ciEsc(h.id)+'</code></td><td>'+ciEsc(h.action)+'</td><td><code>'+ciEsc(h.detail)+'</code></td><td>'+ciEsc(h.actor||'-')+'</td></tr>';}).join('');
     ciSet('<div class="hint" style="margin-bottom:8px">'+_histNote(x.d)+', 번호는 마스킹되어 기록됩니다</div><table><thead><tr><th>시각(UTC)</th><th>ID</th><th>동작</th><th>번호(마스킹)</th><th>주체</th></tr></thead><tbody>'+rows+'</tbody></table>');
   }).catch(function(e){ciFail('요청 실패: '+ciEsc(e));}).then(function(){ciBtns(false);},function(){ciBtns(false);});}
 function ciFillEvidence(types){var s=document.getElementById('ciEvidence');if(!s||!types||!types.length)return;if(s.getAttribute('data-filled')==='1')return;
-  s.innerHTML='<option value="">— 증빙 종류를 고르세요 —</option>'+types.map(function(t){return '<option value="'+ciEsc(t)+'">'+ciEsc(t)+'</option>';}).join('');s.setAttribute('data-filled','1');}
+  s.innerHTML='<option value="">증빙 종류 선택</option>'+types.map(function(t){return '<option value="'+ciEsc(t)+'">'+ciEsc(t)+'</option>';}).join('');s.setAttribute('data-filled','1');}
 function ciInit(){fetch('/api/caller_id?op=policy').then(ciJson).then(function(x){if(x.s===200&&x.d&&x.d.ok)ciFillEvidence(x.d.evidence_types);}).catch(function(){});ciLoad();}
 (function(){var s=document.getElementById('view-callerid');if(!s||!window.MutationObserver)return;var done=false;new MutationObserver(function(){if(done||s.classList.contains('hidden'))return;done=true;ciInit();}).observe(s,{attributes:true,attributeFilter:['class']});})();
 function cpaasSim(sc){cpaasBusy('실제 API 호출 중… (텔레포니 과금 0)');fetch('/api/sim_call?scenario='+sc).then(function(r){return r.json();}).then(function(d){var o=document.getElementById('cpaasOut');if(!o)return;if(d.error){o.innerHTML='<div class="summary" style="color:var(--red)">오류: '+esc(d.error)+'</div>';return;}var chat=(d.turns||[]).map(function(t){return '<div style="margin-bottom:10px"><div style="text-align:right"><span style="display:inline-block;background:var(--warmbg);color:var(--warm2);padding:7px 11px;border-radius:12px;font-size:13px;max-width:80%">'+esc(t.user)+'</span></div><div style="margin-top:5px"><span style="display:inline-block;background:var(--panel2);border:1px solid var(--line);padding:7px 11px;border-radius:12px;font-size:13px;max-width:85%;white-space:pre-wrap">'+esc(t.bot)+'</span></div></div>';}).join('');o.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><span class="tag pos">'+esc(d.billing||'')+'</span><span class="tag neu">시나리오: '+esc(d.scenario||'')+'</span>'+(d.transferred?'<span class="tag neg">상담사 전환</span>':'')+'</div>'+chat;}).catch(function(e){cpaasBusy('요청 실패: '+e);});}
@@ -3563,7 +3563,7 @@ function _bImpDiff(o){
  if(o.batchKeywords==null)L.push('· 기대 키워드 '+ck+'건 (파일에 없음, 변경 없음)');
  else{var nk=0;try{nk=Object.keys(o.batchKeywords).length;}catch(e2){}
   L.push('기대 키워드 '+ck+'건에서 '+nk+'건으로'+(nk?' (현재 시나리오만 교체)':' (초기화)'));}
- if(o.scenario&&o.scenario!==curScn)L.push('· 파일 원본 탭: '+String(o.scenario).slice(0,20)+' — 현재 탭('+curScn+')에 적용됩니다');
+ if(o.scenario&&o.scenario!==curScn)L.push('· 파일 원본 탭: '+String(o.scenario).slice(0,20)+', 현재 탭('+curScn+')에 적용됩니다');
  return L.join('\n');
 }
 function bImport(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
@@ -3629,7 +3629,7 @@ async function vsInit(){if(VS.st||VS.loading)return;VS.loading=true;var tag=docu
   var cl=(j.clone||[]).filter(function(v){return v.kind!=='builtin';}),bi=(j.clone||[]).filter(function(v){return v.kind==='builtin';}),pd=j.clone_pending||[];
   h+=cl.length?'<optgroup label="복제 목소리 (동의 확인됨)">'+cl.map(function(v){return '<option value="'+vsEsc(v.id)+'" data-clone="1">'+vsEsc(v.name)+'</option>';}).join('')+'</optgroup>':'';
   h+=bi.length?'<optgroup label="엔진 기본 목소리">'+bi.map(function(v){return '<option value="'+vsEsc(v.id)+'">'+vsEsc(v.name)+'</option>';}).join('')+'</optgroup>':'';
-  h+=pd.length?'<optgroup label="준비 중 (아직 쓸 수 없음)">'+pd.map(function(v){return '<option value="" disabled>'+vsEsc(v.name)+' — 준비 중</option>';}).join('')+'</optgroup>':'';
+  h+=pd.length?'<optgroup label="준비 중 (아직 쓸 수 없음)">'+pd.map(function(v){return '<option value="" disabled>'+vsEsc(v.name)+' (준비 중)</option>';}).join('')+'</optgroup>':'';
   sel.innerHTML=h;var src={engine:'목록: 엔진 조회',env:'목록: 설정값',env_fallback:'목록: 설정값(엔진 응답 없음)'}[j.clone_source]||'';
   /* 설정이 아웃바운드 가드에서 거부된 경우(clone_blocked)를 「연결 전」으로 적으면
      아래 안내문(clone_note)과 어긋난다 — 운영자가 엔진이 안 붙은 줄 알고 기다린다. */
