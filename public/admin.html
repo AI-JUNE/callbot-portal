@@ -2336,7 +2336,7 @@ function renderNluData(){var el=document.getElementById('nluIntents');if(el){el.
 function nluAddIntent(){var n=(prompt('의도명 입력','신규 의도')||'').trim();if(!n)return;INTENTS.push({name:n,cnt:0,acc:0});renderNluData();toast('의도 추가: '+n);}
 function nluAddUtter(i){var u=(prompt('학습 발화 입력 (예: 환불하고 싶어요)','')||'').trim();if(!u)return;INTENTS[i].cnt+=1;if(INTENTS[i].acc===0)INTENTS[i].acc=80;renderNluData();toast('발화 추가, '+INTENTS[i].name+' ('+INTENTS[i].cnt.toLocaleString()+'건)');}
 function nluTrain(){var steps=['형태소와 엔티티 전처리','앙상블 학습(KNN, NB, SVM, DL, PATTERN)','교차검증과 F1 산출','스냅샷 생성'],k=0;toast('재학습 시작, 5모델 앙상블');var t=setInterval(function(){if(k<steps.length){toast('학습 중: '+steps[k]);k++;}else{clearInterval(t);NLUPERF=NLUPERF.map(function(x){return Math.min(99,x+Math.random()*1.8);});INTENTS.forEach(function(it){if(it.acc>0)it.acc=Math.min(99,it.acc+Math.random()*0.7);});if(typeof rNlu==='function')rNlu();renderNluData();toast('✓ 재학습 완료, 성능 향상 반영');}},650);}
-function nluDeploy(){toast(({ko:'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다',en:'Deployment approval requested, applied after approval, snapshot rollback supported',ja:'デプロイ承認リクエスト → 承認後に適用, スナップショットロールバック対応'})[LANG]||'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다');}
+function nluDeploy(){toast(({ko:'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다',en:'Deployment approval requested, applied after approval, snapshot rollback supported',ja:'デプロイ承認をリクエストしました。承認後に適用され、スナップショットへのロールバックに対応しています'})[LANG]||'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다');}
 /* ===== 상담 Assist 라이브 시뮬레이션 ===== */
 var ADESK_SCRIPT=[['고객','안녕하세요, 어제 주문한 한우세트가 상해서 왔어요.'],['상담사','불편을 드려 죄송합니다. 주문번호 확인 도와드리겠습니다.'],['고객','주문번호는 260630-0421 입니다.'],['상담사','확인했습니다. 불량 상품은 무상 환불이 가능합니다.'],['고객','환불은 언제 되나요?'],['상담사','수거 확인 후 2~3영업일 내 환불됩니다.'],['고객','네 알겠습니다. 감사합니다.'],['상담사','이용해 주셔서 감사합니다. 좋은 하루 되세요.']];
 var adeskTimer=null,adeskSec=0,adeskIdx=0;
@@ -3447,7 +3447,7 @@ function bUndo(){var k=curScn,st=_bUndoS[k]||[];
  catch(e){_bUndoSync();toast(({ko:'실행취소 실패',en:'Undo failed',ja:'元に戻せませんでした'})[LANG]||'실행취소 실패');return;}
  _bPushTo(_bRedoS,cur);
  renderBuilder(k);
- toast(({ko:'실행취소: 남은 단계 '+st.length,en:'Undone — '+st.length+' left',ja:'元に戻しました — 残り'+st.length})[LANG]||'실행취소');}
+ toast(({ko:'실행취소: 남은 단계 '+st.length,en:'Undone — '+st.length+' left',ja:'元に戻しました。残り'+st.length})[LANG]||'실행취소');}
 /* B148: 다시실행(Redo) — bUndo 로 되돌린 상태를 재적용. 브라우저 메모리 전용(서버 저장 없음), 새 편집 시 스택 무효화 */
 function bRedo(){var k=curScn,st=_bRedoS[k]||[];
  if(!st.length){toast(({ko:'다시 실행할 편집이 없습니다',en:'Nothing to redo',ja:'やり直す操作がありません'})[LANG]||'다시 실행할 편집이 없습니다');_bUndoSync();return;}
@@ -3456,7 +3456,7 @@ function bRedo(){var k=curScn,st=_bRedoS[k]||[];
  catch(e){_bUndoSync();toast(({ko:'다시실행 실패',en:'Redo failed',ja:'やり直せませんでした'})[LANG]||'다시실행 실패');return;}
  _bPushTo(_bUndoS,cur);
  renderBuilder(k);
- toast(({ko:'다시실행: 남은 단계 '+st.length,en:'Redone — '+st.length+' left',ja:'やり直しました — 残り'+st.length})[LANG]||'다시실행');}
+ toast(({ko:'다시실행: 남은 단계 '+st.length,en:'Redone — '+st.length+' left',ja:'やり直しました。残り'+st.length})[LANG]||'다시실행');}
 /* B148: 노드 순서 변경 — 인접 노드와 교환. Undo 스택에 적립되어 되돌릴 수 있습니다 */
 function _bFoc(id,alt){try{var e=document.getElementById(id);if(e&&!e.disabled&&e.focus){e.focus();return;}var e2=alt&&document.getElementById(alt);if(e2&&!e2.disabled&&e2.focus)e2.focus();}catch(e3){}}
 function bMoveNode(i,dir,fromKey){var d=SCN[curScn];if(!d||!Array.isArray(d.flow))return;var j=i+dir;
