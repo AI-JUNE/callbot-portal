@@ -1000,7 +1000,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <!-- B145: 음성엔진(STT/TTS) 프로바이더 health 카드 — /api/stt, /api/tts?health=1 읽기전용 조회(실호출·과금 없음) -->
         <div class="card" style="margin-bottom:16px"><h3>음성엔진 프로바이더 상태 <span class="r"><button onclick="speechHealthLoad(true)">새로고침</button> <span id="shGate" style="color:var(--dim);font-size:11px"></span></span></h3><div id="shBody" style="padding:12px 18px" aria-live="polite"><div style="color:var(--dim);font-size:12px">불러오는 중…</div></div><div class="hint" style="padding:0 18px 12px">읽기전용 상태 조회이며 실호출과 과금은 없습니다. 비-sim 프로바이더 활성화는 <b>[승인 필요]</b></div></div>
         <!-- B146: 에스컬레이션 큐, 녹취/감사 sim 현황 — /api/ops_stats 읽기전용 집계(통화 원문·개인정보 미포함) -->
-        <div class="card" style="margin-bottom:16px"><h3>‍상담사 연결 큐, 녹취/감사 현황 <span class="r"><button onclick="opsSimLoad(true)">새로고침</button> <span id="osGate" style="color:var(--dim);font-size:11px"></span></span></h3><div id="osBody" style="padding:12px 18px" aria-live="polite"><div style="color:var(--dim);font-size:12px">불러오는 중…</div></div><div class="hint" style="padding:0 18px 12px">프로세스 단위 sim 집계이며 통화 원문과 개인정보는 포함하지 않습니다. <b>인스턴스 메모리</b>라서 서버가 <b>재시작하면 대기 중 티켓은 사라집니다</b>(다중 인스턴스 합산도 아닙니다). 「유실」은 보관 상한으로 버린 티켓(그중 <b>아직 처리 전</b>이던 것이 「대기중 유실」 — 0이 아니면 기다리던 고객이 장부에서 사라졌다는 뜻입니다), 「전이기록 유실」은 상한으로 버린 상태 전이 기록, 「요약 버림」은 <b>개인정보를 가릴 수 없어</b> 싣지 않은 요약 수, 「기록실패」는 전환을 큐에 적지 못한 횟수입니다. 영속 큐, 실녹취, 실 CTI 연동은 <b>[승인 필요]</b></div></div>
+        <div class="card" style="margin-bottom:16px"><h3>‍상담사 연결 큐, 녹취/감사 현황 <span class="r"><button onclick="opsSimLoad(true)">새로고침</button> <span id="osGate" style="color:var(--dim);font-size:11px"></span></span></h3><div id="osBody" style="padding:12px 18px" aria-live="polite"><div style="color:var(--dim);font-size:12px">불러오는 중…</div></div><div class="hint" style="padding:0 18px 12px">프로세스 단위 sim 집계이며 통화 원문과 개인정보는 포함하지 않습니다. <b>인스턴스 메모리</b>라서 서버가 <b>재시작하면 대기 중 티켓은 사라집니다</b>(다중 인스턴스 합산도 아닙니다). 「유실」은 보관 상한으로 버린 티켓(그중 <b>아직 처리 전</b>이던 것이 「대기중 유실」이며, 0이 아니면 기다리던 고객이 장부에서 사라졌다는 뜻입니다), 「전이기록 유실」은 상한으로 버린 상태 전이 기록, 「요약 버림」은 <b>개인정보를 가릴 수 없어</b> 싣지 않은 요약 수, 「기록실패」는 전환을 큐에 적지 못한 횟수입니다. 영속 큐, 실녹취, 실 CTI 연동은 <b>[승인 필요]</b></div></div>
         <!-- 36차: 상담사 전환 티켓 목록 — /api/ops_stats?op=escalations 읽기전용 조회.
              집계 숫자만으로는 "누가 무엇 때문에 기다리는지" 알 수 없어 큐를 사람이 볼 수 있게 한다.
              서버가 준 값만 그린다(하드코딩 티켓 없음). 상태 전이·배정은 여기서 하지 않는다(실 CTI 는 [승인 필요]). -->
@@ -3016,7 +3016,7 @@ function wbRender(d,append){
     +'<span class="tag neu">raw_ref <code>'+wbEsc(p.raw_ref)+'</code></span></div>'
     +'<div class="summary" style="margin-bottom:12px"><b>요약</b>, '+wbEsc(p.transcript_summary)+'</div>'
     +'<table style="margin-bottom:12px"><thead><tr><th>항목</th><th style="width:60px">점수</th><th>판정 근거</th></tr></thead><tbody>'+rows+'</tbody></table>'
-    +'<div class="hint" style="margin-bottom:8px">아래는 연동 상대가 수신하는 웹훅 본문 원본입니다. 성명·연락처·원문 발화는 포함되지 않습니다. 판정 근거는 <code>raw_ref</code>로 되짚을 수 있습니다.</div>'
+    +'<div class="hint" style="margin-bottom:8px">아래는 연동 상대가 수신하는 웹훅 본문 원본입니다. 성명, 연락처, 원문 발화는 포함되지 않습니다. 판정 근거는 <code>raw_ref</code>로 되짚을 수 있습니다.</div>'
     +'<pre style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px;overflow:auto">'+wbEsc(JSON.stringify(p,null,2))+'</pre>';
   if(append){var o=document.getElementById('wbOut');if(o)o.innerHTML=o.innerHTML+h;}else wbSet(h);
 }
