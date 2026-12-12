@@ -3560,10 +3560,10 @@ function _bImpDiff(o){
  L.push('분기 '+ce.length+'개에서 '+ne.length+'개로');
  L.push('대본 단계 '+cs.length+'행에서 '+ns.length+'행으로');
  var ck=0;try{var a=_kwOvAll()[curScn];ck=a?Object.keys(a).length:0;}catch(e){}
- if(o.batchKeywords==null)L.push('· 기대 키워드 '+ck+'건 (파일에 없음, 변경 없음)');
+ if(o.batchKeywords==null)L.push('기대 키워드 '+ck+'건 (파일에 없음, 변경 없음)');
  else{var nk=0;try{nk=Object.keys(o.batchKeywords).length;}catch(e2){}
   L.push('기대 키워드 '+ck+'건에서 '+nk+'건으로'+(nk?' (현재 시나리오만 교체)':' (초기화)'));}
- if(o.scenario&&o.scenario!==curScn)L.push('· 파일 원본 탭: '+String(o.scenario).slice(0,20)+', 현재 탭('+curScn+')에 적용됩니다');
+ if(o.scenario&&o.scenario!==curScn)L.push('파일 원본 탭: '+String(o.scenario).slice(0,20)+', 현재 탭('+curScn+')에 적용됩니다');
  return L.join('\n');
 }
 function bImport(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
