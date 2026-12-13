@@ -3174,7 +3174,7 @@ function scRun(){if(SC.busy)return;var q=scQuery();if(q===null)return;scBtns(tru
 function scCsvCell(v){var s=(v==null?'':String(v)).replace(/\u0000/g,'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 function scCsv(){var d=SC.d;if(!d||!d.lines||!d.lines.length){scFail('다운로드할 줄이 없습니다. 먼저 <b>라인 조회</b>를 실행하세요.');return;}
   var head=['기간','테넌트','건수','과금 단위','금액(원)','상태','비고'];
-  var rows=[head.join(',')].concat(d.lines.map(function(l){return [l.period,l.tenant_id,l.count,l.unit_label||l.unit,l.amount_krw==null?'':l.amount_krw,l.status,d.demo?'데모 데이터':(l.note||'')].map(scCsvCell).join(',');}));
+  var rows=[head.join(',')].concat(d.lines.map(function(l){return [l.period,l.tenant_id,l.count,l.unit_label||l.unit,l.amount_krw==null?'':l.amount_krw,l.status,d.demo?'샘플 데이터':(l.note||'')].map(scCsvCell).join(',');}));
   var text='\uFEFF'+rows.join('\r\n')+'\r\n',name='settlement_lines_'+(d.month||'unknown')+(d.demo?'_demo':'_draft')+'.csv';
   try{var u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},2000);}
   catch(e){scFail('다운로드를 시작하지 못했습니다: '+scEsc(e));return;}

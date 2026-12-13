@@ -316,7 +316,7 @@ class Console(unittest.TestCase):
         self.assertIn("function scCsvCell(", self.js)
         self.assertIn("/^[=+\\-@\\t\\r]/", self.js, "수식 주식 방어 — 서버 csv_cell 과 같은 문자 집합")
         self.assertIn('\\uFEFF', self.js, "엑셀용 BOM")
-        self.assertIn("'데모 데이터'", self.js, "CSV 에도 표식")
+        self.assertIn("'샘플 데이터'", self.js, "CSV 에도 표식")
         self.assertIn("amount_krw==null?''", self.js.replace(" ", ""), "모르는 금액은 빈 칸")
 
     def test_no_hardcoded_amounts_in_console(self):
