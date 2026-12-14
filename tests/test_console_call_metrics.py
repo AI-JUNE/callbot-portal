@@ -184,7 +184,8 @@ def test_null_rate_rendered_as_dash(js):
     for fn in ("_cmPct", "_cmSec", "_cmAvg"):
         m = re.search(re.escape("function " + fn + "(v){") + r"[^\n]*", js)
         assert m, fn
-        assert ("\\u2014" in m.group(0) or "\u2014" in m.group(0)), fn
+        # \ubb38\uad6c \ud45c\uc900(\uc904\ud45c \uae08\uc9c0)\uc5d0 \ub530\ub77c \ube48 \uac12\uc740 \ud558\uc774\ud508 \ud558\ub098\ub85c \uadf8\ub9b0\ub2e4
+        assert ("'-'" in m.group(0) or "\\u2014" in m.group(0) or "\u2014" in m.group(0)), fn
         assert "isFinite(v)" in m.group(0), fn
 
 

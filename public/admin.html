@@ -617,7 +617,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           </div>
           <div class="card assist">
             <h3>실시간 어시스트</h3>
-            <div class="blk"><div class="lbl">고객 의도</div><span class="tag intent" id="aIntent">—</span></div>
+            <div class="blk"><div class="lbl">고객 의도</div><span class="tag intent" id="aIntent">-</span></div>
             <div class="blk"><div class="lbl">감정</div><span class="tag neu" id="aEmo">중립</span><div class="meter"><i id="aEmoBar" style="width:50%"></i></div></div>
             <div class="blk"><div class="lbl">STT 인식 정확도 <span style="color:var(--dim);font-size:11px">(샘플, 실측 아님)</span></div><span class="tag pos" id="aStt">–</span><div class="meter"><i id="aSttBar" style="width:0%;background:var(--green)"></i></div></div>
             <div class="blk"><div class="lbl">대화 요약</div><div class="summary" id="aSum">아직 대화가 없습니다.</div></div>
@@ -1299,7 +1299,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         </div>
         <div class="card"><h3>시나리오별 평가 결과 <span class="r" style="color:var(--dim);font-size:11px">샘플 수치</span></h3>
           <table><thead><tr><th>시나리오</th><th>유형</th><th>STT</th><th>의도 정확도</th><th>응답시간</th><th>문장수 준수</th><th>결과</th></tr></thead><tbody>
-            <tr><td>여신 청렴도 조사</td><td>아웃바운드</td><td class="k">96.5%</td><td class="k">95.2%</td><td class="k">1.0s</td><td class="k">—</td><td><span class="tag pos">충족</span></td></tr>
+            <tr><td>여신 청렴도 조사</td><td>아웃바운드</td><td class="k">96.5%</td><td class="k">95.2%</td><td class="k">1.0s</td><td class="k">-</td><td><span class="tag pos">충족</span></td></tr>
             <tr><td>연체 안내(생성형 AI)</td><td>아웃바운드, LLM</td><td class="k">95.9%</td><td class="k">94.1%</td><td class="k">1.8s</td><td class="k">98.1%</td><td><span class="tag pos">충족</span></td></tr>
           </tbody></table>
           <div class="hint" style="padding:12px 18px">평가 항목: STT, TTS 자연스러움, 의도분석 정확도, 주요기능(DTMF, 바지인, 음성조절, GUI), 응답시간, 생성형(문장수 준수, 부적절 답변 거부, 생성 정확도, 의도 재분류)</div></div>
@@ -1969,11 +1969,11 @@ function opsSimLoad(force,quiet){
 /* B160: 실측 통화 지표 — /api/ops_stats 의 measured 블록만 그린다.
    원칙: 서버가 준 값만 표시한다. 표본이 없으면 비율을 0%로 내리지 않고 비워 둔다(허위 수치 금지). */
 var _cmLoaded=false;
-function _cmPct(v){return (typeof v==='number'&&isFinite(v))?((Math.round(v*1000)/10)+'%'):'—';}
-function _cmSec(v){return (typeof v==='number'&&isFinite(v))?((Math.round(v*10)/10)+'초'):'—';}
-function _cmAvg(v){return (typeof v==='number'&&isFinite(v))?String(Math.round(v*100)/100):'—';}
+function _cmPct(v){return (typeof v==='number'&&isFinite(v))?((Math.round(v*1000)/10)+'%'):'-';}
+function _cmSec(v){return (typeof v==='number'&&isFinite(v))?((Math.round(v*10)/10)+'초'):'-';}
+function _cmAvg(v){return (typeof v==='number'&&isFinite(v))?String(Math.round(v*100)/100):'-';}
 function _cmWin(sec){
- if(typeof sec!=='number'||!isFinite(sec)||sec<=0)return '—';
+ if(typeof sec!=='number'||!isFinite(sec)||sec<=0)return '-';
  if(sec<3600)return Math.round(sec/60)+'분';
  if(sec<86400)return (Math.round(sec/360)/10)+'시간';
  return (Math.round(sec/8640)/10)+'일';
@@ -2046,21 +2046,21 @@ var _etLoaded=false;
 var ET_STATE={queued:['대기','neu'],assigned:['배정','pos'],resolved:['완료','pos'],abandoned:['이탈','neg']};
 var ET_REASON={request:'상담사 요청',sensitive:'민감 주제',low_confidence:'낮은 신뢰도',repeated_fallback:'연속 폴백',guard:'가드 차단'};
 function _etAge(sec){
- if(typeof sec!=='number'||!isFinite(sec)||sec<0)return '—';
+ if(typeof sec!=='number'||!isFinite(sec)||sec<0)return '-';
  if(sec<60)return sec+'초';
  if(sec<3600)return Math.floor(sec/60)+'분';
  if(sec<86400)return Math.floor(sec/3600)+'시간';
  return Math.floor(sec/86400)+'일';
 }
 function _etRow(t){
- var st=ET_STATE[t.state]||[t.state||'—','neu'];
+ var st=ET_STATE[t.state]||[t.state||'-','neu'];
  var sum=t.summary_dropped?'<span style="color:#b26b16">요약 버림: 개인정보를 가릴 수 없어 싣지 않았습니다</span>'
   :(t.summary?_osEsc(t.summary):'<span style="color:var(--dim)">요약 없음</span>');
  return '<tr><td style="white-space:nowrap"><code>'+_osEsc(t.id)+'</code></td>'
   +'<td><span class="tag '+st[1]+'">'+_osEsc(st[0])+'</span></td>'
-  +'<td>'+_osEsc(ET_REASON[t.reason]||t.reason||'—')+'</td>'
-  +'<td>'+_osEsc(t.scenario||'—')+'</td>'
-  +'<td style="white-space:nowrap"><code style="font-size:11px">'+_osEsc(t.call_ref||'—')+'</code></td>'
+  +'<td>'+_osEsc(ET_REASON[t.reason]||t.reason||'-')+'</td>'
+  +'<td>'+_osEsc(t.scenario||'-')+'</td>'
+  +'<td style="white-space:nowrap"><code style="font-size:11px">'+_osEsc(t.call_ref||'-')+'</code></td>'
   +'<td style="white-space:nowrap">'+_osEsc(_etAge(t.age_sec))+'</td>'
   +'<td style="font-size:11.5px">'+sum+'</td></tr>';
 }
@@ -2701,7 +2701,7 @@ async function reportSummary(){var el=document.getElementById('repSum');if(!el)r
 function renderJourney(){var el=document.getElementById('journeyMap');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0];
  var stages=[['인입',1.0,'#2f6bff'],['IVR 응답',0.98,'#2f6bff'],['본인확인',0.92,'#16a3a3'],['의도 분석',0.88,'#7c3aed'],['정책 처리',0.76,'#c47d12'],['완결',0.68,'#1a8f54']];
  el.innerHTML=stages.map(function(sg,i){var w=(sg[1]*100).toFixed(0),cnt=Math.round(d.inTot*sg[1]),drop=i>0?((stages[i-1][1]-sg[1])/stages[i-1][1]*100):0;
-  return '<div style="display:flex;align-items:center;gap:12px;margin-bottom:9px"><div style="width:78px;font-size:12px;font-weight:700;color:var(--mut)">'+sg[0]+'</div><div style="flex:1;background:var(--panel2);border-radius:8px;overflow:hidden"><div style="width:'+w+'%;background:linear-gradient(90deg,'+sg[2]+','+_hex2rgba(sg[2],.55)+');color:#fff;padding:9px 12px;font-size:12px;font-weight:800;white-space:nowrap;transition:width .7s cubic-bezier(.2,.7,.2,1)">'+cnt.toLocaleString()+'콜, '+w+'%</div></div><div style="width:62px;font-size:11px;font-weight:700;color:'+(drop>8?'var(--red)':'var(--dim)')+';text-align:right">'+(i>0?'▼'+drop.toFixed(0)+'%':'—')+'</div></div>';}).join('');}
+  return '<div style="display:flex;align-items:center;gap:12px;margin-bottom:9px"><div style="width:78px;font-size:12px;font-weight:700;color:var(--mut)">'+sg[0]+'</div><div style="flex:1;background:var(--panel2);border-radius:8px;overflow:hidden"><div style="width:'+w+'%;background:linear-gradient(90deg,'+sg[2]+','+_hex2rgba(sg[2],.55)+');color:#fff;padding:9px 12px;font-size:12px;font-weight:800;white-space:nowrap;transition:width .7s cubic-bezier(.2,.7,.2,1)">'+cnt.toLocaleString()+'콜, '+w+'%</div></div><div style="width:62px;font-size:11px;font-weight:700;color:'+(drop>8?'var(--red)':'var(--dim)')+';text-align:right">'+(i>0?'▼'+drop.toFixed(0)+'%':'-')+'</div></div>';}).join('');}
 function renderSankey(){var el=document.getElementById('sankey');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0],tot=d.inTot;
  var outs=[['콜봇 처리',d.inRes[0],'#1a8f54'],['연계 및 멀티모달',d.inRes[1]+d.inRes[2],'#7c3aed'],['문자 및 알림',d.inRes[3],'#2f6bff'],['상담사 연결',d.inRes[4],'#c47d12'],['거부와 이탈',d.inRes[5]+d.inRes[6],'#d23a5a']];
  var W=700,H=300,lx=40,lw=26,rx=W-190,gap=5,lh=H-20,sum=outs.reduce(function(a,o){return a+o[1];},0);
@@ -3140,7 +3140,7 @@ function scHttpErr(x){if(!x.d){scFail('서버가 예상과 다른 응답을 보�
     +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':'')
     +(x.s===429?'<br>요청이 잦습니다. 잠시 뒤 다시 시도해 주세요.':''));
   var f0=det[0];if(f0&&f0.field)scFieldErr(f0.field,f0.reason);}
-function scNum(v){return (v===null||v===undefined)?'—':String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function scNum(v){return (v===null||v===undefined)?'-':String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function scQuery(){scClearErr();
   var m=((document.getElementById('scMonth')||{}).value||'').trim();
   var t=((document.getElementById('scTenant')||{}).value||'').trim().toLowerCase();
@@ -3197,7 +3197,7 @@ function slHttpErr(x){if(!x.d){slFail('서버가 예상과 다른 응답을 보�
     +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':'')
     +(x.s===405?'<br>정산 API 는 읽기 전용입니다. 요율은 설정값으로 등록합니다.':''));
   var f0=det[0];if(f0&&f0.field)slFieldErr(f0.field,f0.reason);}
-function slNum(v){return (v===null||v===undefined)?'—':String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function slNum(v){return (v===null||v===undefined)?'-':String(v).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
 function slQuery(){slClearErr();
   var m=((document.getElementById('slMonth')||{}).value||'').trim();
   var p=((document.getElementById('slPartner')||{}).value||'').trim().toLowerCase();
@@ -3266,7 +3266,7 @@ function slRate(){slBtns(true);slBusy('요율표를 확인하는 중…');
     var probs=(d.problems||[]).map(function(p){return '<div class="summary" style="color:var(--red);margin-bottom:6px">'+slEsc(p)+'</div>';}).join('');
     var body=keys.length
       ? '<table><thead><tr><th>요율 키(파트너/유입경로)</th><th>매출 수수료율(%)</th><th>건당 수수료(원)</th></tr></thead><tbody>'
-        +keys.map(function(k){var r=d.rates[k]||{};return '<tr><td><code>'+slEsc(k)+'</code></td><td style="text-align:right">'+slEsc(r.commission_pct==null?'—':r.commission_pct)+'</td><td style="text-align:right">'+slEsc(r.unit_fee_krw==null?'—':r.unit_fee_krw)+'</td></tr>';}).join('')+'</tbody></table>'
+        +keys.map(function(k){var r=d.rates[k]||{};return '<tr><td><code>'+slEsc(k)+'</code></td><td style="text-align:right">'+slEsc(r.commission_pct==null?'-':r.commission_pct)+'</td><td style="text-align:right">'+slEsc(r.unit_fee_krw==null?'-':r.unit_fee_krw)+'</td></tr>';}).join('')+'</tbody></table>'
       : '<div class="summary">등록된 요율이 없습니다. 계약 요율을 환경변수 <code>PARTNER_RATE_CARD</code> 로 등록하기 전까지 수수료는 산출되지 않습니다. <b>[승인 필요]</b></div>';
     slSet(head+probs+body+'<div class="hint" style="margin-top:8px">요율 조회 우선순위: <code>파트너/경로</code>, <code>파트너/*</code>, <code>*/경로</code>, <code>*/*</code> 순입니다.</div>');
   }).catch(function(e){slFail('요청 실패: '+slEsc(e));}).then(function(){slBtns(false);},function(){slBtns(false);});}
@@ -3655,7 +3655,7 @@ function vsRender(){var el=document.getElementById('vsOut');var done=Object.keys
   el.innerHTML='<table><caption class="sr-only">만든 멘트 목록</caption><thead><tr><th scope="col">#</th><th scope="col">파일 이름</th><th scope="col">문장</th><th scope="col">상태</th><th scope="col">길이</th><th scope="col">듣기와 받기</th></tr></thead><tbody>'+VS.rows.map(function(r,i){var o=VS.out[r.name]||{};
     var st=o.err?'<span class="tag" style="background:#fde8ec;color:#b3261e">'+vsEsc(o.err)+'</span>':o.blob?'<span class="tag" style="background:#e6f4ea;color:#1a7f37">완료</span>':o.busy?'<span class="tag neu">만드는 중…</span>':'<span class="tag neu">대기</span>';
     var act=o.blob?'<button onclick="vsPlay(\''+vsEsc(r.name)+'\')" aria-label="'+vsEsc(r.name)+' 듣기">▶ 듣기</button> <a class="btn" download="'+vsEsc(r.name)+'.wav" href="'+o.url+'">받기</a>':'<button onclick="vsOne('+i+')" '+(VS.busy?'disabled':'')+'>만들기</button>';
-    return '<tr><td>'+(i+1)+'</td><td><code>'+vsEsc(r.name)+'.wav</code></td><td style="white-space:normal;min-width:260px">'+vsEsc(r.text)+' <span style="color:var(--mut);font-size:11px">('+r.text.length+'자)</span></td><td>'+st+'</td><td>'+(o.sec?o.sec.toFixed(1)+'초':'—')+'</td><td>'+act+'</td></tr>';}).join('')+'</tbody></table>';}
+    return '<tr><td>'+(i+1)+'</td><td><code>'+vsEsc(r.name)+'.wav</code></td><td style="white-space:normal;min-width:260px">'+vsEsc(r.text)+' <span style="color:var(--mut);font-size:11px">('+r.text.length+'자)</span></td><td>'+st+'</td><td>'+(o.sec?o.sec.toFixed(1)+'초':'-')+'</td><td>'+act+'</td></tr>';}).join('')+'</tbody></table>';}
 var VS_AC=null;function vsAC(){return VS_AC||(VS_AC=new (window.AudioContext||window.webkitAudioContext)());}
 function vsB64(b64){var s=atob(b64),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;}
 async function vsSynth(text,voice){var r=await fetch('/api/voice-studio?op=synth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text,voice:voice,rate:Number(document.getElementById('vsRate').value)})});

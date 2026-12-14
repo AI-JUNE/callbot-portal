@@ -216,7 +216,8 @@ def test_missing_values_render_as_dash_not_zero(js):
     m = re.search(r"function slNum\(v\)\{[^\n]*", js)
     assert m, "숫자 포맷 함수가 없다"
     assert "null" in m.group(0) and "undefined" in m.group(0)
-    assert ("\\u2014" in m.group(0) or "—" in m.group(0)), "없는 값을 0 으로 그린다"
+    # 문구 표준(줄표 금지)에 따라 빈 값은 하이픈 하나로 그린다
+    assert ("'-'" in m.group(0) or "\\u2014" in m.group(0) or "—" in m.group(0)), "없는 값을 0 으로 그린다"
 
 
 def test_amount_columns_use_slnum(js):
