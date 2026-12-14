@@ -983,7 +983,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       </section>
       <section id="view-monitor" class="hidden">
         <!-- B132: KPI 기간 필터(오늘/주/월) — /api/ops_stats?period= 연동, 실패 시 데모 폴백 -->
-        <div class="toolbar" style="margin-bottom:12px"><span class="chips2" role="group" aria-label="KPI 집계 기간"><button class="on" aria-pressed="true" onclick="monSetPeriod('today',this)">오늘</button><button aria-pressed="false" onclick="monSetPeriod('week',this)">주</button><button aria-pressed="false" onclick="monSetPeriod('month',this)">월</button></span> <span style="font-size:11px;color:var(--dim)">인입, 연결감축 KPI 집계 기간 (샘플)</span> <span id="monAutoLbl" style="font-size:11px;color:var(--dim)" aria-live="off" title="B147: 자동갱신 토글이 ON일 때 음성엔진·큐/녹취 카드를 30초마다 재조회합니다"></span></div>
+        <div class="toolbar" style="margin-bottom:12px"><span class="chips2" role="group" aria-label="KPI 집계 기간"><button class="on" aria-pressed="true" onclick="monSetPeriod('today',this)">오늘</button><button aria-pressed="false" onclick="monSetPeriod('week',this)">주</button><button aria-pressed="false" onclick="monSetPeriod('month',this)">월</button></span> <span style="font-size:11px;color:var(--dim)">인입, 연결감축 KPI 집계 기간 (샘플)</span> <span id="monAutoLbl" style="font-size:11px;color:var(--dim)" aria-live="off" title="자동 갱신을 켜면 음성 엔진, 큐, 녹취 카드를 30초마다 다시 조회합니다"></span></div>
         <div class="kpis">
           <div class="kpi"><div class="l">현재 통화</div><div class="v" id="mNow">3</div><div class="s">봇 2, 상담사 1</div></div>
           <div class="kpi"><div class="l">⏳ 대기</div><div class="v" id="mWait">1</div><div class="s">평균 12초</div></div>
