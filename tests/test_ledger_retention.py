@@ -495,7 +495,7 @@ class TestConsoleTellsTheTruth(unittest.TestCase):
             self.assertIn("_histNote(x.d)", body, fn)
 
     def test_recording_tiles_show_the_losses(self):
-        i = self.html.find("_osTiles('녹취·감사(메타)'")
+        i = self.html.find("_osTiles('녹취와 감사(메타)'")
         self.assertGreater(i, 0, "녹취 타일이 없다")
         tiles = self.html[i:self.html.find("]))", i) + 3]
         for key in ("expired_unpurged", "dropped_active", "audit_dropped"):

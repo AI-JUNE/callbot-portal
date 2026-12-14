@@ -1961,7 +1961,7 @@ function opsSimLoad(force,quiet){
   if(!d||!d.ok){_htmlSet(b,'<div style="color:var(--dim);font-size:12px">엔드포인트를 조회할 수 없습니다. 로컬 샘플 환경이거나 API 미배포 상태입니다.</div>');if(g)g.textContent='';return;}
   if(g){var gt=d.gates||{},on=[];if(gt.recording_live)on.push('RECORDING_LIVE');if(gt.cpaas_live)on.push('CPAAS_LIVE');if(gt.speech_live)on.push('SPEECH_LIVE');
    g.textContent=on.length?('게이트 ON: '+on.join(', ')):'게이트 전부 OFF, sim';}
-  _htmlSet(b,_osTiles('상담사 연결 큐',d.escalation,[['queued','대기'],['assigned','배정'],['resolved','완료'],['abandoned','이탈'],['total','누적'],['dropped','유실'],['dropped_waiting','대기중 유실'],['audit_dropped','전이기록 유실'],['summary_dropped','요약 버림'],['record_errors','기록실패'],['expired','시간만료']])+_osEscTtl(d.escalation)+_osTiles('녹취·감사(메타)',d.recording,[['active','보관 중'],['expired_unpurged','보관기간 만료'],['purged','파기'],['total','누적'],['dropped','유실'],['dropped_active','보관중 유실'],['audit_dropped','감사기록 유실']])+_osRecRet(d.recording));
+  _htmlSet(b,_osTiles('상담사 연결 큐',d.escalation,[['queued','대기'],['assigned','배정'],['resolved','완료'],['abandoned','이탈'],['total','누적'],['dropped','유실'],['dropped_waiting','대기중 유실'],['audit_dropped','전이기록 유실'],['summary_dropped','요약 버림'],['record_errors','기록실패'],['expired','시간만료']])+_osEscTtl(d.escalation)+_osTiles('녹취와 감사(메타)',d.recording,[['active','보관 중'],['expired_unpurged','보관기간 만료'],['purged','파기'],['total','누적'],['dropped','유실'],['dropped_active','보관중 유실'],['audit_dropped','감사기록 유실']])+_osRecRet(d.recording));
  };
  try{fetch('/api/ops_stats?period='+encodeURIComponent(p),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(fin).catch(function(){fin(null);});}
  catch(e){fin(null);}
@@ -2877,7 +2877,7 @@ function _scnDiffLines(a,b){var out=[];
  fb.forEach(function(l){if(fa.indexOf(l)<0)out.push(['add','노드',l]);});
  fa.forEach(function(l){if(fb.indexOf(l)<0)out.push(['del','노드',l]);});
  var sa={},sb={};(a.script||[]).forEach(function(x){sa[x[0]]=x;});(b.script||[]).forEach(function(x){sb[x[0]]=x;});
- Object.keys(sb).forEach(function(k){if(!sa[k])out.push(['add','대본',k]);else if(sa[k][1]!==sb[k][1]){var _fu=k+' — \u201c'+sa[k][1]+'\u201d \u2192 \u201c'+sb[k][1]+'\u201d';out.push(['mod','대본',k+' — \u201c'+_scnClip(sa[k][1])+'\u201d \u2192 \u201c'+_scnClip(sb[k][1])+'\u201d',_fu]);}else if((sa[k][3]||'')!==(sb[k][3]||'')){var _fu2=k+' — 분기·처리 \u201c'+(sa[k][3]||'-')+'\u201d \u2192 \u201c'+(sb[k][3]||'-')+'\u201d';out.push(['mod','대본',k+' — 분기·처리 \u201c'+_scnClip(sa[k][3]||'-')+'\u201d \u2192 \u201c'+_scnClip(sb[k][3]||'-')+'\u201d',_fu2]);}});
+ Object.keys(sb).forEach(function(k){if(!sa[k])out.push(['add','대본',k]);else if(sa[k][1]!==sb[k][1]){var _fu=k+': 이전 \u201c'+sa[k][1]+'\u201d, 현재 \u201c'+sb[k][1]+'\u201d';out.push(['mod','대본',k+': 이전 \u201c'+_scnClip(sa[k][1])+'\u201d, 현재 \u201c'+_scnClip(sb[k][1])+'\u201d',_fu]);}else if((sa[k][3]||'')!==(sb[k][3]||'')){var _fu2=k+': 분기와 처리 이전 \u201c'+(sa[k][3]||'-')+'\u201d, 현재 \u201c'+(sb[k][3]||'-')+'\u201d';out.push(['mod','대본',k+': 분기와 처리 이전 \u201c'+_scnClip(sa[k][3]||'-')+'\u201d, 현재 \u201c'+_scnClip(sb[k][3]||'-')+'\u201d',_fu2]);}});
  Object.keys(sa).forEach(function(k){if(!sb[k])out.push(['del','대본',k]);});
  (b.edge||[]).forEach(function(x){if((a.edge||[]).indexOf(x)<0)out.push(['add','엣지',x]);});
  (a.edge||[]).forEach(function(x){if((b.edge||[]).indexOf(x)<0)out.push(['del','엣지',x]);});
