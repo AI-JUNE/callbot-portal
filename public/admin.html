@@ -558,7 +558,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <a data-v="qamgmt"><span class="ic"></span> QA 품질관리</a>
       <a data-v="kms"><span class="ic"></span> KMS 지식관리</a>
       <a data-v="nlu"><span class="ic"></span> NLU 엔진</a>
-      <a data-v="sllm"><span class="ic">✨</span> sLLM</a>
+      <a data-v="sllm"><span class="ic"></span> sLLM</a>
     </nav>
     <div class="navsec">음성 제작</div>
     <nav class="nav" aria-label="음성 제작 메뉴">
@@ -1489,8 +1489,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <label>학습률 <input id="ftLr" aria-label="파인튜닝 학습률" value="2e-4" style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:90px"/></label></div>
           <div style="padding:0 18px 8px"><div class="bar" style="margin:0"><i id="ftBar" style="width:0%;margin:0"></i></div><div id="ftStatus" class="hint" style="padding:8px 0 0">대기 중, 학습 시작을 눌러 파인튜닝을 실행하세요.</div></div>
           <div class="chartbody" style="height:200px"><canvas id="sllmLoss"></canvas></div></div>
-        <div class="card" style="margin-bottom:16px"><h3>✨ 생성형 답변 테스트 (RAG)</h3><div style="padding:12px 18px"><div style="display:flex;gap:8px"><input id="sllmIn" aria-label="질문 입력" placeholder="질문 입력 (예: 불량이면 환불되나요?)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter')sllmGen()"/><button class="primary" onclick="sllmGen()">생성</button></div><div id="sllmOut" style="margin-top:10px"></div></div></div>
-        <div class="card"><h3>✨ sLLM 활용 (LLMOps)</h3>
+        <div class="card" style="margin-bottom:16px"><h3>생성형 답변 테스트 (RAG)</h3><div style="padding:12px 18px"><div style="display:flex;gap:8px"><input id="sllmIn" aria-label="질문 입력" placeholder="질문 입력 (예: 불량이면 환불되나요?)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter')sllmGen()"/><button class="primary" onclick="sllmGen()">생성</button></div><div id="sllmOut" style="margin-top:10px"></div></div></div>
+        <div class="card"><h3>sLLM 활용 (LLMOps)</h3>
           <div class="flow" style="padding:20px 18px">
             <div class="node"><span class="ty call">입력</span><b>STT 전문</b></div><div class="arrow"></div>
             <div class="node"><span class="ty llm">sLLM</span><b>의도 재분류</b></div><div class="arrow"></div>
@@ -3066,7 +3066,7 @@ function dcHttpErr(x){var det=(x.d.details||[]);var li=det.map(function(f){retur
     +(li?'<ul style="margin:8px 0 0 18px">'+li+'</ul>':'')
     +(x.s===401||x.s===403?'<br>콘솔 세션이 만료되었을 수 있습니다. 페이지를 새로고침한 뒤 다시 시도하세요.':''));
   var f0=det[0];if(f0&&f0.field)dcFieldErr(f0.field,f0.reason);}
-function dcChecksTable(checks){var rows=(checks||[]).map(function(c){var ic=c.passed?'':(c.level==='error'?'❌':'');return '<tr><td style="text-align:center;width:36px">'+ic+'</td><td>'+dcEsc(c.label)+'</td><td><span class="tag '+(c.level==='error'?'neg':'neu')+'">'+(c.level==='error'?'필수':'권고')+'</span></td><td style="color:var(--mut)">'+dcEsc(c.hint)+'</td></tr>';}).join('');
+function dcChecksTable(checks){var rows=(checks||[]).map(function(c){var ic=c.passed?'':(c.level==='error'?'오류':'');return '<tr><td style="text-align:center;width:36px">'+ic+'</td><td>'+dcEsc(c.label)+'</td><td><span class="tag '+(c.level==='error'?'neg':'neu')+'">'+(c.level==='error'?'필수':'권고')+'</span></td><td style="color:var(--mut)">'+dcEsc(c.hint)+'</td></tr>';}).join('');
   return '<table style="margin-bottom:12px"><thead><tr><th></th><th>요건</th><th style="width:60px">수준</th><th>설명</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" style="color:var(--mut)">검사 항목 없음</td></tr>')+'</tbody></table>';}
 function dcRenderEffective(e,head){var src=e.source==='tenant'?'<span class="tag pos">테넌트 설정, v'+dcEsc(e.version)+'</span>':'<span class="tag neu">기본 문구(설정 없음)</span>';
   return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(head||'')+src+'<span class="tag '+(e.ok?'pos':'neg')+'">'+(e.ok?'요건 충족':'요건 미충족')+'</span><span class="tag neu">녹음 '+(e.recording_live?'ON, 녹음 고지 필요':'OFF, 녹음 언급 금지')+'</span>'+(e.tenant_id?'<span class="tag neu">tenant <code>'+dcEsc(e.tenant_id)+'</code></span>':'')+'</div>'
@@ -3521,8 +3521,8 @@ function bValidate(){var d=SCN[curScn];if(!d)return;var fl=d.flow||[],sc=d.scrip
   if(!(''+r[2]).trim())wn.push(tag+': 고객 발화 예시가 없습니다. 의도 학습과 배치 테스트를 할 수 없습니다');});
  bValidRender(er,wn,fl.length,sc.length);}
 function bValidRender(er,wn,nc,scn){var el=document.getElementById('bValid');
- var line=(er.length?'❌ 오류 '+er.length+'건':'오류 없음')+(wn.length?', 경고 '+wn.length+'건':'')+', 노드 '+nc+'개, 단계 '+scn+'개';
- if(el){var rows=er.map(function(x){return '<div style="color:var(--red)">❌ '+esc(x)+'</div>';}).concat(wn.map(function(x){return '<div style="color:var(--amber)">'+esc(x)+'</div>';}));
+ var line=(er.length?'오류 '+er.length+'건':'오류 없음')+(wn.length?', 경고 '+wn.length+'건':'')+', 노드 '+nc+'개, 단계 '+scn+'개';
+ if(el){var rows=er.map(function(x){return '<div style="color:var(--red)">'+esc(x)+'</div>';}).concat(wn.map(function(x){return '<div style="color:var(--amber)">'+esc(x)+'</div>';}));
   el.style.display='';
   el.innerHTML='<b style="display:block;margin-bottom:6px">'+esc(line)+'</b>'+(rows.length?rows.join(''):'<div style="color:var(--dim)">검증 통과. 구조와 대본에 이상이 없습니다.</div>');}
  if(typeof toast==='function')toast(er.length?'검증 실패, 오류 '+er.length+'건':(wn.length?'검증 통과, 경고 '+wn.length+'건':'검증 통과'));}
