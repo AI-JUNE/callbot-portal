@@ -675,14 +675,14 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              <button class="primary" id="wbRunBtn" onclick="wbRun()">▶ 안부 전화 실행 (시뮬레이션)</button>
+              <button class="primary" id="wbRunBtn" onclick="wbRun()">안부 전화 실행 (시뮬레이션)</button>
               <button id="wbSpecBtn" onclick="wbSpec()">문항, 서명 규약 확인</button>
               <button id="wbRecentBtn" onclick="wbRecent()">최근 실행 이력</button>
             </div>
           </div></div>
         <div class="card"><h3>수신 페이로드 <span class="r"><span class="tag neu">연동 상대가 받는 것과 동일</span></span></h3>
           <div id="wbOut" style="padding:14px 18px" aria-live="polite">
-            <div class="summary">아직 실행한 건이 없습니다. 위에서 대상자 ID와 응답 프로필을 고른 뒤 <b>▶ 안부 전화 실행</b>을 누르세요. 전화를 걸지 않고도 판정 결과와 웹훅 페이로드를 확인할 수 있습니다.</div>
+            <div class="summary">아직 실행한 건이 없습니다. 위에서 대상자 ID와 응답 프로필을 고른 뒤 <b>안부 전화 실행</b>을 누르세요. 전화를 걸지 않고도 판정 결과와 웹훅 페이로드를 확인할 수 있습니다.</div>
           </div></div>
       </section>
       <section id="view-vstudio" class="hidden">
@@ -705,14 +705,14 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
               <button onclick="vsSample()">예시 대본 넣기</button>
               <button onclick="document.getElementById('vsFile').click()">⬆ 대본 파일(.txt) 불러오기</button><input type="file" id="vsFile" accept=".txt,text/plain" style="display:none" aria-label="멘트 대본 파일 불러오기" onchange="vsLoadFile(event)"/>
-              <button class="primary" id="vsRunBtn" onclick="vsRunAll()">▶ 전체 만들기</button>
-              <button id="vsStopBtn" onclick="vsStop()" disabled>■ 중지</button>
+              <button class="primary" id="vsRunBtn" onclick="vsRunAll()">전체 만들기</button>
+              <button id="vsStopBtn" onclick="vsStop()" disabled>중지</button>
               <button id="vsZipBtn" onclick="vsZip()" disabled>전체 받기(ZIP)</button>
             </div>
             <div id="vsProg" style="margin-top:12px;height:8px;background:var(--line);border-radius:99px;overflow:hidden" role="progressbar" aria-label="만들기 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="vsProgBar" style="display:block;height:100%;width:0;background:var(--brand,#2563eb);transition:width .3s"></i></div>
           </div></div>
         <div class="card"><h3>만든 멘트 <span class="r"><span class="tag neu" id="vsSummary">0건</span></span></h3>
-          <div id="vsOut" style="padding:6px 8px" aria-live="polite"><div class="summary" style="padding:12px 10px">아직 만든 멘트가 없습니다. 대본을 넣고 <b>▶ 전체 만들기</b>를 누르세요.</div></div></div>
+          <div id="vsOut" style="padding:6px 8px" aria-live="polite"><div class="summary" style="padding:12px 10px">아직 만든 멘트가 없습니다. 대본을 넣고 <b>전체 만들기</b>를 누르세요.</div></div></div>
       </section>
       <section id="view-disclosure" class="hidden">
         <div class="card" style="margin-bottom:16px"><h3>AI 고지 문구, 테넌트별 설정 <span class="r"><span class="tag neu">법정 고지, 통화 시작 첫 발화</span></span></h3>
@@ -867,16 +867,16 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             </div>
             <div class="hint" style="margin-bottom:14px">아래 버튼은 <b>실제 배포된 API</b>를 호출합니다. 전화망을 타지 않으므로 통신비는 발생하지 않습니다(과금은 실통화 라이브 전환 시에만).</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="primary" onclick="cpaasSim('welfare')">▶ AICC Portal 예약변경</button>
-              <button class="primary" onclick="cpaasSim('trio')">▶ 예약 및 접수</button>
-              <button class="primary" onclick="cpaasSim('refund')">▶ 환불</button>
-              <button class="primary" onclick="cpaasSim('order')">▶ 주문조회</button>
-              <button class="primary" onclick="cpaasSim('redelivery')">▶ 재배달</button>
-              <button class="primary" onclick="cpaasSim('handoff')">▶ 상담사전환</button>
-              <button class="primary" onclick="cpaasSim('refund_over')">▶ 과다환불 방어</button>
-              <button class="primary" onclick="cpaasSim('care')">▶ 안부</button>
-              <button class="primary" onclick="cpaasSim('integrity')">▶ 청렴도조사</button>
-              <button class="primary" onclick="cpaasSim('overdue')">▶ 연체안내</button>
+              <button class="primary" onclick="cpaasSim('welfare')">AICC Portal 예약변경</button>
+              <button class="primary" onclick="cpaasSim('trio')">예약 및 접수</button>
+              <button class="primary" onclick="cpaasSim('refund')">환불</button>
+              <button class="primary" onclick="cpaasSim('order')">주문조회</button>
+              <button class="primary" onclick="cpaasSim('redelivery')">재배달</button>
+              <button class="primary" onclick="cpaasSim('handoff')">상담사전환</button>
+              <button class="primary" onclick="cpaasSim('refund_over')">과다환불 방어</button>
+              <button class="primary" onclick="cpaasSim('care')">안부</button>
+              <button class="primary" onclick="cpaasSim('integrity')">청렴도조사</button>
+              <button class="primary" onclick="cpaasSim('overdue')">연체안내</button>
               <button onclick="cpaasStatus()">어댑터 상태 확인</button>
               <button onclick="cpaasCampaign()">캠페인 dry-run (발신 안 함)</button>
             </div>
@@ -900,14 +900,14 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card"><h3>알림 센터 <span class="r"><span class="seg"><button class="on" onclick="segPick(this);alertsFilter('전체')">전체</button><button onclick="segPick(this);alertsFilter('경고')">경고</button><button onclick="segPick(this);alertsFilter('정보')">정보</button></span> <button onclick="NOTI_LOG.length=0;renderAlerts();toast(({ko:'알림 이력 비움',en:'Notifications cleared',ja:'通知履歴をクリア'})[LANG]||'알림 이력 비움')">비우기</button></span></h3>
           <table><thead><tr><th style="width:120px">시각</th><th style="width:70px">유형</th><th>내용</th></tr></thead><tbody id="alertsBody"></tbody></table>
           <div class="hint" style="padding:10px 18px">실시간 운영 이벤트가 이곳에 누적됩니다, 경고/정보 필터 지원</div></div>
-        <div class="card" style="margin-top:16px"><h3>키워드 알림 규칙 <span class="r"><button onclick="alertRuleTest()">▶ 규칙 테스트</button></span></h3>
+        <div class="card" style="margin-top:16px"><h3>키워드 알림 규칙 <span class="r"><button onclick="alertRuleTest()">규칙 테스트</button></span></h3>
           <div style="padding:14px 18px"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><input id="ruleKw" aria-label="감지 키워드 입력" placeholder="감지 키워드 (예: 욕설, 환불, 소송)" style="flex:1;min-width:160px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px"/><select id="ruleLv" aria-label="규칙 심각도 선택" class="adsel" style="min-width:110px"><option value="경고">경고</option><option value="정보">정보</option></select><button class="primary" onclick="alertRuleAdd()">규칙 추가</button></div>
             <table><thead><tr><th>키워드</th><th>등급</th><th>매칭</th><th>상태</th><th>조치</th></tr></thead><tbody id="ruleBody"></tbody></table>
             <div class="hint" style="padding:8px 0 0">최근 통화 이력에서 키워드 매칭 건수를 산출, 활성 규칙은 실시간 감지에 사용됩니다.</div></div></div>
       </section>
       <section id="view-home" class="hidden">
         <div id="healthBanner" class="hbanner"></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button onclick="toggleAutoRefresh()" id="arBtn" style="font-size:12px">⏸ 자동갱신</button><button onclick="kpiAdd()" style="font-size:12px">➕ KPI 위젯 추가</button><button onclick="widgetRestore()" style="font-size:12px">위젯 전체 표시</button></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button onclick="toggleAutoRefresh()" id="arBtn" style="font-size:12px">자동갱신</button><button onclick="kpiAdd()" style="font-size:12px">➕ KPI 위젯 추가</button><button onclick="widgetRestore()" style="font-size:12px">위젯 전체 표시</button></div>
         <div id="customKpis" class="kpis" style="margin-bottom:0"></div>
         <div class="kpis">
           <div class="kpi"><div class="l">STT 인식률</div><div class="v">92%</div><div class="spark" data-sp="stt"></div></div>
@@ -948,7 +948,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div id="bValid" role="status" aria-live="polite" style="display:none;margin:0 18px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12px;line-height:1.75"></div>
           <div style="padding:0 6px 6px" id="bscript"></div>
           <div class="hint" style="padding:0 18px 16px">Drag&Drop 대화모델, 콜처리/키패드(DTMF)/안내/LLM/조건부 엣지/RAG/호전환/종료 노드, 서브모델 링크와 붙여넣기</div></div>
-        <div class="card" style="margin-top:16px"><h3>시나리오 배치 테스트 <span class="r"><button onclick="batchCsv()" title="마지막 배치 실행 결과를 CSV 파일로 다운로드합니다">결과 CSV</button> <button onclick="kwReset()" title="이 시나리오에 저장된 기대 키워드 편집값을 모두 지우고 추론값으로 복원합니다">키워드 초기화</button> <button class="primary" onclick="runBatch()" id="batchBtn">▶ 배치 실행</button></span></h3>
+        <div class="card" style="margin-top:16px"><h3>시나리오 배치 테스트 <span class="r"><button onclick="batchCsv()" title="마지막 배치 실행 결과를 CSV 파일로 다운로드합니다">결과 CSV</button> <button onclick="kwReset()" title="이 시나리오에 저장된 기대 키워드 편집값을 모두 지우고 추론값으로 복원합니다">키워드 초기화</button> <button class="primary" onclick="runBatch()" id="batchBtn">배치 실행</button></span></h3>
           <table><thead><tr><th>#</th><th>테스트 발화</th><th>기대 키워드</th><th>봇 응답</th><th>결과</th></tr></thead><tbody id="batchBody"><tr><td colspan="5" style="color:var(--dim)">‘배치 실행’으로 현재 시나리오의 테스트 케이스를 자동 검증합니다. 대본에서 생성된 자동 케이스는 기대 키워드를 직접 편집하고 ‘엄격’으로 승격할 수 있습니다.</td></tr></tbody></table>
           <div class="hint" style="padding:10px 18px">각 발화를 콜봇 엔진에 전송하여 응답 유효성과 기대 키워드 포함 여부를 검증합니다.</div></div>
       </section>
@@ -959,7 +959,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="kpi"><div class="l">우세안</div><div class="v" id="abWinner">–</div><div class="s" id="abConf">신뢰도</div></div>
           <div class="kpi"><div class="l">전환 개선</div><div class="v" id="abLift">–</div><div class="s">A 대비 B</div></div>
         </div>
-        <div class="card" style="margin:16px 0"><h3>시나리오 A/B 실험 <span class="r"><label style="font-size:12px;color:var(--mut)">트래픽 <input id="abSplit" aria-label="A/B 트래픽 분배 비율(%)" type="range" min="10" max="90" value="50" oninput="renderAbtest()" style="vertical-align:middle;width:120px"/> <b id="abSplitLabel">50:50</b></label> <button class="primary" onclick="abToggle()" id="abBtn">⏸ 실험 중지</button></h3>
+        <div class="card" style="margin:16px 0"><h3>시나리오 A/B 실험 <span class="r"><label style="font-size:12px;color:var(--mut)">트래픽 <input id="abSplit" aria-label="A/B 트래픽 분배 비율(%)" type="range" min="10" max="90" value="50" oninput="renderAbtest()" style="vertical-align:middle;width:120px"/> <b id="abSplitLabel">50:50</b></label> <button class="primary" onclick="abToggle()" id="abBtn">실험 중지</button></h3>
           <div class="twocol" style="padding:16px 18px" id="abCards"></div>
           <div class="chartbody"><canvas id="chAb"></canvas></div>
           <div class="hint" style="padding:0 18px 16px">동일 트래픽을 두 시나리오 변형에 분배하여 전환율, 상담사 연결 없이 끝난 비율, 처리 시간을 비교하고 우세안을 판정합니다.</div></div>
@@ -1309,7 +1309,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-assistdesk" class="hidden">
         <div class="adesk">
           <div style="display:flex;flex-direction:column;gap:16px">
-            <div class="card"><h3>실시간 대화록 (STT, 화자분리) <span class="r"><span id="adeskDur" style="color:var(--dim);font-size:12px;font-weight:700">00:00</span> <button class="primary" onclick="adeskSim()">▶ 시뮬레이션</button> <button onclick="adeskStop()">■ 정지</button></span></h3>
+            <div class="card"><h3>실시간 대화록 (STT, 화자분리) <span class="r"><span id="adeskDur" style="color:var(--dim);font-size:12px;font-weight:700">00:00</span> <button class="primary" onclick="adeskSim()">시뮬레이션</button> <button onclick="adeskStop()">정지</button></span></h3>
               <div id="adeskConvo" style="padding:14px 18px;display:flex;flex-direction:column;gap:8px"></div>
               <div class="hint" style="padding:0 18px 10px">추천 키워드 <span class="chip">불량</span> <span class="chip">환불</span> <span class="chip">한우세트</span>, 분석제외(고객번호, 내선) 지원</div></div>
             <div class="card"><h3>상담 후처리 (요약, 상담유형 자동추천)</h3>
@@ -2273,7 +2273,7 @@ function renderCalls(){var el=document.getElementById('callsBody');if(!el)return
  var tel=document.getElementById('callsTags');if(tel)tel.innerHTML=_cats.map(function(c){return '<span class="chip" onclick="window._callsTag=\''+c+'\';window._callsPg=1;renderCalls()" style="cursor:pointer;'+(c===tg?'background:var(--warmbg);color:var(--warm2);font-weight:800':'')+'">'+c+'</span>';}).join('');
  var _cq=((document.getElementById('callsQ')||{}).value||'').trim().toLowerCase();
  var all=CALLLOG.filter(function(c){return c.day<n&&(tg==='전체'||c.cat===tg)&&(!_cq||(String(c.sid)+' '+(c.ph||'')+' '+c.cat+' '+c.scn+' '+c.ch).toLowerCase().indexOf(_cq)>=0);});var pg=window._callsPg||1,PS=15,pages=Math.max(1,Math.ceil(all.length/PS));if(pg>pages){pg=pages;window._callsPg=pg;}var rows=all.slice((pg-1)*PS,pg*PS);
- el.innerHTML=rows.map(function(c){return '<tr><td>'+c.sid+'</td><td>'+_dstr(c.day)+' '+c.t+'</td><td>'+c.ch+'</td><td>'+c.cat+', '+c.scn+'</td><td class="k">00:0'+c.dur+'</td><td><span class="tag '+c.rc+'">'+c.rl+'</span></td><td><a onclick="openWave(this)" style="color:var(--warm);cursor:pointer">▶ 듣기</a></td><td><a onclick="toast(\'여정 보기 (샘플)\')" style="color:var(--accent);cursor:pointer">보기</a></td><td><a onclick="toast(\'응답시간 (샘플)\')" style="color:var(--accent);cursor:pointer">확인</a></td><td><a onclick="toast(\'로그 (샘플)\')" style="color:var(--accent);cursor:pointer">조회</a></td></tr>';}).join('');_pager('callsPager',all.length,pg,PS,function(p){window._callsPg=p;renderCalls();});}
+ el.innerHTML=rows.map(function(c){return '<tr><td>'+c.sid+'</td><td>'+_dstr(c.day)+' '+c.t+'</td><td>'+c.ch+'</td><td>'+c.cat+', '+c.scn+'</td><td class="k">00:0'+c.dur+'</td><td><span class="tag '+c.rc+'">'+c.rl+'</span></td><td><a onclick="openWave(this)" style="color:var(--warm);cursor:pointer">듣기</a></td><td><a onclick="toast(\'여정 보기 (샘플)\')" style="color:var(--accent);cursor:pointer">보기</a></td><td><a onclick="toast(\'응답시간 (샘플)\')" style="color:var(--accent);cursor:pointer">확인</a></td><td><a onclick="toast(\'로그 (샘플)\')" style="color:var(--accent);cursor:pointer">조회</a></td></tr>';}).join('');_pager('callsPager',all.length,pg,PS,function(p){window._callsPg=p;renderCalls();});}
 var REDRAW={hist:renderHistLog,calls:renderCalls,agents:renderAgents,mmhist:renderMmhist,qamgmt:renderCoachCal};
 /* ===== 전광판·관리·멀티모달·서류 동작 ===== */
 function renderBoard(){var d=DAYS[0],now=Math.round(d.inHr[d.inHr.length-1]);var U=function(id,v,u){var e=document.getElementById(id);if(e)countUp(e,v,' '+u);};
@@ -2480,7 +2480,7 @@ function alertTick(){if(!alertsOn)return;var m=ALERT_EVENTS[Math.floor(Math.rand
 function toggleAlerts(){alertsOn=!alertsOn;var e=document.getElementById('alertState');if(e)e.textContent=alertsOn?'ON':'OFF';saveSetting('alerts',alertsOn?'1':'0');toast('실시간 알림 '+(alertsOn?'켜짐':'꺼짐'));}
 /* ===== A/B 테스트 ===== */
 var ABTEST={running:true,split:50,total:4990,active:'B',A:{name:'환불 안내 A (기존)',conv:64.2,auto:71.5,aht:112,prompt:'고객 반품 요청 시 정책을 상세히 안내하고, 사유를 단계적으로 질문한 뒤 환불/교환을 처리한다. 정중하고 상세한 안내.'},B:{name:'환불 안내 B (간소화)',conv:69.8,auto:76.1,aht:98,prompt:'고객 반품 요청 시 핵심만 간결히 안내한다. 불량이면 즉시 무상 처리, 단순변심은 배송비만 고지. 짧고 빠른 응대.'}};
-function abToggle(){ABTEST.running=!ABTEST.running;var b=document.getElementById('abBtn');if(b)b.textContent=ABTEST.running?'⏸ 실험 중지':'▶ 실험 시작';var r=document.getElementById('abRun');if(r)r.textContent=ABTEST.running?'1':'0';toast('실험 '+(ABTEST.running?'재개':'중지'));}
+function abToggle(){ABTEST.running=!ABTEST.running;var b=document.getElementById('abBtn');if(b)b.textContent=ABTEST.running?'실험 중지':'실험 시작';var r=document.getElementById('abRun');if(r)r.textContent=ABTEST.running?'1':'0';toast('실험 '+(ABTEST.running?'재개':'중지'));}
 function renderAbtest(){var sp=parseInt((document.getElementById('abSplit')||{}).value)||50;ABTEST.split=sp;var sl=document.getElementById('abSplitLabel');if(sl)sl.textContent=sp+':'+(100-sp);
  var aN=Math.round(ABTEST.total*sp/100),bN=ABTEST.total-aN,A=ABTEST.A,B=ABTEST.B;
  var cards=document.getElementById('abCards');if(cards){cards.innerHTML=[['A',A,aN,'#2f6bff'],['B',B,bN,'#be5535']].map(function(x){var v=x[1];return '<div class="card" style="border-top:3px solid '+x[3]+'"><h3 style="border:0">변형 '+x[0]+', '+v.name+'</h3><div style="padding:0 18px 14px"><div class="row" style="padding:5px 0"><span>표본</span><b>'+x[2].toLocaleString()+' 콜</b></div><div class="row" style="padding:5px 0"><span>전환율</span><b>'+v.conv.toFixed(1)+'%</b></div><div class="row" style="padding:5px 0"><span>자동완결율</span><b>'+v.auto.toFixed(1)+'%</b></div><div class="row" style="padding:5px 0"><span>평균 처리시간</span><b>'+v.aht+'초</b></div></div></div>';}).join('');}
@@ -2610,7 +2610,7 @@ async function runBatch(){var btn=document.getElementById('batchBtn'),el=documen
   rows.push({n:i+1,u:c[0],src:c[2]||'',kw:c[1]||soft,mode:c[1]?'엄격':(soft?'참고':''),reply:full,err:err,ok:ok,warn:!!(ok&&softMiss)});
   out.push('<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+(c[2]?' <span class="tag" title="대본 단계에서 자동 생성">자동 '+esc(c[2])+'</span>':'')+'</td><td>'+_kwCell(i,c)+'</td><td>'+(err?'<span style=\"color:var(--red)\">'+esc(err)+'</span>':esc(reply))+'</td><td><span class="tag '+(ok?'pos':'neg')+'">'+(ok?'통과':'실패')+'</span>'+(ok&&softMiss?' <span class="tag" title="추론 키워드 «'+esc(soft)+'» 가 응답에 없습니다(참고용이며 실패는 아닙니다)">키워드</span>':'')+'</td></tr>');
   el.innerHTML=out.join('')+'<tr><td colspan="5" style="color:var(--dim)">…'+(cases.length-i-1)+'건 남음</td></tr>';}
- var pass=out.filter(function(x){return x.indexOf('통과')>=0;}).length;el.innerHTML=out.join('');if(btn){btn.disabled=false;btn.textContent='▶ 배치 실행';}
+ var pass=out.filter(function(x){return x.indexOf('통과')>=0;}).length;el.innerHTML=out.join('');if(btn){btn.disabled=false;btn.textContent='배치 실행';}
  _batchLast={scn:scn,pass:pass,total:cases.length,at:new Date()};_bvBatchLine();try{_bcCur.results=rows;}catch(e){}
  toast('배치 완료, '+pass+'/'+cases.length+' 통과');}
 /* B142: 검증+배치 원클릭, 배치 요약을 검증 패널(bValid)에 병기 */
@@ -2831,7 +2831,7 @@ function initOffline(){function upd(){var on=navigator.onLine!==false,b=document
 var PRESETS={'테라코타':{a:'#be5535',dark:false},'오션':{a:'#2f6bff',dark:false},'미드나잇':{a:'#7c3aed',dark:true},'포레스트':{a:'#1a8f54',dark:false},'그래파이트':{a:'#6b6660',dark:true}};
 function applyPreset(name){var p=PRESETS[name];if(!p)return;setAccent(p.a);var isDark=document.body.classList.contains('dark');if(p.dark&&!isDark)toggleDark();else if(!p.dark&&isDark)toggleDark();saveSetting('preset',name);toast('테마 프리셋: '+name);}
 function renderPresetSw(){var el=document.getElementById('presetSw');if(!el)return;el.innerHTML=Object.keys(PRESETS).map(function(n){var p=PRESETS[n];return '<span onclick="applyPreset(\''+n+'\')" title="'+n+'" style="padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;cursor:pointer;background:'+p.a+';color:#fff">'+n+'</span>';}).join('');}
-function toggleAutoRefresh(){window._arOff=!window._arOff;var b=document.getElementById('arBtn');if(b)b.textContent=window._arOff?'▶ 자동갱신':'⏸ 자동갱신';if(window._arOff){if(homeTimer){clearInterval(homeTimer);homeTimer=null;}}else{if(curView==='home'&&!homeTimer)homeTimer=setInterval(homeRefresh,3500);}saveSetting('autoref',window._arOff?'0':'1');try{if(typeof monCardsAuto==='function')monCardsAuto(!window._arOff);}catch(e){}toast('자동 갱신 '+(window._arOff?'중지':'재개'));}
+function toggleAutoRefresh(){window._arOff=!window._arOff;var b=document.getElementById('arBtn');if(b)b.textContent=window._arOff?'자동갱신':'자동갱신';if(window._arOff){if(homeTimer){clearInterval(homeTimer);homeTimer=null;}}else{if(curView==='home'&&!homeTimer)homeTimer=setInterval(homeRefresh,3500);}saveSetting('autoref',window._arOff?'0':'1');try{if(typeof monCardsAuto==='function')monCardsAuto(!window._arOff);}catch(e){}toast('자동 갱신 '+(window._arOff?'중지':'재개'));}
 var CMD_ACTIONS=[{type:'act',l:'다크 모드 전환',run:function(){toggleDark();}},{type:'act',l:'큰글씨 전환',run:function(){toggleBig();}},{type:'act',l:'고대비 모드',run:function(){toggleHiC();}},{type:'act',l:'언어 전환(EN/KO)',run:function(){toggleLang();}},{type:'act',l:'엑셀 내보내기',run:function(){exportXlsx();}},{type:'act',l:'PDF 리포트',run:function(){show('report');setTimeout(printReport,300);}},{type:'act',l:'기능 투어 시작',run:function(){startTour();}},{type:'act',l:'전체 데이터 내보내기',run:function(){show('exportc');}}];
 /* ===== 키워드 알림 규칙 ===== */
 var ALERT_RULES=[{kw:'욕설',lv:'경고',on:true},{kw:'환불',lv:'정보',on:true},{kw:'소송',lv:'경고',on:true},{kw:'해지',lv:'정보',on:true}];
@@ -3039,7 +3039,7 @@ function wbRecent(){
   fetch('/api/wellbeing?op=recent').then(wbJson).then(function(x){
     if(!x.d||x.s>=400){wbFail('이력을 불러오지 못했습니다 (HTTP '+x.s+').');return;}
     var rs=x.d.recent||[];
-    if(!rs.length){wbSet('<div class="summary">기록된 실행이 없습니다. 이력은 서버 인스턴스 메모리에만 남으므로 재배포 후에는 비어 있습니다. 위에서 <b>▶ 안부 전화 실행</b>을 먼저 눌러보세요.</div>');return;}
+    if(!rs.length){wbSet('<div class="summary">기록된 실행이 없습니다. 이력은 서버 인스턴스 메모리에만 남으므로 재배포 후에는 비어 있습니다. 위에서 <b>안부 전화 실행</b>을 먼저 눌러보세요.</div>');return;}
     var rows=rs.map(function(r){return '<tr><td>'+wbEsc(r.ts)+'</td><td>'+wbEsc(r.senior_id)+'</td><td>'+wbRiskTag(r.risk_level)+'</td><td>'+(r.answered?'응답':'미응답')+'</td><td><code>'+wbEsc(r.raw_ref)+'</code></td></tr>';}).join('');
     wbSet('<div class="hint" style="margin-bottom:8px">최근 실행 '+rs.length+'건 (인스턴스 메모리). 영속 보관은 연동 저장소 몫입니다.</div>'
       +'<table><thead><tr><th>시각</th><th>대상자</th><th>위험도</th><th>응답</th><th>raw_ref</th></tr></thead><tbody>'+rows+'</tbody></table>');
@@ -3603,7 +3603,7 @@ async function kmsSearch(qId,ansId){var q=(document.getElementById(qId||'kmsq').
   el.innerHTML='<div class="summary"><b>답변</b> '+esc(a.answer||'')+'</div><div class="summary" style="margin-top:4px;color:var(--dim)">근거: '+esc(a.source||'')+'</div>';}
  catch(e){el.innerHTML='검색 실패';}}
 
-console.log('%cCallBot BUILD B149, 2026-09-01','color:#be5535;font-weight:800');renderTopMenu();addC('bot',DEMO.refund.open);filterKb();renderBuilder('refund');loadSettings();try{if(localStorage.getItem('cb_alerts')==='0'){alertsOn=false;}}catch(e){}var _h0=(location.hash||'').slice(1);show(titles[_h0]&&document.getElementById('view-'+_h0)?_h0:'home');window.addEventListener('hashchange',function(){var _hv=(location.hash||'').slice(1);if(_hv&&_hv!==curView&&titles[_hv]&&document.getElementById('view-'+_hv))show(_hv);});try{initDashDrag();}catch(e){}try{initPWA();renderAccentSw();renderPresetSw();widgetInit();loadCKpi();if(typeof _chartColors==='function')_chartColors();renderNotice();renderSchedInfo();initOffline();loadRules();loadReasons();var _ar=localStorage.getItem('cb_autoref');if(_ar==='0'){window._arOff=true;var _ab=document.getElementById('arBtn');if(_ab)_ab.textContent='▶ 자동갱신';}}catch(e){}try{var _sl=localStorage.getItem('cb_lang');if(_sl==='en'||_sl==='ja'){LANG=_sl;applyLang();}}catch(e){}updateActive();renderNoti();try{initPopA11y();}catch(e){}alertTimer=setInterval(alertTick,32000);try{if(localStorage.getItem('cb_tour')!=='1')setTimeout(startTour,900);}catch(e){}
+console.log('%cCallBot BUILD B149, 2026-09-01','color:#be5535;font-weight:800');renderTopMenu();addC('bot',DEMO.refund.open);filterKb();renderBuilder('refund');loadSettings();try{if(localStorage.getItem('cb_alerts')==='0'){alertsOn=false;}}catch(e){}var _h0=(location.hash||'').slice(1);show(titles[_h0]&&document.getElementById('view-'+_h0)?_h0:'home');window.addEventListener('hashchange',function(){var _hv=(location.hash||'').slice(1);if(_hv&&_hv!==curView&&titles[_hv]&&document.getElementById('view-'+_hv))show(_hv);});try{initDashDrag();}catch(e){}try{initPWA();renderAccentSw();renderPresetSw();widgetInit();loadCKpi();if(typeof _chartColors==='function')_chartColors();renderNotice();renderSchedInfo();initOffline();loadRules();loadReasons();var _ar=localStorage.getItem('cb_autoref');if(_ar==='0'){window._arOff=true;var _ab=document.getElementById('arBtn');if(_ab)_ab.textContent='자동갱신';}}catch(e){}try{var _sl=localStorage.getItem('cb_lang');if(_sl==='en'||_sl==='ja'){LANG=_sl;applyLang();}}catch(e){}updateActive();renderNoti();try{initPopA11y();}catch(e){}alertTimer=setInterval(alertTick,32000);try{if(localStorage.getItem('cb_tour')!=='1')setTimeout(startTour,900);}catch(e){}
 </script>
   <nav class="botnav" id="botnav">
     <a onclick="show('home')" data-bn="home"><span></span>홈</a>
@@ -3651,10 +3651,10 @@ function vsSample(){document.getElementById('vsScript').value=['# 예시: 파일
 function vsLoadFile(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){document.getElementById('vsScript').value=String(rd.result||'');vsParse();toast('대본 '+VS.rows.length+'줄을 불러왔습니다.');};rd.readAsText(f,'utf-8');ev.target.value='';}
 function vsRender(){var el=document.getElementById('vsOut');var done=Object.keys(VS.out).filter(function(k){return VS.out[k].blob;}).length;
   document.getElementById('vsSummary').textContent=VS.rows.length?(done+' / '+VS.rows.length+'건'):'0건';document.getElementById('vsZipBtn').disabled=!done||VS.busy;
-  if(!VS.rows.length){el.innerHTML='<div class="summary" style="padding:12px 10px">아직 만든 멘트가 없습니다. 대본을 넣고 <b>▶ 전체 만들기</b>를 누르세요.</div>';return;}
+  if(!VS.rows.length){el.innerHTML='<div class="summary" style="padding:12px 10px">아직 만든 멘트가 없습니다. 대본을 넣고 <b>전체 만들기</b>를 누르세요.</div>';return;}
   el.innerHTML='<table><caption class="sr-only">만든 멘트 목록</caption><thead><tr><th scope="col">#</th><th scope="col">파일 이름</th><th scope="col">문장</th><th scope="col">상태</th><th scope="col">길이</th><th scope="col">듣기와 받기</th></tr></thead><tbody>'+VS.rows.map(function(r,i){var o=VS.out[r.name]||{};
     var st=o.err?'<span class="tag" style="background:#fde8ec;color:#b3261e">'+vsEsc(o.err)+'</span>':o.blob?'<span class="tag" style="background:#e6f4ea;color:#1a7f37">완료</span>':o.busy?'<span class="tag neu">만드는 중…</span>':'<span class="tag neu">대기</span>';
-    var act=o.blob?'<button onclick="vsPlay(\''+vsEsc(r.name)+'\')" aria-label="'+vsEsc(r.name)+' 듣기">▶ 듣기</button> <a class="btn" download="'+vsEsc(r.name)+'.wav" href="'+o.url+'">받기</a>':'<button onclick="vsOne('+i+')" '+(VS.busy?'disabled':'')+'>만들기</button>';
+    var act=o.blob?'<button onclick="vsPlay(\''+vsEsc(r.name)+'\')" aria-label="'+vsEsc(r.name)+' 듣기">듣기</button> <a class="btn" download="'+vsEsc(r.name)+'.wav" href="'+o.url+'">받기</a>':'<button onclick="vsOne('+i+')" '+(VS.busy?'disabled':'')+'>만들기</button>';
     return '<tr><td>'+(i+1)+'</td><td><code>'+vsEsc(r.name)+'.wav</code></td><td style="white-space:normal;min-width:260px">'+vsEsc(r.text)+' <span style="color:var(--mut);font-size:11px">('+r.text.length+'자)</span></td><td>'+st+'</td><td>'+(o.sec?o.sec.toFixed(1)+'초':'-')+'</td><td>'+act+'</td></tr>';}).join('')+'</tbody></table>';}
 var VS_AC=null;function vsAC(){return VS_AC||(VS_AC=new (window.AudioContext||window.webkitAudioContext)());}
 function vsB64(b64){var s=atob(b64),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;}
