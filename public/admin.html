@@ -587,7 +587,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-voice">
         <div class="chips" style="margin-bottom:10px"><b style="align-self:center;font-size:12px;color:var(--mut);margin-right:2px">샘플 시나리오</b><span class="seg demoSel"><button class="on" data-k="welfare" onclick="pickDemo('welfare')">고객 문의 상담</button><button data-k="trio" onclick="pickDemo('trio')">예약 및 접수</button><button data-k="refund" onclick="pickDemo('refund')">반품, 환불</button><button data-k="integrity" onclick="pickDemo('integrity')">여신 청렴도 조사</button><button data-k="overdue" onclick="pickDemo('overdue')">연체 안내</button></span></div>
         <div class="chips">
-          <span class="chip warm">⚡ 실시간 응대</span><span class="chip">자동완결(신청 완료율)</span>
+          <span class="chip warm">실시간 응대</span><span class="chip">자동완결(신청 완료율)</span>
           <span class="chip">상담사 Fallback</span><span class="chip">녹취 마스킹</span><span class="chip">뉴럴 음성</span>
         </div>
         <div class="voice">
@@ -598,7 +598,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <div class="statussub" id="sSub">‘통화 시작’을 누르고 말하면 자동으로 인식합니다</div>
             <div class="bars" id="bars"></div>
             <div class="callbtns"><button class="btn-call" id="callBtn" onclick="startCall()"><svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.3 1l-2.2 2.2z"/></svg> 통화 시작</button>
-              <button class="btn-end hidden" id="endBtn" onclick="endCall()">⏹ 통화 종료</button></div>
+              <button class="btn-end hidden" id="endBtn" onclick="endCall()">통화 종료</button></div>
             <div class="chips" style="justify-content:center;margin-top:10px"><b style="align-self:center;font-size:11px;color:var(--dim);margin-right:2px">빠른 답변</b><button onclick="quickSay('네')">네</button><button onclick="quickSay('아니요')">아니요</button><button onclick="quickSay('예약 변경하고 싶어요')">예약변경</button><button onclick="quickSay('예약 접수 신청할게요')">예약접수</button><button onclick="quickSay('상담사 연결해 주세요')">상담사</button> <button id="precBtn" onclick="precisionSTT()" style="border-color:var(--green);color:var(--green);font-weight:700">정밀 녹음(Gemini)</button> <label style="font-size:12px;color:var(--mut);display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="precRT" checked onchange="saveSetting('precrt',this.checked?'1':'0')"/> 실시간 정밀(Gemini)</label></div>
             <div class="transcript" id="tr"></div>
             <div class="tpanel" id="tpanel">
@@ -704,7 +704,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <div id="vsScriptErr" class="hint" role="alert" style="color:var(--red);min-height:16px;margin-top:4px"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
               <button onclick="vsSample()">예시 대본 넣기</button>
-              <button onclick="document.getElementById('vsFile').click()">⬆ 대본 파일(.txt) 불러오기</button><input type="file" id="vsFile" accept=".txt,text/plain" style="display:none" aria-label="멘트 대본 파일 불러오기" onchange="vsLoadFile(event)"/>
+              <button onclick="document.getElementById('vsFile').click()">대본 파일(.txt) 불러오기</button><input type="file" id="vsFile" accept=".txt,text/plain" style="display:none" aria-label="멘트 대본 파일 불러오기" onchange="vsLoadFile(event)"/>
               <button class="primary" id="vsRunBtn" onclick="vsRunAll()">전체 만들기</button>
               <button id="vsStopBtn" onclick="vsStop()" disabled>중지</button>
               <button id="vsZipBtn" onclick="vsZip()" disabled>전체 받기(ZIP)</button>
@@ -789,7 +789,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               </div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-              <button class="primary" id="ciRegBtn" onclick="ciRegister()">➕ 등록 신청</button>
+              <button class="primary" id="ciRegBtn" onclick="ciRegister()">등록 신청</button>
               <button id="ciLoadBtn" onclick="ciLoad()">현황 불러오기</button>
               <button id="ciListBtn" onclick="ciList()">번호 목록</button>
               <button id="ciPolicyBtn" onclick="ciPolicy()">등록 정책</button>
@@ -798,7 +798,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           </div></div>
         <div class="card"><h3>등록 현황 <span class="r"><span class="tag neu">서버 응답 그대로</span></span></h3>
           <div id="ciOut" style="padding:14px 18px" aria-live="polite">
-            <div class="summary">아직 불러온 내용이 없습니다. <b>현황 불러오기</b>로 등록된 번호와 만료 임박 건을 확인하거나, 번호를 입력하고 <b>➕ 등록 신청</b>을 누르세요.</div>
+            <div class="summary">아직 불러온 내용이 없습니다. <b>현황 불러오기</b>로 등록된 번호와 만료 임박 건을 확인하거나, 번호를 입력하고 <b>등록 신청</b>을 누르세요.</div>
           </div></div>
       </section>
       <section id="view-settle" class="hidden">
@@ -907,12 +907,12 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       </section>
       <section id="view-home" class="hidden">
         <div id="healthBanner" class="hbanner"></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button onclick="toggleAutoRefresh()" id="arBtn" style="font-size:12px">자동갱신</button><button onclick="kpiAdd()" style="font-size:12px">➕ KPI 위젯 추가</button><button onclick="widgetRestore()" style="font-size:12px">위젯 전체 표시</button></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button onclick="toggleAutoRefresh()" id="arBtn" style="font-size:12px">자동갱신</button><button onclick="kpiAdd()" style="font-size:12px">KPI 위젯 추가</button><button onclick="widgetRestore()" style="font-size:12px">위젯 전체 표시</button></div>
         <div id="customKpis" class="kpis" style="margin-bottom:0"></div>
         <div class="kpis">
           <div class="kpi"><div class="l">STT 인식률</div><div class="v">92%</div><div class="spark" data-sp="stt"></div></div>
           <div class="kpi"><div class="l">AI 답변정확도</div><div class="v">91%</div><div class="spark" data-sp="acc"></div></div>
-          <div class="kpi"><div class="l">⚡ LLM 응답속도</div><div class="v">1.4s</div><div class="spark" data-sp="lat"></div></div>
+          <div class="kpi"><div class="l">LLM 응답속도</div><div class="v">1.4s</div><div class="spark" data-sp="lat"></div></div>
           <div class="kpi"><div class="l">주문 성공률</div><div class="v">58%</div><div class="spark" data-sp="ord"></div></div>
           <div class="kpi"><div class="l">CSAT</div><div class="v" id="kCsat">4.4/5</div><div class="s">90%+</div></div>
           <div class="kpi"><div class="l">처리 세션</div><div class="v" id="kCalls">0</div><div class="s" id="kCost">₩0</div></div>
@@ -941,7 +941,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="hint" style="padding:12px 18px">에이전트 생성, 수정, 유형 설정, 채널과 번호 등 속성 통합 관리, TTS 모델 선택, 워크플로우 연계</div></div>
       </section>
       <section id="view-builder" class="hidden">
-        <div class="card"><h3>시나리오 빌더 <span class="r" id="scnTabs"><span class="seg"><button class="on" onclick="pickScn('welfare',this)">고객 문의 상담</button><button onclick="pickScn('trio',this)">예약 및 접수</button><button onclick="pickScn('refund',this)">반품, 교환, 환불</button><button onclick="pickScn('integrity',this)">여신 청렴도 조사</button><button onclick="pickScn('overdue',this)">연체 안내(생성형AI)</button></span> <button id="bUndoBtn" onclick="bUndo()" disabled title="되돌릴 편집이 없습니다">↶ 실행취소</button> <button id="bRedoBtn" onclick="bRedo()" disabled title="다시 실행할 편집이 없습니다">↷ 다시실행</button> <button onclick="bValidate()">검증</button> <button onclick="fullCheck()" title="구조 검증과 배치 테스트를 한번에 실행하고 결과를 검증 패널에 요약합니다">⚡ 전체 점검</button> <button onclick="bExport()">JSON</button> <button onclick="document.getElementById('bImpFile').click()">⬆ 가져오기</button><input type="file" id="bImpFile" accept=".json,application/json" style="display:none" aria-label="시나리오 JSON 가져오기" onchange="bImport(event)"/> <button onclick="scnSaveVer()">버전 저장</button> <button onclick="scnVersions()">버전</button> <button onclick="scnDiffOpen()">⇄ 비교</button> <button class="primary" onclick="bAddNode()">+ 노드</button></span></h3>
+        <div class="card"><h3>시나리오 빌더 <span class="r" id="scnTabs"><span class="seg"><button class="on" onclick="pickScn('welfare',this)">고객 문의 상담</button><button onclick="pickScn('trio',this)">예약 및 접수</button><button onclick="pickScn('refund',this)">반품, 교환, 환불</button><button onclick="pickScn('integrity',this)">여신 청렴도 조사</button><button onclick="pickScn('overdue',this)">연체 안내(생성형AI)</button></span> <button id="bUndoBtn" onclick="bUndo()" disabled title="되돌릴 편집이 없습니다">↶ 실행취소</button> <button id="bRedoBtn" onclick="bRedo()" disabled title="다시 실행할 편집이 없습니다">↷ 다시실행</button> <button onclick="bValidate()">검증</button> <button onclick="fullCheck()" title="구조 검증과 배치 테스트를 한번에 실행하고 결과를 검증 패널에 요약합니다">전체 점검</button> <button onclick="bExport()">JSON</button> <button onclick="document.getElementById('bImpFile').click()">가져오기</button><input type="file" id="bImpFile" accept=".json,application/json" style="display:none" aria-label="시나리오 JSON 가져오기" onchange="bImport(event)"/> <button onclick="scnSaveVer()">버전 저장</button> <button onclick="scnVersions()">버전</button> <button onclick="scnDiffOpen()">⇄ 비교</button> <button class="primary" onclick="bAddNode()">+ 노드</button></span></h3>
           <div class="palette"><span>콜처리</span><span>DTMF</span><span>LLM(의도/생성)</span><span>조건부 엣지</span><span>RAG</span><span>호전환</span><span>종료</span></div>
           <div class="flow" id="bflow"></div>
           <div style="padding:2px 18px 12px;display:flex;gap:8px;flex-wrap:wrap" id="bedge"></div>
@@ -986,12 +986,12 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="toolbar" style="margin-bottom:12px"><span class="chips2" role="group" aria-label="KPI 집계 기간"><button class="on" aria-pressed="true" onclick="monSetPeriod('today',this)">오늘</button><button aria-pressed="false" onclick="monSetPeriod('week',this)">주</button><button aria-pressed="false" onclick="monSetPeriod('month',this)">월</button></span> <span style="font-size:11px;color:var(--dim)">인입, 연결감축 KPI 집계 기간 (샘플)</span> <span id="monAutoLbl" style="font-size:11px;color:var(--dim)" aria-live="off" title="자동 갱신을 켜면 음성 엔진, 큐, 녹취 카드를 30초마다 다시 조회합니다"></span></div>
         <div class="kpis">
           <div class="kpi"><div class="l">현재 통화</div><div class="v" id="mNow">3</div><div class="s">봇 2, 상담사 1</div></div>
-          <div class="kpi"><div class="l">⏳ 대기</div><div class="v" id="mWait">1</div><div class="s">평균 12초</div></div>
+          <div class="kpi"><div class="l">대기</div><div class="v" id="mWait">1</div><div class="s">평균 12초</div></div>
           <div class="kpi"><div class="l" id="mInLbl">오늘 인입</div><div class="v" id="mIn">214</div><div class="s">실시간</div></div>
           <div class="kpi"><div class="l">봇 처리율</div><div class="v">72%</div><div class="s">자동완결</div></div>
           <div class="kpi"><div class="l">연결감축</div><div class="v" id="mSave">154</div><div class="s">봇 완결, 상담사 연결 회피</div></div>
           <div class="kpi"><div class="l">호전환률</div><div class="v">28%</div><div class="s">상담사 연결</div></div>
-          <div class="kpi"><div class="l">⚡ 평균 응대</div><div class="v">0.9s</div><div class="s">목표 ≤1.2s</div></div>
+          <div class="kpi"><div class="l">평균 응대</div><div class="v">0.9s</div><div class="s">목표 ≤1.2s</div></div>
         </div>
         <div class="twocol" style="margin-bottom:16px">
           <div class="card"><h3>실시간 봇 처리율</h3><div class="gaugewrap" style="height:160px"><canvas id="monGauge"></canvas></div></div>
@@ -1049,14 +1049,14 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <tbody id="histBody"><tr><td colspan="7" style="color:var(--dim)">콜봇 샘플(음성, 텍스트 상담)에서 대화하면 여기에 기록합니다.</td></tr></tbody></table></div>
       </section>
       <section id="view-kb" class="hidden">
-        <div class="card"><h3>지식 관리 (KMS) <span class="r"><input type="file" id="kbFile" aria-label="지식 파일 업로드" accept=".csv,.xlsx,.xls" style="display:none" onchange="kbImport(event)"/><button onclick="document.getElementById('kbFile').click()">⬆ 엑셀/CSV 업로드</button> <button class="primary" onclick="kbAddFaq()">+ FAQ</button></span></h3>
+        <div class="card"><h3>지식 관리 (KMS) <span class="r"><input type="file" id="kbFile" aria-label="지식 파일 업로드" accept=".csv,.xlsx,.xls" style="display:none" onchange="kbImport(event)"/><button onclick="document.getElementById('kbFile').click()">엑셀/CSV 업로드</button> <button class="primary" onclick="kbAddFaq()">+ FAQ</button></span></h3>
           <div class="kbsearch"><input id="kbq" aria-label="지식 문서 검색" placeholder="정책, FAQ 검색" oninput="filterKb()"/></div>
           <div class="kb" id="kbList"></div>
           <div class="hint" style="padding:0 18px 14px">카테고리 트리 분류, LLM 자동 요약, 버전 비교 이력, PDF/DOC/HTML 동기화</div></div>
       </section>
       <section id="view-rag" class="hidden">
         <div class="card"><h3>AI, 검색 (RAG) <span class="r"><button onclick="ragReindex()">재색인</button> <span style="color:var(--dim);font-size:11px">Milvus + Elasticsearch</span></span></h3>
-          <div class="kpis k4" style="margin:14px 18px 0"><div class="kpi"><div class="l">색인 문서</div><div class="v" id="ragDocs">1,284</div><div class="s" id="ragStatus">정상</div></div><div class="kpi"><div class="l">Recall</div><div class="v" id="ragRecall">92%</div><div class="s">재현율</div></div><div class="kpi"><div class="l">Precision</div><div class="v" id="ragPrec">89%</div><div class="s">정밀도</div></div><div class="kpi"><div class="l">⚡ 평균 응답</div><div class="v" id="ragMs">180ms</div><div class="s">검색</div></div></div><div style="padding:14px 18px;border-bottom:1px solid var(--line2)"><div style="display:flex;gap:8px"><input id="kmsq" aria-label="지식 질의 검색" placeholder="지식 질의 (예: 불량이면 환불되나요?)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter'){kmsSearch();ragRank();}"/><button class="primary" onclick="kmsSearch();ragRank()">검색</button></div><div id="kmsAns" style="margin-top:10px"></div><div id="ragRankBox"></div></div>
+          <div class="kpis k4" style="margin:14px 18px 0"><div class="kpi"><div class="l">색인 문서</div><div class="v" id="ragDocs">1,284</div><div class="s" id="ragStatus">정상</div></div><div class="kpi"><div class="l">Recall</div><div class="v" id="ragRecall">92%</div><div class="s">재현율</div></div><div class="kpi"><div class="l">Precision</div><div class="v" id="ragPrec">89%</div><div class="s">정밀도</div></div><div class="kpi"><div class="l">평균 응답</div><div class="v" id="ragMs">180ms</div><div class="s">검색</div></div></div><div style="padding:14px 18px;border-bottom:1px solid var(--line2)"><div style="display:flex;gap:8px"><input id="kmsq" aria-label="지식 질의 검색" placeholder="지식 질의 (예: 불량이면 환불되나요?)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter'){kmsSearch();ragRank();}"/><button class="primary" onclick="kmsSearch();ragRank()">검색</button></div><div id="kmsAns" style="margin-top:10px"></div><div id="ragRankBox"></div></div>
           <div class="switch"><div><b>의미적 청킹(Semantic Chunking)</b><div class="hint" style="padding:2px 0 0">문맥 단위 분할</div></div><div class="sw" onclick="this.classList.toggle('off')"></div></div>
           <div class="switch"><div><b>하이브리드 검색(BM25 + 벡터)</b><div class="hint" style="padding:2px 0 0">키워드+의미 결합</div></div><div class="sw" onclick="this.classList.toggle('off')"></div></div>
           <div class="switch"><div><b>Query Rewriting</b><div class="hint" style="padding:2px 0 0">질의 재작성</div></div><div class="sw" onclick="this.classList.toggle('off')"></div></div>
@@ -1284,7 +1284,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="kpi"><div class="l">의도 재분류</div><div class="v">92.5%</div><div class="s">샘플 수치</div></div>
           <div class="kpi"><div class="l">문장수 준수율</div><div class="v">98.1%</div><div class="s">샘플 수치, 2문장 이내</div></div>
           <div class="kpi"><div class="l">부적절 답변 거부</div><div class="v">100%</div><div class="s">샘플 수치, 거부율</div></div>
-          <div class="kpi"><div class="l">⚡ 평균 응답시간</div><div class="v">1.1s</div><div class="s">샘플 수치, 생성형 1.8s</div></div>
+          <div class="kpi"><div class="l">평균 응답시간</div><div class="v">1.1s</div><div class="s">샘플 수치, 생성형 1.8s</div></div>
         </div>
         <div class="twocol">
           <div class="card"><h3>주요 기능 구현 여부</h3>
@@ -1475,7 +1475,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="kpi"><div class="l">시범 규모</div><div class="v">50석</div><div class="s">파일럿</div></div>
           <div class="kpi"><div class="l">요약 채택률</div><div class="v" id="sllmAdopt">91%</div><div class="s">3~4줄</div></div>
           <div class="kpi"><div class="l">필터링</div><div class="v">정상</div><div class="s">비속어, 예외</div></div>
-          <div class="kpi"><div class="l">⚡ 응답</div><div class="v">1.8s</div><div class="s">생성형</div></div>
+          <div class="kpi"><div class="l">응답</div><div class="v">1.8s</div><div class="s">생성형</div></div>
         </div>
         <div class="card" style="margin-bottom:16px"><h3>프롬프트 관리 (Use-case별) <span class="r"><button onclick="sllmResetPrompt()">기본값</button> <button class="primary" onclick="sllmSavePrompt()">저장</button></span></h3>
           <div style="padding:12px 18px"><select id="sllmUC" onchange="sllmLoadPrompt()" aria-label="유스케이스 선택" class="adsel" style="max-width:280px;margin-bottom:8px"><option value="kbqa">지식추천 (KBQA/IRQA)</option><option value="summary">상담요약 (BART)</option><option value="classify">상담유형 추천 (파인튜닝)</option><option value="generate">생성형 답변 (RAG)</option></select>
@@ -1791,7 +1791,7 @@ async function precisionSTT(){var btn=document.getElementById('precBtn');
      var _se=document.getElementById('aStt');if(_se)_se.textContent='99%';var _sb=document.getElementById('aSttBar');if(_sb)_sb.style.width='99%';
      if(d.text&&d.text.trim()){voiceTurn(normSTT(d.text.trim()));}else{toast(d.error?('STT 오류: '+d.error):'인식 결과 없음, 다시 시도');setOrb('','대기','','');}
    }catch(e){toast(({ko:'정밀 인식 실패, 네트워크/키 확인',en:'Recognition failed, check network/key',ja:'精密認識に失敗, ネットワーク/キーを確認'})[LANG]||'정밀 인식 실패, 네트워크/키 확인');setOrb('','대기','','');}};
-  mediaRec.start();if(btn){btn.textContent='⏹ 녹음 종료';btn.style.background='var(--redbg)';}
+  mediaRec.start();if(btn){btn.textContent='녹음 종료';btn.style.background='var(--redbg)';}
   setOrb('listening','녹음 중… 또렷하게 말씀하세요','다시 눌러 인식','');toast(({ko:'정밀 녹음 시작, 버튼을 다시 누르면 인식',en:'Precise recording started, press again to recognize',ja:'精密録音開始, もう一度押すと認識'})[LANG]||'정밀 녹음 시작, 버튼을 다시 누르면 인식');
  }catch(e){toast(({ko:'마이크 권한을 허용해 주세요',en:'Please allow microphone access',ja:'マイクの許可をお願いします'})[LANG]||'마이크 권한을 허용해 주세요');}}
 async function voiceTurn(text){const i=$('#trInterim');if(i)i.remove();addTr('me',text);setOrb('processing','처리 중…','주문/정책 확인','⏳');
@@ -2142,7 +2142,7 @@ function monSetPeriod(p,btn){if(monPer===p)return;monPer=p;
   if(d&&d.ok&&d.calls){apply(typeof d.calls.total==='number'?d.calls.total:d.calls.today,d.calls.auto_rate);}else fb();}).catch(fb);}catch(e){fb();}
 }
 var MON_NODES=['LLM+RAG','주문API','의도분석','정책조회','DTMF 게이트','호전환','SMS발송','본인확인'];
-function monInit(){monState=[{ph:'010-12**-**89',ch:'전화',ty:'반품/불량',by:'봇',node:'LLM+RAG',sec:72,st:'진행'},{ph:'010-77**-**04',ch:'앱',ty:'배송 조회',by:'봇',node:'주문API',sec:23,st:'진행'},{ph:'010-33**-**41',ch:'전화',ty:'결제 문의',by:'상담사',node:'-',sec:228,st:'진행'},{ph:'010-90**-**77',ch:'웹챗',ty:'교환 요청',by:'⏳ 대기',node:'-',sec:8,st:'대기'}];}
+function monInit(){monState=[{ph:'010-12**-**89',ch:'전화',ty:'반품/불량',by:'봇',node:'LLM+RAG',sec:72,st:'진행'},{ph:'010-77**-**04',ch:'앱',ty:'배송 조회',by:'봇',node:'주문API',sec:23,st:'진행'},{ph:'010-33**-**41',ch:'전화',ty:'결제 문의',by:'상담사',node:'-',sec:228,st:'진행'},{ph:'010-90**-**77',ch:'웹챗',ty:'교환 요청',by:'대기',node:'-',sec:8,st:'대기'}];}
 function monFmt(sec){return ('0'+Math.floor(sec/60)).slice(-2)+':'+('0'+(sec%60)).slice(-2);}
 function renderMon(){if(!monState)monInit();var b=$('#monBody');if(!b)return;
  b.innerHTML=monState.map(function(r){var tg=r.st==='대기'?'neu':r.st==='완료'?'pos':'pos';return '<tr><td>'+r.ph+'</td><td>'+r.ch+'</td><td>'+r.ty+'</td><td>'+r.by+'</td><td>'+r.node+'</td><td class="k">'+monFmt(r.sec)+'</td><td><span class="tag '+tg+'">'+r.st+'</span></td></tr>';}).join('');
@@ -2427,7 +2427,7 @@ var homeTimer=null,liveTick=0;
 function homeRefresh(){liveTick++;var c=(typeof charts!=='undefined')?charts['cVol']:null;if(c&&c.data){c.data.datasets[0].data=DAYS[0].inHr.map(function(v,i){return Math.max(0,(i===9?v+turns*40:v)+Math.round(Math.sin(liveTick*0.7+i)*9));});c.update('none');}else if(typeof renderDash==='function')renderDash();var b=document.getElementById('homeLive');if(b)b.textContent='실시간 '+new Date().toLocaleTimeString('ko-KR');if(typeof renderHealth==='function')renderHealth();if(typeof updateActive==='function'){updateActive();renderNoti();}}
 /* ===== 상담사 실시간 콜 배정 시뮬 ===== */
 var agQueue=[],agAssignTimer=null,AG_TYPES=['주문 조회','반품/불량','배송 지연','결제 문의','교환 요청','상품 문의'];
-function renderAgQueue(){var q=document.getElementById('agtQueue');if(!q)return;q.innerHTML=agQueue.length?agQueue.map(function(c){return '<span class="chip" style="background:var(--amberbg);color:var(--amber);margin:2px">⏳ '+c+'</span>';}).join(''):'<span style="color:var(--dim);font-size:12px">대기 콜 없음, 원활</span>';}
+function renderAgQueue(){var q=document.getElementById('agtQueue');if(!q)return;q.innerHTML=agQueue.length?agQueue.map(function(c){return '<span class="chip" style="background:var(--amberbg);color:var(--amber);margin:2px">'+c+'</span>';}).join(''):'<span style="color:var(--dim);font-size:12px">대기 콜 없음, 원활</span>';}
 function agAssignTick(){if(Math.random()<0.6&&agQueue.length<7)agQueue.push(AG_TYPES[Math.floor(Math.random()*AG_TYPES.length)]);
  var free=AGENTS.filter(function(a){return a.s==='on';});
  if(agQueue.length&&free.length){var call=agQueue.shift(),ag=free[Math.floor(Math.random()*free.length)];ag.s='busy';ag.t++;var log=document.getElementById('agtAssignLog');if(log){var t=new Date().toTimeString().slice(0,5);log.innerHTML='<div class="row anim" style="padding:5px 0"><span>'+t+', <b>'+call+'</b>, 배정 '+ag.n+' ('+ag.r+')</span><span class="tag pos">배정 완료</span></div>'+log.innerHTML;var rows=log.querySelectorAll('.row');for(var i=8;i<rows.length;i++)rows[i].remove();}}
@@ -2816,7 +2816,7 @@ function cmdRender(){var q=((document.getElementById('cmdIn')||{}).value||'').tr
  if(recIt.length)scr=scr.filter(function(x){return rec.indexOf(x.k)<0;});
  cmdItems=recIt.concat(acts,scr).slice(0,12);
  if(cmdSel>=cmdItems.length)cmdSel=0;
- el.innerHTML=cmdItems.length?cmdItems.map(function(it,i){return '<div class="cmdrow'+(i===cmdSel?' sel':'')+'" id="cmdopt-'+i+'" role="option" aria-selected="'+(i===cmdSel?'true':'false')+'" onmouseenter="cmdSel='+i+';cmdMark()" onclick="cmdExec('+i+')"><span>'+(it.type==='act'?'⚡ ':(it.type==='rec'?'':''))+it.l+'</span><span class="sub">'+(it.type==='act'?'액션':it.s)+'</span></div>';}).join(''):'<div class="cmdrow" role="option" aria-selected="false" aria-disabled="true" style="color:var(--dim)">결과 없음</div>';_cmdAD();}
+ el.innerHTML=cmdItems.length?cmdItems.map(function(it,i){return '<div class="cmdrow'+(i===cmdSel?' sel':'')+'" id="cmdopt-'+i+'" role="option" aria-selected="'+(i===cmdSel?'true':'false')+'" onmouseenter="cmdSel='+i+';cmdMark()" onclick="cmdExec('+i+')"><span>'+(it.type==='act'?'':(it.type==='rec'?'':''))+it.l+'</span><span class="sub">'+(it.type==='act'?'액션':it.s)+'</span></div>';}).join(''):'<div class="cmdrow" role="option" aria-selected="false" aria-disabled="true" style="color:var(--dim)">결과 없음</div>';_cmdAD();}
 function _cmdAD(){var inp=document.getElementById('cmdIn');if(!inp)return;if(cmdItems.length)inp.setAttribute('aria-activedescendant','cmdopt-'+cmdSel);else inp.removeAttribute('aria-activedescendant');}
 /* B138: 팔레트 키보드 이동 시 선택 항목을 목록 안으로 자동 스크롤(마우스 hover는 제외) */
 function _cmdScroll(el){if(!el)return;var box=document.getElementById('cmdList');if(!box)return;try{var er=el.getBoundingClientRect(),br=box.getBoundingClientRect();if(er.top<br.top)box.scrollTop-=(br.top-er.top);else if(er.bottom>br.bottom)box.scrollTop+=(er.bottom-br.bottom);}catch(e){}}
@@ -2969,7 +2969,7 @@ function favToggle(){if(typeof curView==='undefined')return;var favs=favList(),i
 function cpaasBusy(m){var o=document.getElementById('cpaasOut');if(o)o.innerHTML='<div class="summary" style="color:var(--dim)">'+m+'</div>';}
 function wbEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
 function wbSet(h){var o=document.getElementById('wbOut');if(o)o.innerHTML=h;}
-function wbBusy(m){wbSet('<div class="summary" role="status">⏳ '+wbEsc(m)+'</div>');}
+function wbBusy(m){wbSet('<div class="summary" role="status">'+wbEsc(m)+'</div>');}
 function wbFail(m){wbSet('<div class="summary" style="color:var(--red)" role="alert"><b>요청을 처리하지 못했습니다</b><br>'+wbEsc(m)+'</div>');}
 function wbBtns(dis){['wbRunBtn','wbSpecBtn','wbRecentBtn'].forEach(function(i){var b=document.getElementById(i);if(b)b.disabled=!!dis;});}
 function wbJson(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t);}catch(e){}return {s:r.status,d:d};});}
@@ -3048,7 +3048,7 @@ function wbRecent(){
 }
 function dcEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
 function dcSet(h){var o=document.getElementById('dcOut');if(o)o.innerHTML=h;}
-function dcBusy(m){dcSet('<div class="summary" role="status">⏳ '+dcEsc(m)+'</div>');}
+function dcBusy(m){dcSet('<div class="summary" role="status">'+dcEsc(m)+'</div>');}
 function dcFail(m){dcSet('<div class="summary" style="color:var(--red)" role="alert"><b>요청을 처리하지 못했습니다</b><br>'+m+'</div>');}
 function dcBtns(dis){['dcCheckBtn','dcSaveBtn','dcResetBtn','dcLoadBtn','dcListBtn','dcHistBtn'].forEach(function(i){var b=document.getElementById(i);if(b)b.disabled=!!dis;});}
 function dcJson(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t);}catch(e){}return {s:r.status,d:d};});}
@@ -3069,7 +3069,7 @@ function dcHttpErr(x){var det=(x.d.details||[]);var li=det.map(function(f){retur
 function dcChecksTable(checks){var rows=(checks||[]).map(function(c){var ic=c.passed?'':(c.level==='error'?'오류':'');return '<tr><td style="text-align:center;width:36px">'+ic+'</td><td>'+dcEsc(c.label)+'</td><td><span class="tag '+(c.level==='error'?'neg':'neu')+'">'+(c.level==='error'?'필수':'권고')+'</span></td><td style="color:var(--mut)">'+dcEsc(c.hint)+'</td></tr>';}).join('');
   return '<table style="margin-bottom:12px"><thead><tr><th></th><th>요건</th><th style="width:60px">수준</th><th>설명</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" style="color:var(--mut)">검사 항목 없음</td></tr>')+'</tbody></table>';}
 function dcRenderEffective(e,head){var src=e.source==='tenant'?'<span class="tag pos">테넌트 설정, v'+dcEsc(e.version)+'</span>':'<span class="tag neu">기본 문구(설정 없음)</span>';
-  return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(head||'')+src+'<span class="tag '+(e.ok?'pos':'neg')+'">'+(e.ok?'요건 충족':'요건 미충족')+'</span><span class="tag neu">녹음 '+(e.recording_live?'ON, 녹음 고지 필요':'OFF, 녹음 언급 금지')+'</span>'+(e.tenant_id?'<span class="tag neu">tenant <code>'+dcEsc(e.tenant_id)+'</code></span>':'')+'</div>'
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+(head||'')+src+'<span class="tag '+(e.ok?'pos':'neg')+'">'+(e.ok?'요건 충족':'요건 미충족')+'</span><span class="tag neu">녹취 '+(e.recording_live?'ON, 녹취 고지 필요':'OFF, 녹취 언급 금지')+'</span>'+(e.tenant_id?'<span class="tag neu">tenant <code>'+dcEsc(e.tenant_id)+'</code></span>':'')+'</div>'
     +'<div class="summary" style="margin-bottom:12px"><b>통화 첫 발화</b><br>“'+dcEsc(e.text)+'”</div>'+dcChecksTable(e.checks)
     +'<div class="hint">저장은 서버 인스턴스 메모리에만 남습니다. 영속 저장소와 관리자 인증은 <b>[승인 필요]</b>입니다. 최종 법정 문안은 사람이 확정합니다.</div>';}
 function dcLoad(){var v=dcValidate(false);if(!v)return;dcBtns(true);dcBusy('실효 문구와 요건을 불러오는 중…');
@@ -3183,7 +3183,7 @@ function scCsv(){var d=SC.d;if(!d||!d.lines||!d.lines.length){scFail('다운로�
 /* ---- 정산 리포트(파트너) — 서버 응답만 그린다. 값이 없으면 0 이 아니라 — 로 둔다 ---- */
 function slEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
 function slSet(h){var o=document.getElementById('slOut');if(o)o.innerHTML=h;}
-function slBusy(m){slSet('<div class="summary" role="status">⏳ '+slEsc(m)+'</div>');}
+function slBusy(m){slSet('<div class="summary" role="status">'+slEsc(m)+'</div>');}
 function slFail(m){slSet('<div class="summary" style="color:var(--red)" role="alert"><b>요청을 처리하지 못했습니다</b><br>'+m+'</div>');}
 function slBtns(dis){['slRunBtn','slCsvBtn','slRateBtn','slCovBtn'].forEach(function(i){var b=document.getElementById(i);if(b)b.disabled=!!dis;});}
 function slJson(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t);}catch(e){}return {s:r.status,d:d};});}
@@ -3283,7 +3283,7 @@ function slCoverage(){var q=slQuery();if(q===null)return;slBtns(true);slBusy('�
 (function(){var s=document.getElementById('view-settle');if(!s||!window.MutationObserver)return;var done=false;new MutationObserver(function(){if(done||s.classList.contains('hidden'))return;done=true;slRun();}).observe(s,{attributes:true,attributeFilter:['class']});})();
 function ciEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
 function ciSet(h){var o=document.getElementById('ciOut');if(o)o.innerHTML=h;}
-function ciBusy(m){ciSet('<div class="summary" role="status">⏳ '+ciEsc(m)+'</div>');}
+function ciBusy(m){ciSet('<div class="summary" role="status">'+ciEsc(m)+'</div>');}
 function ciFail(m){ciSet('<div class="summary" style="color:var(--red)" role="alert"><b>요청을 처리하지 못했습니다</b><br>'+m+'</div>');}
 function ciBtns(dis){['ciRegBtn','ciLoadBtn','ciListBtn','ciPolicyBtn','ciHistBtn'].forEach(function(i){var b=document.getElementById(i);if(b)b.disabled=!!dis;});}
 function ciJson(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t);}catch(e){}return {s:r.status,d:d};});}
@@ -3296,7 +3296,7 @@ function ciHttpErr(x){if(!x.d){ciFail('서버가 예상과 다른 응답을 보�
     +(x.s===501?'<br><b>[승인 필요]</b> 실발신 관련 기능은 사람이 승인하기 전까지 열리지 않습니다.':''));
   var f0=det[0];if(f0&&f0.field)ciFieldErr(f0.field,f0.reason);}
 function ciBadge(st){var m={verified:['ok','등록 완료'],pending:['neu','심사 중'],expired:['bad','만료'],rejected:['bad','반려'],revoked:['neu','사용 중지']},v=m[st]||['neu',st];return '<span class="tag '+v[0]+'">'+ciEsc(v[1])+'</span>';}
-function ciRows(list){if(!list||!list.length)return '<div class="summary">등록된 번호가 없습니다. 위에서 번호를 입력하고 <b>➕ 등록 신청</b>을 누르면 심사 중 상태로 대장에 올라갑니다.</div>';
+function ciRows(list){if(!list||!list.length)return '<div class="summary">등록된 번호가 없습니다. 위에서 번호를 입력하고 <b>등록 신청</b>을 누르면 심사 중 상태로 대장에 올라갑니다.</div>';
   var rows=list.map(function(n){var left=(n.days_left==null?'-':(n.days_left+'일'));
     var warn=n.expiring_soon?' <span class="tag bad">만료 임박</span>':'';
     var acts='';
