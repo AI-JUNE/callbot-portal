@@ -592,7 +592,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         </div>
         <div class="voice">
           <div class="callstage">
-            <div class="calltimer" id="timer">⏱ 00:00</div>
+            <div class="calltimer" id="timer">00:00</div>
             <div class="orb" id="orb"><span class="ico" id="orbIco"></span><span class="ring"></span></div>
             <div class="statusbig" id="sBig">통화를 시작하세요</div>
             <div class="statussub" id="sSub">‘통화 시작’을 누르고 말하면 자동으로 인식합니다</div>
@@ -963,7 +963,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="twocol" style="padding:16px 18px" id="abCards"></div>
           <div class="chartbody"><canvas id="chAb"></canvas></div>
           <div class="hint" style="padding:0 18px 16px">동일 트래픽을 두 시나리오 변형에 분배하여 전환율, 상담사 연결 없이 끝난 비율, 처리 시간을 비교하고 우세안을 판정합니다.</div></div>
-        <div class="card"><h3>✏변형별 응답 프롬프트 편집 <span class="r"><button class="primary" onclick="abSavePrompts()">저장, 적용</button></span></h3>
+        <div class="card"><h3>변형별 응답 프롬프트 편집 <span class="r"><button class="primary" onclick="abSavePrompts()">저장, 적용</button></span></h3>
           <div class="twocol" style="padding:16px 18px">
             <div style="border-top:3px solid #2f6bff;padding-top:10px"><div style="font-weight:800;font-size:12px;color:var(--mut);margin-bottom:6px">변형 A</div><input id="abNameA" aria-label="변형 A 이름 입력" class="ta" style="margin-bottom:8px" placeholder="변형 A 이름"/><textarea id="abPromptA" aria-label="변형 A 시스템 프롬프트" class="ta" rows="5" placeholder="변형 A 시스템 프롬프트"></textarea></div>
             <div style="border-top:3px solid #be5535;padding-top:10px"><div style="font-weight:800;font-size:12px;color:var(--mut);margin-bottom:6px">변형 B</div><input id="abNameB" aria-label="변형 B 이름 입력" class="ta" style="margin-bottom:8px" placeholder="변형 B 이름"/><textarea id="abPromptB" aria-label="변형 B 시스템 프롬프트" class="ta" rows="5" placeholder="변형 B 시스템 프롬프트"></textarea></div>
@@ -1018,7 +1018,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="kpis">
           <div class="kpi"><div class="l">주간 인입</div><div class="v">1,486</div><div class="s">+6.2%</div></div>
           <div class="kpi"><div class="l">봇 처리율</div><div class="v">71%</div><div class="s w">목표 75%</div></div>
-          <div class="kpi"><div class="l">⏱ 평균응대(AHT)</div><div class="v">1m48s</div><div class="s">-12s</div></div>
+          <div class="kpi"><div class="l">평균응대(AHT)</div><div class="v">1m48s</div><div class="s">-12s</div></div>
           <div class="kpi"><div class="l">CSAT</div><div class="v">4.3/5</div><div class="s">+0.2</div></div>
           <div class="kpi"><div class="l">재문의율</div><div class="v">8.1%</div><div class="s">-1.4%p</div></div>
           <div class="kpi"><div class="l">이탈률</div><div class="v">5.4%</div><div class="s">-2.1%p</div></div>
@@ -1157,7 +1157,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="kpi"><div class="l">평균</div><div class="v" id="chanAvg">96</div><div class="s">09~18시</div></div>
           <div class="kpi"><div class="l">최고</div><div class="v" id="chanMax">168</div><div class="s">11:25, 84%</div></div>
         </div>
-        <div class="card"><h3>채널 점유 추이 <span class="r"><button onclick="toast('조회시간 09:00~18:00')">⚙ 조회시간</button> <button class="primary" onclick="exportXlsx()">엑셀</button></span></h3>
+        <div class="card"><h3>채널 점유 추이 <span class="r"><button onclick="toast('조회시간 09:00~18:00')">조회시간</button> <button class="primary" onclick="exportXlsx()">엑셀</button></span></h3>
           <div class="chartbody"><canvas id="chChan"></canvas></div>
           <table><thead><tr><th>일시</th><th>최저(채널)</th><th>최저(비율)</th><th>평균(채널)</th><th>평균(비율)</th><th>최고(채널)</th><th>최고(비율)</th></tr></thead><tbody id="tbChan"></tbody></table></div>
       </section>
@@ -2447,7 +2447,7 @@ document.addEventListener('keydown',function(e){
  else if(e.key==='d'||e.key==='D'){toggleDark();}
  else if(e.key==='h'||e.key==='H'){show('home');}
  else if(e.key==='Escape'){var _wb=document.querySelector('.wavebg.on');if(_wb&&typeof waveClose==='function'){waveClose();return;}var _cs2=document.querySelector('.csatbg.on');if(_cs2&&typeof csatSubmit==='function'){csatSubmit(0);return;}if(typeof closePops==='function'){var _opn=document.querySelector('.popup.show');closePops();if(_opn){var _tr=_opn.closest?_opn.closest('[aria-haspopup]'):null;if(_tr&&_tr.focus)try{_tr.focus();}catch(e2){}}}if(typeof tmClose==='function')tmClose();var sd=document.querySelector('.side');if(sd&&sd.classList.contains('open'))toggleSide();var tb=document.getElementById('tourbg');if(tb&&tb.classList.contains('on'))tourEnd();}
- else if(e.key==='?'){toast('⌨ 단축키: ⌘/Ctrl+K 명령 팔레트, / 검색, D 다크, H 홈, ESC 닫기');}});
+ else if(e.key==='?'){toast('단축키:⌘/Ctrl+K 명령 팔레트, / 검색, D 다크, H 홈, ESC 닫기');}});
 /* ===== 온보딩 투어 ===== */
 var TOUR=[['','CallBot AICC 포털에 오신 것을 환영합니다','콜봇 상담, 실시간 어시스트, 통합통계, AI 엔진까지 34개 화면을 한 곳에서 운영합니다.'],
 ['','실시간 음성 콜봇 샘플','좌측 「음성 상담」에서 마이크로 실제 음성 상담을 체험하세요. STT, 감정, 정확도가 실시간 표시됩니다.'],
@@ -3345,8 +3345,8 @@ function ciLoad(){ciBtns(true);ciBusy('등록 현황을 불러오는 중…');
       +'<span class="tag '+(d.cpaas_live?'ok':'neu')+'">실발신 게이트 '+(d.cpaas_live?'ON':'OFF')+'</span>'
       +'<span class="tag '+(d.vault&&d.vault.available?'ok':'bad')+'">번호 봉인 '+(d.vault&&d.vault.available?'사용':'키 미설정')+'</span></div>';
     var warn='';
-    if((d.expiring_soon||[]).length)warn+='<div class="summary" style="margin-bottom:10px"><b>⏰ 만료 임박 '+d.expiring_soon.length+'건</b>: 증빙을 재제출해 갱신하세요.</div>';
-    if((d.expired||[]).length)warn+='<div class="summary" style="color:var(--red);margin-bottom:10px"><b>⛔ 만료 '+d.expired.length+'건</b>: 이 번호로는 발신할 수 없습니다.</div>';
+    if((d.expiring_soon||[]).length)warn+='<div class="summary" style="margin-bottom:10px"><b>만료 임박'+d.expiring_soon.length+'건</b>: 증빙을 재제출해 갱신하세요.</div>';
+    if((d.expired||[]).length)warn+='<div class="summary" style="color:var(--red);margin-bottom:10px"><b>만료'+d.expired.length+'건</b>: 이 번호로는 발신할 수 없습니다.</div>';
     if(!(d.vault&&d.vault.available))warn+='<div class="hint" style="margin-bottom:10px">번호 원문 봉인 키(<code>PII_MASTER_KEY</code>)가 설정되지 않아 <b>번호 원문을 보관하지 않습니다</b>(마스킹만 저장). 키 등록은 <b>[승인 필요]</b>.</div>';
     ciSet(chips+warn+'<div class="hint" style="margin-bottom:8px">'+ciEsc(d.activation_note||'')+', 저장: '+ciEsc(d.persistence||'')+'</div>'+ciRows((d.expiring_soon||[]).concat(d.expired||[]).length?(d.expiring_soon||[]).concat(d.expired||[]):null)+'<div class="hint" style="margin-top:8px">전체 목록은 <b>번호 목록</b>에서 봅니다.</div>');
   }).catch(function(e){ciFail('요청 실패: '+ciEsc(e));}).then(function(){ciBtns(false);},function(){ciBtns(false);});}
