@@ -1282,7 +1282,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="kpi"><div class="l">STT 인식률</div><div class="v">96.2%</div><div class="s">샘플 수치</div></div>
           <div class="kpi"><div class="l">의도분석 정확도</div><div class="v">94.8%</div><div class="s">샘플 수치</div></div>
           <div class="kpi"><div class="l">의도 재분류</div><div class="v">92.5%</div><div class="s">샘플 수치</div></div>
-          <div class="kpi"><div class="l">✍ 문장수 준수율</div><div class="v">98.1%</div><div class="s">샘플 수치, 2문장 이내</div></div>
+          <div class="kpi"><div class="l">문장수 준수율</div><div class="v">98.1%</div><div class="s">샘플 수치, 2문장 이내</div></div>
           <div class="kpi"><div class="l">부적절 답변 거부</div><div class="v">100%</div><div class="s">샘플 수치, 거부율</div></div>
           <div class="kpi"><div class="l">⚡ 평균 응답시간</div><div class="v">1.1s</div><div class="s">샘플 수치, 생성형 1.8s</div></div>
         </div>
@@ -1341,7 +1341,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 
       <section id="view-ta" class="hidden">
         <div class="card" style="margin-bottom:16px"><h3>현재 상담 실시간 TA <span class="r"><button class="primary" onclick="assistCall('ta','taLive')">현재 상담 분석</button></span></h3><div id="taLive" style="padding:14px 18px"><div class="summary" style="color:var(--dim)">‘현재 상담 분석’을 누르면 최근 대화의 감정, 키워드, 의도를 실시간 분석합니다.</div></div></div>
-        <div class="card" style="margin-bottom:16px"><h3>✍상담 원문 직접 분석 <span class="r"><button class="primary" onclick="assistCall('ta','taPaste','taSrc')">텍스트 분석</button></span></h3><div style="padding:14px 18px"><textarea id="taSrc" aria-label="상담 대화 원문 입력" class="ta" rows="4" placeholder="상담 대화 원문을 붙여넣으세요.&#10;고객: 어제 주문한 상품이 파손돼서 왔어요. 교환 가능한가요?&#10;상담사: 불편을 드려 죄송합니다. 주문번호 확인 후 교환 도와드리겠습니다."></textarea><div id="taPaste" style="margin-top:10px"></div></div></div>
+        <div class="card" style="margin-bottom:16px"><h3>상담 원문 직접 분석<span class="r"><button class="primary" onclick="assistCall('ta','taPaste','taSrc')">텍스트 분석</button></span></h3><div style="padding:14px 18px"><textarea id="taSrc" aria-label="상담 대화 원문 입력" class="ta" rows="4" placeholder="상담 대화 원문을 붙여넣으세요.&#10;고객: 어제 주문한 상품이 파손돼서 왔어요. 교환 가능한가요?&#10;상담사: 불편을 드려 죄송합니다. 주문번호 확인 후 교환 도와드리겠습니다."></textarea><div id="taPaste" style="margin-top:10px"></div></div></div>
         <div class="kpis">
           <div class="kpi"><div class="l">실시간 인입</div><div class="v" id="taInflow">214</div><div class="s">오늘</div></div>
           <div class="kpi"><div class="l">긍정 지수</div><div class="v" id="taPos">58%</div><div class="s" id="taPosSub">부정 12%</div></div>
@@ -1379,8 +1379,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card" style="margin-bottom:16px"><h3>코칭 캘린더 <span class="r"><button aria-label="이전 코칭" onclick="coachMove(-1)">‹</button> <b id="coachMon" style="font-size:13px">&nbsp;</b> <button aria-label="다음 코칭" onclick="coachMove(1)">›</button></span></h3>
           <div id="coachCal" style="padding:8px 4px;min-height:40px"></div>
           <div id="coachDet" class="hint" style="padding:6px 4px 0">날짜를 클릭하면 예정된 코칭 일정을 확인합니다.</div></div>
-        <div class="card" style="margin-bottom:16px"><h3>현재 상담 자동 QA <span class="r"><button class="primary" onclick="assistCall('qa','qaLive')">자동 평가 실행</button></span></h3><div id="qaLive" style="padding:14px 18px"><div class="summary" style="color:var(--dim)">최근 대화를 100점 기준 항목별 자동 채점합니다.</div></div></div>
-        <div class="card" style="margin-bottom:16px"><h3>✍상담 원문 자동 채점 <span class="r"><button class="primary" onclick="assistCall('qa','qaPaste','qaSrc')">품질 평가</button></span></h3><div style="padding:14px 18px"><textarea id="qaSrc" aria-label="평가 대화 입력" class="ta" rows="4" placeholder="평가할 상담 대화를 붙여넣으세요.&#10;고객: 환불 언제 되나요?&#10;상담사: 확인해 보겠습니다. 본인 확인을 위해 성함과 주문번호 부탁드립니다."></textarea><div id="qaPaste" style="margin-top:10px"></div></div></div>
+        <div class="card" style="margin-bottom:16px"><h3>현재 상담 자동 QA <span class="r"><button class="primary" onclick="assistCall('qa','qaLive')">자동 평가 실행</button></span></h3><div id="qaLive" style="padding:14px 18px"><div class="summary" style="color:var(--dim)">최근 대화를 100점 기준 항목별로 자동 평가합니다.</div></div></div>
+        <div class="card" style="margin-bottom:16px"><h3>상담 원문 자동 평가<span class="r"><button class="primary" onclick="assistCall('qa','qaPaste','qaSrc')">품질 평가</button></span></h3><div style="padding:14px 18px"><textarea id="qaSrc" aria-label="평가 대화 입력" class="ta" rows="4" placeholder="평가할 상담 대화를 붙여넣으세요.&#10;고객: 환불 언제 되나요?&#10;상담사: 확인해 보겠습니다. 본인 확인을 위해 성함과 주문번호 부탁드립니다."></textarea><div id="qaPaste" style="margin-top:10px"></div></div></div>
         <div class="kpis k4">
           <div class="kpi"><div class="l">평균 품질점수</div><div class="v" id="qaAvg">88.4</div><div class="s">/100</div></div>
           <div class="kpi"><div class="l">Auto-QA 이행률</div><div class="v">93%</div><div class="s">전수분석</div></div>
@@ -1473,7 +1473,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       <section id="view-sllm" class="hidden">
         <div class="kpis k4">
           <div class="kpi"><div class="l">시범 규모</div><div class="v">50석</div><div class="s">파일럿</div></div>
-          <div class="kpi"><div class="l">✍ 요약 채택률</div><div class="v" id="sllmAdopt">91%</div><div class="s">3~4줄</div></div>
+          <div class="kpi"><div class="l">요약 채택률</div><div class="v" id="sllmAdopt">91%</div><div class="s">3~4줄</div></div>
           <div class="kpi"><div class="l">필터링</div><div class="v">정상</div><div class="s">비속어, 예외</div></div>
           <div class="kpi"><div class="l">⚡ 응답</div><div class="v">1.8s</div><div class="s">생성형</div></div>
         </div>
