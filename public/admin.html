@@ -2449,11 +2449,11 @@ document.addEventListener('keydown',function(e){
  else if(e.key==='Escape'){var _wb=document.querySelector('.wavebg.on');if(_wb&&typeof waveClose==='function'){waveClose();return;}var _cs2=document.querySelector('.csatbg.on');if(_cs2&&typeof csatSubmit==='function'){csatSubmit(0);return;}if(typeof closePops==='function'){var _opn=document.querySelector('.popup.show');closePops();if(_opn){var _tr=_opn.closest?_opn.closest('[aria-haspopup]'):null;if(_tr&&_tr.focus)try{_tr.focus();}catch(e2){}}}if(typeof tmClose==='function')tmClose();var sd=document.querySelector('.side');if(sd&&sd.classList.contains('open'))toggleSide();var tb=document.getElementById('tourbg');if(tb&&tb.classList.contains('on'))tourEnd();}
  else if(e.key==='?'){toast('단축키:⌘/Ctrl+K 명령 팔레트, / 검색, D 다크, H 홈, ESC 닫기');}});
 /* ===== 온보딩 투어 ===== */
-var TOUR=[['','CallBot AICC 포털에 오신 것을 환영합니다','콜봇 상담, 실시간 어시스트, 통합통계, AI 엔진까지 34개 화면을 한 곳에서 운영합니다.'],
-['','실시간 음성 콜봇 샘플','좌측 「음성 상담」에서 마이크로 실제 음성 상담을 체험하세요. STT, 감정, 정확도가 실시간 표시됩니다.'],
+var TOUR=[['','CallBot AICC 포털 사용 안내','콜봇 상담, 실시간 어시스트, 통합통계, AI 엔진 설정까지 34개 화면으로 구성됩니다.'],
+['','실시간 음성 콜봇 샘플','좌측 「음성 상담」에서 마이크로 음성 상담을 시험할 수 있습니다. STT, 감정, 정확도가 실시간으로 표시됩니다.'],
 ['','실집계 통합통계','「통합통계」의 오늘/1주일전/1개월전 필터를 누르면 표와 차트가 실제로 재집계됩니다. 차트를 클릭하면 상세로 이동합니다.'],
 ['','상담지원 AI','상담 Assist, TA, QA, KMS, NLU, sLLM에서 요약, 분석, 감수, 학습을 실행할 수 있습니다.'],
-['⌨','편의 기능','상단 다크모드, 검색(단축키 /), 엑셀/PDF 내보내기, H 홈 단축키를 활용하세요.']];
+['','단축키와 내보내기','상단 다크모드, 검색(단축키 /), 엑셀과 PDF 내보내기, 홈 이동(단축키 H)을 지원합니다.']];
 var tourIdx=0;
 function startTour(){tourIdx=0;try{_mSave();}catch(e){}document.getElementById('tourbg').classList.add('on');renderTour();setTimeout(function(){var b=document.getElementById('tourNextBtn');if(b)try{b.focus();}catch(e){}},40);}
 function renderTour(){var t=TOUR[tourIdx];document.getElementById('tourIcon').textContent=t[0];document.getElementById('tourTitle').textContent=t[1];document.getElementById('tourDesc').textContent=t[2];
