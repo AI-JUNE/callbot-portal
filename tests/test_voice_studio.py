@@ -308,7 +308,7 @@ class Wiring(unittest.TestCase):
         i = h.find('<section id="view-vstudio"')
         self.assertGreater(i, 0)
         sec = h[i:h.find("</section>", i)]
-        self.assertIn("동의 녹음을 마친 목소리만", sec)
+        self.assertIn("녹음 동의를 마친 목소리만", sec)
         for fid in ("vsVoice", "vsRate", "vsFormat", "vsScript", "vsNotice"):
             self.assertIn('for="%s"' % fid, sec, "라벨 연결: " + fid)
         self.assertIn("'/api/voice-studio?op=synth'", h)
