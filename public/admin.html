@@ -609,7 +609,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
                 <div class="hint" style="padding:6px 0 0">통화 중에만 전송됩니다. 숫자는 고객 발화로 전달되며 실제 교환기 키 입력은 연동 전입니다.</div>
               </div>
               <div id="tpPath" role="tabpanel" aria-labelledby="ttPath" hidden>
-                <table class="ttable"><thead><tr><th>순서</th><th>고객 입력</th><th>의도</th><th>결과</th></tr></thead><tbody id="tpPathBody"><tr><td colspan="4">통화 전입니다.</td></tr></tbody></table>
+                <table class="ttable"><thead><tr><th>순서</th><th>고객 입력</th><th>인텐트</th><th>결과</th></tr></thead><tbody id="tpPathBody"><tr><td colspan="4">통화 전입니다.</td></tr></tbody></table>
               </div>
               <div id="tpLog" role="tabpanel" aria-labelledby="ttLog" hidden><div class="tlog" id="tpLogBody">기록 없음</div></div>
             </div>
@@ -617,7 +617,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           </div>
           <div class="card assist">
             <h3>실시간 어시스트</h3>
-            <div class="blk"><div class="lbl">고객 의도</div><span class="tag intent" id="aIntent">-</span></div>
+            <div class="blk"><div class="lbl">고객 인텐트</div><span class="tag intent" id="aIntent">-</span></div>
             <div class="blk"><div class="lbl">감정</div><span class="tag neu" id="aEmo">중립</span><div class="meter"><i id="aEmoBar" style="width:50%"></i></div></div>
             <div class="blk"><div class="lbl">STT 인식 정확도 <span style="color:var(--dim);font-size:11px">(샘플, 실측 아님)</span></div><span class="tag pos" id="aStt">–</span><div class="meter"><i id="aSttBar" style="width:0%;background:var(--green)"></i></div></div>
             <div class="blk"><div class="lbl">대화 요약</div><div class="summary" id="aSum">아직 대화가 없습니다.</div></div>
@@ -1045,7 +1045,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <table><thead><tr><th>세션ID</th><th>일시</th><th>채널</th><th>대분류</th><th>시나리오</th><th>감정</th><th>결과</th><th>통화시간</th><th>토큰</th></tr></thead><tbody id="histLog"></tbody></table>
           <div class="hint" style="padding:8px 18px">세션 단위 대화 이력, 번호 마스킹, 결과와 기간 필터, 검색 지원</div></div>
         <div class="card"><h3>현재 세션 대화 <span class="r" style="color:var(--dim);font-size:11px">샘플 STT/LLM 실시간 기록</span></h3>
-          <table><thead><tr><th>#</th><th>고객 발화</th><th>봇 응답</th><th>의도</th><th>감정</th><th>결과</th><th>토큰</th></tr></thead>
+          <table><thead><tr><th>#</th><th>고객 발화</th><th>봇 응답</th><th>인텐트</th><th>감정</th><th>결과</th><th>토큰</th></tr></thead>
           <tbody id="histBody"><tr><td colspan="7" style="color:var(--dim)">콜봇 샘플(음성, 텍스트 상담)에서 대화하면 여기에 기록합니다.</td></tr></tbody></table></div>
       </section>
       <section id="view-kb" class="hidden">
@@ -1298,7 +1298,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="card"><h3>평가 테스트셋 (건수)</h3><div class="chartbody"><canvas id="chQa"></canvas></div></div>
         </div>
         <div class="card"><h3>시나리오별 평가 결과 <span class="r" style="color:var(--dim);font-size:11px">샘플 수치</span></h3>
-          <table><thead><tr><th>시나리오</th><th>유형</th><th>STT</th><th>의도 정확도</th><th>응답시간</th><th>문장수 준수</th><th>결과</th></tr></thead><tbody>
+          <table><thead><tr><th>시나리오</th><th>유형</th><th>STT</th><th>인텐트 정확도</th><th>응답시간</th><th>문장수 준수</th><th>결과</th></tr></thead><tbody>
             <tr><td>여신 청렴도 조사</td><td>아웃바운드</td><td class="k">96.5%</td><td class="k">95.2%</td><td class="k">1.0s</td><td class="k">-</td><td><span class="tag pos">충족</span></td></tr>
             <tr><td>연체 안내(생성형 AI)</td><td>아웃바운드, LLM</td><td class="k">95.9%</td><td class="k">94.1%</td><td class="k">1.8s</td><td class="k">98.1%</td><td><span class="tag pos">충족</span></td></tr>
           </tbody></table>
@@ -1434,7 +1434,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 
       <section id="view-nlu" class="hidden">
         <div class="kmsgrid">
-          <div class="card"><h3>의도 분류 체계 (대/중/소/세)</h3>
+          <div class="card"><h3>인텐트 분류 체계 (대/중/소/세)</h3>
             <div class="tree">
               <div class="t1"><span class="ic">▾</span> 문의 (대분류)</div><div class="t2">예금: 예금상품 / 예금금리 / 예금약관</div><div class="t2">대출: 상환 / 연체 / 한도</div>
               <div class="t1"><span class="ic">▾</span> 요청</div><div class="t2">반품 / 교환 / 환불</div>
@@ -1448,12 +1448,12 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
               <div class="row"><span>학습데이터</span><b>의도 1,240, 질의 38,510</b></div>
               <div class="row"><span>앙상블</span><b>PATTERN, KNN, NB, SVM, DL</b></div>
               <div class="row"><span>배포</span><span class="tag pos">승인 후 적용, 롤백 지원</span></div>
-              <div style="padding:12px 18px"><div style="display:flex;gap:8px"><input id="nluIn" aria-label="고객 발화 입력" placeholder="고객 발화 입력 (예: 환불하고 싶어요)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter')nluSim()"/><button class="primary" onclick="nluSim()">의도 분석</button></div><div id="nluOut" style="margin-top:10px"></div></div></div>
+              <div style="padding:12px 18px"><div style="display:flex;gap:8px"><input id="nluIn" aria-label="고객 발화 입력" placeholder="고객 발화 입력 (예: 환불하고 싶어요)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter')nluSim()"/><button class="primary" onclick="nluSim()">인텐트 분석</button></div><div id="nluOut" style="margin-top:10px"></div></div></div>
           </div>
         </div>
-      <div class="card" style="margin-top:16px"><h3>의도 학습데이터, 성능 리포트 <span class="r"><button onclick="nluAddIntent()">+ 의도</button> <button onclick="nluTrain()">재학습</button> <button class="primary" onclick="nluDeploy()">배포</button></span></h3>
+      <div class="card" style="margin-top:16px"><h3>인텐트 학습데이터, 성능 리포트 <span class="r"><button onclick="nluAddIntent()">+ 인텐트</button> <button onclick="nluTrain()">재학습</button> <button class="primary" onclick="nluDeploy()">배포</button></span></h3>
  <div style="display:grid;grid-template-columns:1fr;gap:22px;padding:14px 18px">
-  <div><div style="color:var(--dim);font-weight:800;font-size:11px;margin-bottom:6px">의도별 학습 현황</div><table><thead><tr><th>의도</th><th>학습발화</th><th>정확도</th><th>상태</th><th>추가</th></tr></thead><tbody id="nluIntents"></tbody></table>
+  <div><div style="color:var(--dim);font-weight:800;font-size:11px;margin-bottom:6px">인텐트별 학습 현황</div><table><thead><tr><th>인텐트</th><th>학습발화</th><th>정확도</th><th>상태</th><th>추가</th></tr></thead><tbody id="nluIntents"></tbody></table>
    <div style="color:var(--dim);font-weight:800;font-size:11px;margin:14px 0 6px">발화 라벨링 도구</div>
    <div style="display:flex;gap:6px;margin-bottom:8px"><input id="lblUtter" aria-label="미분류 발화 입력" placeholder="미분류 발화 입력" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px"/><select id="lblIntent" aria-label="인텐트 라벨 선택" class="adsel" style="min-width:120px"></select><button class="primary" onclick="lblAdd()">라벨 저장</button></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="lblQueue"></div>
