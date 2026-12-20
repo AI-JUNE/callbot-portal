@@ -1280,8 +1280,8 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="hint" style="padding:12px 18px">아래 수치는 모두 <b>샘플 데이터</b>입니다. 실제 측정 실적이 아니며, 품질 지표는 도입 환경에서 직접 측정해야 합니다.</div>
         <div class="kpis">
           <div class="kpi"><div class="l">STT 인식률</div><div class="v">96.2%</div><div class="s">샘플 수치</div></div>
-          <div class="kpi"><div class="l">의도분석 정확도</div><div class="v">94.8%</div><div class="s">샘플 수치</div></div>
-          <div class="kpi"><div class="l">의도 재분류</div><div class="v">92.5%</div><div class="s">샘플 수치</div></div>
+          <div class="kpi"><div class="l">인텐트 분석 정확도</div><div class="v">94.8%</div><div class="s">샘플 수치</div></div>
+          <div class="kpi"><div class="l">인텐트 재분류</div><div class="v">92.5%</div><div class="s">샘플 수치</div></div>
           <div class="kpi"><div class="l">문장수 준수율</div><div class="v">98.1%</div><div class="s">샘플 수치, 2문장 이내</div></div>
           <div class="kpi"><div class="l">부적절 답변 거부</div><div class="v">100%</div><div class="s">샘플 수치, 거부율</div></div>
           <div class="kpi"><div class="l">평균 응답시간</div><div class="v">1.1s</div><div class="s">샘플 수치, 생성형 1.8s</div></div>
@@ -1289,10 +1289,10 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="twocol">
           <div class="card"><h3>주요 기능 구현 여부</h3>
             <div class="row"><span>DTMF 생년월일 6자리 입력</span><span class="tag pos">지원</span></div>
-            <div class="row"><span>바지인(끼어들기) 즉시 의도분석</span><span class="tag pos">지원</span></div>
+            <div class="row"><span>바지인(끼어들기) 즉시 인텐트 분석</span><span class="tag pos">지원</span></div>
             <div class="row"><span>음성으로 발화 속도와 음량 조절</span><span class="tag pos">지원</span></div>
             <div class="row"><span>GUI 시나리오 제작도구(Drag&Drop)</span><span class="tag pos">지원</span></div>
-            <div class="row"><span>생성형 AI(sLLM 의도분류 + RAG)</span><span class="tag pos">지원</span></div>
+            <div class="row"><span>생성형 AI(sLLM 인텐트 분류 + RAG)</span><span class="tag pos">지원</span></div>
             <div class="row"><span>응답시간(Latency) 측정과 로그</span><span class="tag pos">지원</span></div>
           </div>
           <div class="card"><h3>평가 테스트셋 (건수)</h3><div class="chartbody"><canvas id="chQa"></canvas></div></div>
@@ -1302,7 +1302,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <tr><td>여신 청렴도 조사</td><td>아웃바운드</td><td class="k">96.5%</td><td class="k">95.2%</td><td class="k">1.0s</td><td class="k">-</td><td><span class="tag pos">충족</span></td></tr>
             <tr><td>연체 안내(생성형 AI)</td><td>아웃바운드, LLM</td><td class="k">95.9%</td><td class="k">94.1%</td><td class="k">1.8s</td><td class="k">98.1%</td><td><span class="tag pos">충족</span></td></tr>
           </tbody></table>
-          <div class="hint" style="padding:12px 18px">평가 항목: STT, TTS 자연스러움, 의도분석 정확도, 주요기능(DTMF, 바지인, 음성조절, GUI), 응답시간, 생성형(문장수 준수, 부적절 답변 거부, 생성 정확도, 의도 재분류)</div></div>
+          <div class="hint" style="padding:12px 18px">평가 항목: STT, TTS 자연스러움, 인텐트 분석 정확도, 주요기능(DTMF, 바지인, 음성조절, GUI), 응답시간, 생성형(문장수 준수, 부적절 답변 거부, 생성 정확도, 인텐트 재분류)</div></div>
       </section>
 
       <!-- ===== 상담지원 AI ===== -->
@@ -1340,7 +1340,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       </section>
 
       <section id="view-ta" class="hidden">
-        <div class="card" style="margin-bottom:16px"><h3>현재 상담 실시간 TA <span class="r"><button class="primary" onclick="assistCall('ta','taLive')">현재 상담 분석</button></span></h3><div id="taLive" style="padding:14px 18px"><div class="summary" style="color:var(--dim)">‘현재 상담 분석’을 누르면 최근 대화의 감정, 키워드, 의도를 실시간 분석합니다.</div></div></div>
+        <div class="card" style="margin-bottom:16px"><h3>현재 상담 실시간 TA <span class="r"><button class="primary" onclick="assistCall('ta','taLive')">현재 상담 분석</button></span></h3><div id="taLive" style="padding:14px 18px"><div class="summary" style="color:var(--dim)">‘현재 상담 분석’을 누르면 최근 대화의 감정, 키워드, 인텐트를 실시간 분석합니다.</div></div></div>
         <div class="card" style="margin-bottom:16px"><h3>상담 원문 직접 분석<span class="r"><button class="primary" onclick="assistCall('ta','taPaste','taSrc')">텍스트 분석</button></span></h3><div style="padding:14px 18px"><textarea id="taSrc" aria-label="상담 대화 원문 입력" class="ta" rows="4" placeholder="상담 대화 원문을 붙여넣으세요.&#10;고객: 어제 주문한 상품이 파손돼서 왔어요. 교환 가능한가요?&#10;상담사: 불편을 드려 죄송합니다. 주문번호 확인 후 교환 도와드리겠습니다."></textarea><div id="taPaste" style="margin-top:10px"></div></div></div>
         <div class="kpis">
           <div class="kpi"><div class="l">실시간 인입</div><div class="v" id="taInflow">214</div><div class="s">오늘</div></div>
@@ -1372,7 +1372,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">검색 조건</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">채널별</span><span class="chip">고객별</span><span class="chip">상담유형별</span><span class="chip">기간별</span><span class="chip">발화자별</span><span class="chip">성별, 연령</span><span class="chip">시나리오ID</span><span class="chip">AND, OR, NOT</span></div>
 <div style="color:var(--dim);font-weight:800;font-size:11px;margin:12px 0 6px">엔진 알고리즘</div><table><thead><tr><th>항목</th><th>방식</th></tr></thead><tbody>
 <tr><td>형태소 분석</td><td>Rule + 확률(HMM) + 도메인 사전</td></tr><tr><td>개체명 인식</td><td>Rule + 딥러닝</td></tr>
-<tr><td>의도 분석</td><td>5앙상블 KNN, NB, SVM, DL, PATTERN + BERT</td></tr><tr><td>문서 요약</td><td>BART + TextRank</td></tr></tbody></table></div></div>
+<tr><td>인텐트 분석</td><td>5앙상블 KNN, NB, SVM, DL, PATTERN + BERT</td></tr><tr><td>문서 요약</td><td>BART + TextRank</td></tr></tbody></table></div></div>
       </section>
 
       <section id="view-qamgmt" class="hidden">
@@ -1443,9 +1443,9 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <div class="hint" style="padding:0 18px 14px">멀티 인텐트, 폴백 인텐트(후보 제시), 신뢰도 임계값 설정</div></div>
           <div style="display:flex;flex-direction:column;gap:16px">
             <div class="card"><h3>모델 성능</h3><div class="chartbody"><canvas id="nluPerf"></canvas></div>
-              <div class="hint" style="padding:0 18px 12px">정확율(Precision), 재현율(Recall), F1, 의도 정확도 ≥90%, Confusion Matrix</div></div>
+              <div class="hint" style="padding:0 18px 12px">정확율(Precision), 재현율(Recall), F1, 인텐트 정확도 ≥90%, Confusion Matrix</div></div>
             <div class="card"><h3>학습과 배포</h3>
-              <div class="row"><span>학습데이터</span><b>의도 1,240, 질의 38,510</b></div>
+              <div class="row"><span>학습데이터</span><b>인텐트 1,240, 질의 38,510</b></div>
               <div class="row"><span>앙상블</span><b>PATTERN, KNN, NB, SVM, DL</b></div>
               <div class="row"><span>배포</span><span class="tag pos">승인 후 적용, 롤백 지원</span></div>
               <div style="padding:12px 18px"><div style="display:flex;gap:8px"><input id="nluIn" aria-label="고객 발화 입력" placeholder="고객 발화 입력 (예: 환불하고 싶어요)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter')nluSim()"/><button class="primary" onclick="nluSim()">인텐트 분석</button></div><div id="nluOut" style="margin-top:10px"></div></div></div>
@@ -1467,7 +1467,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <tr><td>PATTERN</td><td class="k">38,510</td><td class="k">35,200</td><td class="k">3,310</td><td class="k">91.4%</td><td class="k">90.2</td></tr>
 <tr><td>DL(BERT)</td><td class="k">38,510</td><td class="k">36,400</td><td class="k">2,110</td><td class="k">94.5%</td><td class="k">93.8</td></tr>
 <tr class="subtot"><td>통합(앙상블)</td><td class="k">38,510</td><td class="k">36,900</td><td class="k">1,610</td><td class="k">95.8%</td><td class="k">95.1</td></tr></tbody></table>
-<div class="hint" style="padding:8px 0 0">Precision, Recall, F1, Accuracy와 Confusion Matrix, 샘플 수치, 학습데이터(의도, 질의, 답변, 시나리오) 정합성 자동검사, 배포 승인 후 적용과 스냅샷 복원</div></div></div>
+<div class="hint" style="padding:8px 0 0">Precision, Recall, F1, Accuracy와 Confusion Matrix, 샘플 수치, 학습데이터(인텐트, 질의, 답변, 시나리오) 정합성 자동검사, 배포 승인 후 적용과 스냅샷 복원</div></div></div>
       </section>
 
       <section id="view-sllm" class="hidden">
@@ -1493,7 +1493,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card"><h3>sLLM 활용 (LLMOps)</h3>
           <div class="flow" style="padding:20px 18px">
             <div class="node"><span class="ty call">입력</span><b>STT 전문</b></div><div class="arrow"></div>
-            <div class="node"><span class="ty llm">sLLM</span><b>의도 재분류</b></div><div class="arrow"></div>
+            <div class="node"><span class="ty llm">sLLM</span><b>인텐트 재분류</b></div><div class="arrow"></div>
             <div class="node"><span class="ty end">RAG</span><b>KBQA, IRQA</b></div><div class="arrow"></div>
             <div class="node"><span class="ty llm">생성</span><b>답변, 요약</b></div><div class="arrow"></div>
             <div class="node"><span class="ty cond">필터</span><b>거부, 정제</b></div><div class="arrow"></div>
@@ -1564,7 +1564,7 @@ function renderAssistDesk(){var el=document.getElementById('adeskConvo');if(!el)
 function adeskRegister(){var el=document.getElementById('adeskLog');var t=new Date().toTimeString().slice(0,5);el.classList.add('anim');var _cls=['adselA','adselB','adselC'].map(function(id){var s=document.getElementById(id);return s?(s.options&&s.selectedIndex>=0?s.options[s.selectedIndex].text:s.value):'';}).filter(Boolean).map(function(x){return String(x).replace(/[<>&"]/g,'');}).join(' › ')||'분류 미선택';el.innerHTML='<div class="row" style="padding:6px 0"><span>'+t+', '+_cls+'</span><span class="tag pos">등록완료</span></div>'+el.innerHTML;toast(({ko:'상담 후처리 등록 완료',en:'After-call wrap-up saved',ja:'応対後処理を登録しました'})[LANG]||'상담 후처리 등록 완료');}
 async function nluSim(){var q=(document.getElementById('nluIn').value||'').trim();if(!q){toast(({ko:'발화를 입력하세요',en:'Please enter an utterance',ja:'発話を入力してください'})[LANG]||'발화를 입력하세요');return;}var el=document.getElementById('nluOut');el.innerHTML=skel(2);
  try{var r=await fetch('/api/assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:'ta',text:'고객: '+q})});var _j=await r.json();if(!r.ok||(_j&&_j.error))throw new Error(_apiErr(_j,r));var d=_j.result||{};el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
-  el.innerHTML='<span class="tag intent">의도: '+esc(d.intent||'')+'</span> <span class="tag '+(({'긍정':'pos','불만':'neg'})[d.emotion]||'neu')+'">'+esc(d.emotion||'')+'</span><div style="margin-top:8px">'+(d.keywords||[]).map(function(k){return '<span class="chip">'+esc(k)+'</span>';}).join(' ')+'</div>';}
+  el.innerHTML='<span class="tag intent">인텐트: '+esc(d.intent||'')+'</span> <span class="tag '+(({'긍정':'pos','불만':'neg'})[d.emotion]||'neu')+'">'+esc(d.emotion||'')+'</span><div style="margin-top:8px">'+(d.keywords||[]).map(function(k){return '<span class="chip">'+esc(k)+'</span>';}).join(' ')+'</div>';}
  catch(e){el.innerHTML='<div class="summary">분석 실패, '+esc(e&&e.message||'네트워크 확인')+'</div>';}}
 /* API 오류 봉투에서 사람이 읽을 문구만 꺼낸다(빈 결과로 숨기지 않는다) */
 function _apiErr(j,r){var e=j&&j.error;if(e&&typeof e==='object')e=e.message||e.code;return String(e||('HTTP '+(r&&r.status)));}
@@ -1616,7 +1616,7 @@ function _doSearch(){var q=(document.getElementById('gsearch').value||'').trim()
  (typeof KDOCS!=='undefined'?KDOCS:[]).forEach(function(d){if((d.t+d.dept+d.cat).indexOf(q)>=0)add('지식문서',d.t+' ('+d.st+')','kms');});
  (typeof KB!=='undefined'?KB:[]).forEach(function(k){if(k[0].indexOf(q)>=0||k[1].indexOf(q)>=0)add('FAQ',k[0],'kb');});
  (typeof AGENTS!=='undefined'?AGENTS:[]).forEach(function(a){if((a.n+a.r).indexOf(q)>=0)add('상담사',a.n+', '+a.r,'agents');});
- (typeof INTENTS!=='undefined'?INTENTS:[]).forEach(function(it){if(it.name.indexOf(q)>=0)add('의도',it.name+' ('+it.acc.toFixed(1)+'%)','nlu');});
+ (typeof INTENTS!=='undefined'?INTENTS:[]).forEach(function(it){if(it.name.indexOf(q)>=0)add('인텐트',it.name+' ('+it.acc.toFixed(1)+'%)','nlu');});
  (typeof history!=='undefined'?history:[]).forEach(function(h){if((h.u+h.b).indexOf(q)>=0)add('상담',h.u.slice(0,28),'hist');});
  for(var k in titles){if(titles[k][0].indexOf(q)>=0||titles[k][1].indexOf(q)>=0)add('화면',titles[k][0],k);}
  function hl(t){return esc(t).split(esc(q)).join('<mark>'+esc(q)+'</mark>');}
@@ -2333,7 +2333,7 @@ var NLUPERF=[93,91,92,92];
 function renderNluData(){var el=document.getElementById('nluIntents');if(el){el.innerHTML=INTENTS.map(function(it,i){var tg=it.acc>=95?'pos':it.acc>=90?'neu':'neg',lb=it.acc>=95?'우수':it.acc>=90?'양호':'개선';return '<tr><td>'+it.name+'</td><td class="k">'+it.cnt.toLocaleString()+'</td><td class="k">'+it.acc.toFixed(1)+'%</td><td><span class="tag '+tg+'">'+lb+'</span></td><td><button onclick="nluAddUtter('+i+')">발화+</button></td></tr>';}).join('');}
  var cm=document.getElementById('nluCM');if(cm){var labs=['반품','주문','결제','상품','멤버십','불만'],h='<table style="font-size:13px;border-collapse:collapse;min-width:520px"><thead><tr><th style="padding:8px 14px"></th>'+labs.map(function(l){return '<th style="padding:8px 14px;font-weight:800">'+l+'</th>';}).join('')+'</tr></thead><tbody>';
   for(var r=0;r<6;r++){h+='<tr><td style="font-weight:800;padding:8px 14px">'+labs[r]+'</td>';var diag=Math.round(INTENTS[r]?INTENTS[r].acc:90),off=Math.round((100-diag)/5);for(var c=0;c<6;c++){var v=r===c?diag:(Math.abs(r-c)===1?off:Math.max(0,off-1));var bg=r===c?'rgba(26,143,84,'+(0.25+v/160)+')':'rgba(210,58,90,'+(v/30)+')';h+='<td style="text-align:center;padding:8px 16px;background:'+bg+';color:'+(r===c?'#0a5':'inherit')+';font-weight:'+(r===c?'800':'400')+'">'+v+'</td>';}h+='</tr>';}h+='</tbody></table>';cm.innerHTML=h;}}
-function nluAddIntent(){var n=(prompt('의도명 입력','신규 의도')||'').trim();if(!n)return;INTENTS.push({name:n,cnt:0,acc:0});renderNluData();toast('의도 추가: '+n);}
+function nluAddIntent(){var n=(prompt('인텐트명 입력','신규 인텐트')||'').trim();if(!n)return;INTENTS.push({name:n,cnt:0,acc:0});renderNluData();toast('인텐트 추가: '+n);}
 function nluAddUtter(i){var u=(prompt('학습 발화 입력 (예: 환불하고 싶어요)','')||'').trim();if(!u)return;INTENTS[i].cnt+=1;if(INTENTS[i].acc===0)INTENTS[i].acc=80;renderNluData();toast('발화 추가, '+INTENTS[i].name+' ('+INTENTS[i].cnt.toLocaleString()+'건)');}
 function nluTrain(){var steps=['형태소와 엔티티 전처리','앙상블 학습(KNN, NB, SVM, DL, PATTERN)','교차검증과 F1 산출','스냅샷 생성'],k=0;toast('재학습 시작, 5모델 앙상블');var t=setInterval(function(){if(k<steps.length){toast('학습 중: '+steps[k]);k++;}else{clearInterval(t);NLUPERF=NLUPERF.map(function(x){return Math.min(99,x+Math.random()*1.8);});INTENTS.forEach(function(it){if(it.acc>0)it.acc=Math.min(99,it.acc+Math.random()*0.7);});if(typeof rNlu==='function')rNlu();renderNluData();toast('재학습 완료, 성능 향상 반영');}},650);}
 function nluDeploy(){toast(({ko:'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다',en:'Deployment approval requested, applied after approval, snapshot rollback supported',ja:'デプロイ承認をリクエストしました。承認後に適用され、スナップショットへのロールバックに対応しています'})[LANG]||'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다');}
@@ -2643,13 +2643,13 @@ function renderLeader(){var el=document.getElementById('agLeaderBody');if(!el||t
  rows.sort(function(x,y){return y.idx-x.idx;});
  el.innerHTML=rows.map(function(r,i){var medal=i===0?'':i===1?'':i===2?'':(i+1);return '<tr><td>'+medal+'</td><td>'+r.n+'</td><td>'+r.r+'</td><td class="k">'+r.t+'건</td><td class="k">'+r.avg.toFixed(1)+'분</td><td class="k">'+r.csat.toFixed(1)+'/5</td><td><b style="color:var(--accent)">'+r.idx+'</b></td></tr>';}).join('');}
 /* ===== 데이터 내보내기 센터 ===== */
-var EXPORT_SETS=[['statin','콜봇 이용통계'],['statout','아웃바운드 통계'],['statsvc','상세서비스 통계'],['calls','고객 통화 이력'],['agents','상담사 성과'],['kms','지식 문서'],['nlu','NLU 의도']];
+var EXPORT_SETS=[['statin','콜봇 이용통계'],['statout','아웃바운드 통계'],['statsvc','상세서비스 통계'],['calls','고객 통화 이력'],['agents','상담사 성과'],['kms','지식 문서'],['nlu','NLU 인텐트']];
 /* B124: 내보내기 목록 버그 — '보기' 버튼이 <label> 안에 있어 클릭 시 라벨 활성화로 체크박스까지 몰래 토글됐음. 버튼을 라벨 밖으로 분리. */
 function renderExportC(){var el=document.getElementById('exportList');if(!el)return;el.innerHTML=EXPORT_SETS.map(function(x){return '<div class="row" style="padding:6px 0;align-items:center"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" checked data-ex="'+x[0]+'"/> '+x[1]+'</label><button onclick="show(\''+x[0]+'\')">보기</button></div>';}).join('');}
 function _exportRows(view){
  if(view==='agents'&&typeof AGENTS!=='undefined')return [['상담사','소속','처리콜']].concat(AGENTS.map(function(a){return [a.n,a.r,a.t];}));
  if(view==='kms'&&typeof KDOCS!=='undefined')return [['제목','부서','버전','감수상태']].concat(KDOCS.map(function(d){return [d.t,d.dept,d.ver,d.st];}));
- if(view==='nlu'&&typeof INTENTS!=='undefined')return [['의도','학습발화','정확도']].concat(INTENTS.map(function(i){return [i.name,i.cnt,i.acc+'%'];}));
+ if(view==='nlu'&&typeof INTENTS!=='undefined')return [['인텐트','학습발화','정확도']].concat(INTENTS.map(function(i){return [i.name,i.cnt,i.acc+'%'];}));
  if(typeof _selDays==='function'){
    if(view==='statin'){var d=_sumArr(_selDays('1개월전'),'inRes');return [['구분','콜봇처리','연계','멀티모달','문자','상담사','거부','이탈'],['최근30일'].concat(d)];}
    if(view==='statout'){var o=_sumArr(_selDays('1개월전'),'outRes');return [['구분','Greeting','안내성공','재통화','문자','거부','이탈'],['최근30일'].concat(o)];}
@@ -2699,7 +2699,7 @@ async function reportSummary(){var el=document.getElementById('repSum');if(!el)r
  el.innerHTML='<div class="summary"><b>요약</b> '+esc(text)+'</div><div class="summary" style="margin-top:5px;color:var(--dim)">봇 처리율 '+(proc>=70?'양호(목표 달성)':'개선 필요')+', 반품, 환불 응대 스크립트 및 지식 최신화 권장, 아웃바운드 재컨택 캠페인 지속</div>';}
 /* ===== 여정 퍼널·Sankey·지식 자동태깅 ===== */
 function renderJourney(){var el=document.getElementById('journeyMap');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0];
- var stages=[['인입',1.0,'#2f6bff'],['IVR 응답',0.98,'#2f6bff'],['본인확인',0.92,'#16a3a3'],['의도 분석',0.88,'#7c3aed'],['정책 처리',0.76,'#c47d12'],['완결',0.68,'#1a8f54']];
+ var stages=[['인입',1.0,'#2f6bff'],['IVR 응답',0.98,'#2f6bff'],['본인확인',0.92,'#16a3a3'],['인텐트 분석',0.88,'#7c3aed'],['정책 처리',0.76,'#c47d12'],['완결',0.68,'#1a8f54']];
  el.innerHTML=stages.map(function(sg,i){var w=(sg[1]*100).toFixed(0),cnt=Math.round(d.inTot*sg[1]),drop=i>0?((stages[i-1][1]-sg[1])/stages[i-1][1]*100):0;
   return '<div style="display:flex;align-items:center;gap:12px;margin-bottom:9px"><div style="width:78px;font-size:12px;font-weight:700;color:var(--mut)">'+sg[0]+'</div><div style="flex:1;background:var(--panel2);border-radius:8px;overflow:hidden"><div style="width:'+w+'%;background:linear-gradient(90deg,'+sg[2]+','+_hex2rgba(sg[2],.55)+');color:#fff;padding:9px 12px;font-size:12px;font-weight:800;white-space:nowrap;transition:width .7s cubic-bezier(.2,.7,.2,1)">'+cnt.toLocaleString()+'콜, '+w+'%</div></div><div style="width:62px;font-size:11px;font-weight:700;color:'+(drop>8?'var(--red)':'var(--dim)')+';text-align:right">'+(i>0?'▼'+drop.toFixed(0)+'%':'-')+'</div></div>';}).join('');}
 function renderSankey(){var el=document.getElementById('sankey');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0],tot=d.inTot;
@@ -3482,7 +3482,7 @@ function renderBuilder(k){var d=SCN[k];if(!d)return;
  fl+='<div class="arrow"></div><div class="node addnode" onclick="bAddNode()"><span class="ty" style="background:var(--panel);color:var(--mut)">추가</span><b>+ 노드</b></div>';
  document.getElementById('bflow').innerHTML=fl;
  document.getElementById('bedge').innerHTML=(d.edge||[]).map(function(e){return '<span class="chip">'+esc(e)+'</span>';}).join('');
- var sc='<table><thead><tr><th style="width:58px"></th><th>단계/의도</th><th>콜봇 발화</th><th>고객 발화 예시</th><th>분기와 처리</th></tr></thead><tbody>';
+ var sc='<table><thead><tr><th style="width:58px"></th><th>단계/인텐트</th><th>콜봇 발화</th><th>고객 발화 예시</th><th>분기와 처리</th></tr></thead><tbody>';
  for(var j=0;j<d.script.length;j++){var r=d.script[j];sc+='<tr><td style="white-space:nowrap"><button id="rmvu'+j+'" class="rmv" type="button" aria-label="위로 이동" title="위로 이동" onclick="bMoveRow('+j+',-1)"'+(j===0?' disabled':'')+'>▲</button><button id="rmvd'+j+'" class="rmv" type="button" aria-label="아래로 이동" title="아래로 이동" onclick="bMoveRow('+j+',1)"'+(j===d.script.length-1?' disabled':'')+'>▼</button><button class="ndel" aria-label="삭제" style="position:static" onclick="bDelRow('+j+')">삭제</button></td><td contenteditable="true" onblur="bEdit('+j+',0,this.textContent)"><b>'+esc(r[0])+'</b></td><td contenteditable="true" onblur="bEdit('+j+',1,this.textContent)">'+esc(r[1])+'</td><td contenteditable="true" onblur="bEdit('+j+',2,this.textContent)" style="color:var(--mut)">'+esc(r[2])+'</td><td contenteditable="true" onblur="bEdit('+j+',3,this.textContent)" style="color:var(--mut)">'+esc(r[3])+'</td></tr>';}
  sc+='</tbody></table><div style="padding:10px 0 0"><button onclick="bAddRow()">+ 단계 추가</button></div>';document.getElementById('bscript').innerHTML=sc;
  var _bv=document.getElementById('bValid');if(_bv){_bv.style.display='none';_bv.innerHTML='';}
@@ -3518,7 +3518,7 @@ function bValidate(){var d=SCN[curScn];if(!d)return;var fl=d.flow||[],sc=d.scrip
   else{var sn=say.split(/[.!?]+\s+|[.!?]+$/).filter(function(x){return x.trim();}).length;
    if(sn>2)wn.push(tag+': 발화 '+sn+'문장, 2문장 이내를 권장합니다');
    if(say.length>120)wn.push(tag+': 발화 '+say.length+'자, 음성 낭독이 길어질 수 있습니다');}
-  if(!(''+r[2]).trim())wn.push(tag+': 고객 발화 예시가 없습니다. 의도 학습과 배치 테스트를 할 수 없습니다');});
+  if(!(''+r[2]).trim())wn.push(tag+': 고객 발화 예시가 없습니다. 인텐트 학습과 배치 테스트를 할 수 없습니다');});
  bValidRender(er,wn,fl.length,sc.length);}
 function bValidRender(er,wn,nc,scn){var el=document.getElementById('bValid');
  var line=(er.length?'오류 '+er.length+'건':'오류 없음')+(wn.length?', 경고 '+wn.length+'건':'')+', 노드 '+nc+'개, 단계 '+scn+'개';
@@ -3583,7 +3583,7 @@ function bImport(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='
   if(_kn>0)note+=', 기대 키워드 '+_kn+'건 적용';else if(_kn===0)note+=', 기대 키워드 초기화';
   toast((({ko:'시나리오 가져오기 완료. 이전 상태는 버전에 백업',en:'Scenario imported (previous state backed up)',ja:'シナリオをインポート（旧状態はバージョンに保存）'})[LANG]||'시나리오 가져오기 완료. 이전 상태는 버전에 백업')+note);};
  rd.readAsText(f,'utf-8');}
-function renderQa(){var m=_sumArr(_selDays('1개월전'),'inRes').reduce(function(a,b){return a+b;},0)/1080;mkBar('chQa',['돌발질의','의도재분류','갚을예정','이미갚음','연체모름','종료요청','끝인사','답변거부'],[25,99,23,21,2,17,13,23].map(function(x){return Math.round(x*m);}));}
+function renderQa(){var m=_sumArr(_selDays('1개월전'),'inRes').reduce(function(a,b){return a+b;},0)/1080;mkBar('chQa',['돌발질의','인텐트 재분류','갚을예정','이미갚음','연체모름','종료요청','끝인사','답변거부'],[25,99,23,21,2,17,13,23].map(function(x){return Math.round(x*m);}));}
 
 
 function convoText(){return history.map(function(h){return '고객: '+h.u+'\n상담봇: '+h.b;}).join('\n');}
