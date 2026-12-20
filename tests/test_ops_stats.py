@@ -480,7 +480,9 @@ class TestSafety(Base):
 
     def test_response_carries_no_identifiers(self):
         """집계 숫자만 — 통화·성명·번호 같은 원문이 실리지 않는다."""
-        raw = json.dumps(ops_stats.get_ops_summary(), ensure_ascii=False)
+        summary = dict(ops_stats.get_ops_summary())
+        summary.pop("ts", None)  # 시각 숫자에 "010"이 우연히 들어가 간헐 실패했다
+        raw = json.dumps(summary, ensure_ascii=False)
         for bad in ("010", "@", "name", "phone", "msisdn", "caller"):
             self.assertNotIn(bad, raw)
 
