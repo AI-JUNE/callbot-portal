@@ -405,6 +405,11 @@
 - 검증: pytest 2886건 통과, scripts/verify.py 전 항목 통과. 화면 검사(12-21 15시) 문제 0건. 폭 3종 실측은 브라우저 없이 실행되어 하지 못했다.
 - 미진행: DS 1~2단계 토큰과 골격. EUM 잔여 3건은 [승인 필요].
 
+## 2026-12-23 점검 67차 (루트와 public 랜딩 사본 불일치 수정)
+- 바꾼 파일: public/index.html, DESIGN_LOG.md. 57fab6c 가 루트 index.html 에만 사업자등록번호를 넣어 두 사본이 달라졌고 tests/test_landing_brand.py 가 실패했다. public/index.html 에 같은 줄을 반영해 맞췄다.
+- 검증: 해당 테스트 통과, scripts/verify.py 전 항목 통과, 전체 pytest 는 위 1건만 실패했고 나머지 2885건 통과. 폭 3종 실측은 브라우저 없이 실행되어 하지 못했다.
+- 미진행: DS 1~2단계 토큰과 골격. EUM 잔여 3건은 [승인 필요].
+
 ## 2026-12-22 점검 65차 (게이트 재확인)
 - 바꾼 파일: DESIGN_LOG.md 만. 열린 항목은 EUM 3건, COMMERCIAL_READINESS 3건이며 모두 [승인 필요] 또는 사람이 확정할 항목이라 진행하지 않았다.
 - 검증: pytest 2886건 통과, scripts/verify.py 전 항목 통과. 화면 검사(12-21 15시) 문제 0건. 폭 3종 실측은 브라우저 없이 실행되어 하지 못했다.
