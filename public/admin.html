@@ -619,7 +619,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
             <h3>실시간 어시스트</h3>
             <div class="blk"><div class="lbl">고객 인텐트</div><span class="tag intent" id="aIntent">-</span></div>
             <div class="blk"><div class="lbl">감정</div><span class="tag neu" id="aEmo">중립</span><div class="meter"><i id="aEmoBar" style="width:50%"></i></div></div>
-            <div class="blk"><div class="lbl">STT 인식 정확도 <span style="color:var(--dim);font-size:11px">(샘플, 실측 아님)</span></div><span class="tag pos" id="aStt">–</span><div class="meter"><i id="aSttBar" style="width:0%;background:var(--green)"></i></div></div>
+            <div class="blk"><div class="lbl">STT 인식 정확도</div><span class="tag neu" id="aStt">측정 안 함</span><div class="meter"><i id="aSttBar" style="width:0%;background:var(--green)"></i></div></div>
             <div class="blk"><div class="lbl">대화 요약</div><div class="summary" id="aSum">아직 대화가 없습니다.</div></div>
             <div class="blk"><div class="lbl">추천 액션</div><ul class="acts" id="aActs"><li>통화를 시작하세요</li></ul></div><div class="blk"><div class="lbl">AI 어시스트</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button onclick="assistCall('summary')">요약</button><button onclick="assistCall('ta')">TA</button><button onclick="assistCall('qa')">QA</button></div><div id="assistResult" style="margin-top:10px"></div></div>
             <div class="blk"><div class="lbl">이번 통화</div><div class="row" style="padding:5px 0"><span>토큰</span><b id="vTok">0</b></div>
@@ -1741,8 +1741,11 @@ tblSortInit();tblFilterInit();
 function detectIntent(t){t=t||'';if(/환불/.test(t))return'환불 요청';if(/교환|바꿔/.test(t))return'교환 요청';if(/반품|불량|파손|상했|하자|누락|오배송/.test(t))return'반품/불량';if(/배송|언제|어디|도착|송장|조회|상태/.test(t))return'배송 조회';if(/결제|환불금|카드|영수증|정산/.test(t))return'결제 문의';return'일반 문의';}
 function detectEmo(t){t=t||'';if(/화|짜증|왜|황당|최악|불만|어이|열받/.test(t))return{l:'불만',c:'neg',v:18};if(/감사|고마|좋아|최고|친절|괜찮/.test(t))return{l:'긍정',c:'pos',v:85};return{l:'중립',c:'neu',v:55};}
 function actionsFor(i){return({'반품/불량':['주문 조회로 상품과 사유 확인','환불 또는 교환 제시'],'환불 요청':['환불 금액 산정','확정 동의 후 접수'],'교환 요청':['교환 가능 여부 확인','수거/재배송 안내'],'배송 조회':['주문/송장 상태 확인','도착 예정 안내'],'결제 문의':['결제와 환불금 내역 확인','정산 일정 안내'],'일반 문의':['의도 파악 질문','관련 정책 안내']}[i]||['의도 파악']);}
+/* 음성 인식 정확도 칸: 측정한 값이 없으므로 숫자를 그리지 않는다. 예전에는 96~99% 무작위 값이나 99% 고정값을
+   (인식 결과를 받기도 전에) 그렸다. 측정 기능이 생기기 전까지 「측정 안 함」으로 둔다. */
+function sttUnmeasured(){var _se=document.getElementById('aStt');if(_se)_se.textContent='측정 안 함';var _sb=document.getElementById('aSttBar');if(_sb)_sb.style.width='0%';}
 function updateAssist(u){const intent=detectIntent(u),e=detectEmo(u);$('#aIntent').textContent=intent;$('#aEmo').textContent=e.l;$('#aEmo').className='tag '+e.c;$('#aEmoBar').style.width=e.v+'%';
-  var _stt=96+Math.floor(Math.random()*4);var _se=document.getElementById('aStt');if(_se)_se.textContent=_stt+'%';var _sb=document.getElementById('aSttBar');if(_sb)_sb.style.width=_stt+'%';$('#aSum').textContent=`고객이 "${(history[0]?history[0].u:u)}" 로 문의. 현재 [${intent}] 처리 중. 총 ${turns}턴.`;$('#aActs').innerHTML=actionsFor(intent).map(a=>`<li>${a}</li>`).join('');emo[e.c]++;return{intent,emo:e};}
+  sttUnmeasured();$('#aSum').textContent=`고객이 "${(history[0]?history[0].u:u)}" 로 문의. 현재 [${intent}] 처리 중. 총 ${turns}턴.`;$('#aActs').innerHTML=actionsFor(intent).map(a=>`<li>${a}</li>`).join('');emo[e.c]++;return{intent,emo:e};}
 /* C13: 테스트 통화 — 실패하면 이력을 그대로 두고(손님 말만 남으면 다음 요청에 같은 말이 두 번 쌓인다),
    응답을 기다리는 동안 또 보내지 않으며, 그사이 시나리오를 바꾸면 지난 답은 버린다. */
 function chatErrText(r,st){if(st&&typeof st.error==='string'&&st.error)return st.error;if(!r)return '서버에 연결하지 못했습니다.';return '응답을 받지 못했습니다(상태 '+r.status+').';}
@@ -1808,7 +1811,7 @@ async function precisionSTT(){var btn=document.getElementById('precBtn');
    var blob=new Blob(mediaChunks,{type:(mediaRec.mimeType||'audio/webm')});
    setOrb('processing','정밀 인식 중…','Gemini STT 전사','');
    try{var b64=await _blobB64(blob);var r=await fetch('/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:blob.type})});var d=await r.json();
-     var _se=document.getElementById('aStt');if(_se)_se.textContent='99%';var _sb=document.getElementById('aSttBar');if(_sb)_sb.style.width='99%';
+     sttUnmeasured();
      if(d.text&&d.text.trim()){voiceTurn(normSTT(d.text.trim()));}else{toast(d.error?('STT 오류: '+d.error):'인식 결과 없음, 다시 시도');setOrb('','대기','','');}
    }catch(e){toast(({ko:'정밀 인식 실패, 네트워크/키 확인',en:'Recognition failed, check network/key',ja:'精密認識に失敗, ネットワーク/キーを確認'})[LANG]||'정밀 인식 실패, 네트워크/키 확인');setOrb('','대기','','');}};
   mediaRec.start();if(btn){btn.textContent='녹음 종료';btn.style.background='var(--redbg)';}
@@ -2832,7 +2835,7 @@ async function recordUtterance(){try{
  rec.onstop=function(){clearInterval(barsId);setBars(0);
   if(!heard){if(callActive)recordUtterance();return;}
   var blob=new Blob(chunks,{type:rec.mimeType||opt||'audio/webm'});setOrb('processing','인식 중…','Gemini STT 전사','');
-  var _se=document.getElementById('aStt');if(_se)_se.textContent='99%';var _sb=document.getElementById('aSttBar');if(_sb)_sb.style.width='99%';
+  sttUnmeasured();
   _blobB64(blob).then(function(b64){return fetch('/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:blob.type})});}).then(function(r){return r.json();}).then(function(d){
     var txt=normSTT(((d&&d.text)||'').trim());if(d&&d.error){toast('STT 오류: '+d.error);if(callActive)recordUtterance();return;}
     if(txt){voiceTurn(txt);}else{if(callActive)recordUtterance();}}).catch(function(){toast(({ko:'인식 지연, 기본 인식 전환',en:'Recognition delayed, switching to default recognition',ja:'認識遅延, 標準認識に切替'})[LANG]||'인식 지연, 기본 인식 전환');if(callActive)listen();});};
