@@ -39,6 +39,14 @@ def _junk(messages, **kw):
     return "not a dict"
 
 
+def _no_history(messages, **kw):
+    return {"reply": "답은 있는데 이력 칸이 없음", "messages": None}
+
+
+def _none_reply(messages, **kw):
+    return {"reply": None, "messages": list(messages)}
+
+
 class Seq(object):
     """정해 둔 순서대로 답하는 가짜 모델."""
 
@@ -84,7 +92,7 @@ def _speak(cid, text="환불해 주세요", rec=None):
 
 class TestEventPath(_Patch):
     def test_each_failure_kind_gets_a_normal_reask(self):
-        for i, fn in enumerate((_boom, _timeout, _empty, _junk)):
+        for i, fn in enumerate((_boom, _timeout, _empty, _junk, _no_history, _none_reply)):
             cid = "e%d" % i
             voice.run_turn = fn
             _answer(cid)
