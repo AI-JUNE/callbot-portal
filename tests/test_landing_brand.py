@@ -71,3 +71,10 @@ def test_landing_copy_has_no_middle_dot():
     text = re.sub(r"<script.*?</script>", "", body, flags=re.S)
     text = re.sub(r"<[^>]+>", " ", text)
     assert "·" not in text and "ㆍ" not in text
+
+
+def test_landing_has_no_link_to_admin_only_pages():
+    """운영에서 /admin 은 관리자 보호(403)라 손님 화면에서 보내지 않는다."""
+    s = _read("public", "index.html")
+    assert not re.search(r'href="/(admin|console|dashboard)', s)
+    assert s.count('href="https://callbot.gowon.co.kr/console"') == 4
