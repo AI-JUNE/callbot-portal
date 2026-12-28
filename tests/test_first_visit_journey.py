@@ -78,8 +78,12 @@ class Base(unittest.TestCase):
         _call_metrics.reset()
         self._old_q, self._old_eq = _escalation.QUEUE, _engine._ESC_QUEUE
         _escalation.QUEUE = _engine._ESC_QUEUE = _escalation.EscalationQueue()
+        # 통화 세션도 시험마다 새로(다른 파일이 같은 통화 번호 v1 을 쓰면 지난 녹음 기억이 남는다)
+        self._old_sess = voice._Session._mem
+        voice._Session._mem = {}
 
     def tearDown(self):
+        voice._Session._mem = self._old_sess
         _engine._call = self._orig_call
         _escalation.QUEUE, _engine._ESC_QUEUE = self._old_q, self._old_eq
         urllib.request.urlopen = self._urlopen

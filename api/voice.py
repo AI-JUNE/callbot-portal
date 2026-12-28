@@ -581,25 +581,25 @@ def handle_twilio(p):
 
     # 녹음 있음 -> STT
     user_text = "" if rec_dur in ("", "0", "0.0") else _transcribe_url(rec_url)
+    # C16: 무음과 뜻 없는 말의 응답도 녹음 주소와 함께 기억한다. 같은 녹음이 웹훅
+    # 재시도로 또 오면 위에서 첫 응답을 그대로 돌려 횟수·티켓·연결이 늘지 않는다.
     if not user_text:
         r = _unheard_reply(cid, sess)
         if r["actions"][-1]["action"] != "dial":
-            return _say_then_record("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?", cid)
-        agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
-        if agent:
-            return _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
-        return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
+            out = _say_then_record("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?", cid)
+        else:
+            out = _vml_transfer(to, cid)
+        return _remember_vml(cid, sess, rec_url, out)
     sess["unheard"] = 0
     _log_call({"from": frm, "ev": "고객발화", "text": user_text})
     if _is_unclear(user_text):
         r = _unclear_reply(cid, sess)
         acts = r["actions"]
         if acts[-1]["action"] != "dial":
-            return _say_then_record(acts[0]["text"], cid)
-        agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
-        if agent:
-            return _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
-        return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
+            out = _say_then_record(acts[0]["text"], cid)
+        else:
+            out = _vml_transfer(to, cid)
+        return _remember_vml(cid, sess, rec_url, out)
     sess["unclear"] = 0
 
     if run_turn:
@@ -637,6 +637,31 @@ def handle_twilio(p):
         _Session.put(cid, sess)
         return out
     return _say_then_hangup("현재 점검 중입니다. 잠시 후 다시 시도해 주세요.")
+
+
+def _vml_transfer(to, cid):
+    """VoiceML 상담사 연결 응답. 상담사 번호가 없으면 사실대로 알리고 마친다."""
+    agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
+    if agent:
+        return _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
+    return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
+
+
+def _remember_vml(cid, sess, rec_url, out):
+    """이 녹음에 준 VoiceML 응답을 기억한다(같은 녹음 재배달이면 그대로 돌려준다, C16)."""
+    if rec_url:
+        sess["last_rec"] = rec_url
+        sess["last_vml"] = out
+        _Session.put(cid, sess)
+    return out
+
+
+def _remember_act(cid, sess, rec, out):
+    """이 녹음에 준 이벤트 응답을 기억한다. 녹음 주소가 없으면 지금대로 두고 돌려준다(C16)."""
+    if rec:
+        sess["last_rec"], sess["last_act"] = rec, out
+        _Session.put(cid, sess)
+    return out
 
 
 def _parse_event(body):
@@ -832,10 +857,11 @@ def handle_event(ev):
         elif not user_text and ev.get("recording_url"):
             user_text = _transcribe_url(ev["recording_url"])
         if not user_text:
-            return _unheard_reply(cid, sess)
+            return _remember_act(cid, sess, rec, _unheard_reply(cid, sess))
         sess["unheard"] = 0   # 알아들었으면 연속 횟수를 처음부터 센다
         if _is_unclear(user_text):
-            return _unclear_reply(cid, sess)   # 뜻 없는 말은 모델을 부르지 않는다
+            # 뜻 없는 말은 모델을 부르지 않는다
+            return _remember_act(cid, sess, rec, _unclear_reply(cid, sess))
         sess["unclear"] = 0
         sess["messages"].append({"role": "user", "content": user_text})
         r = None
