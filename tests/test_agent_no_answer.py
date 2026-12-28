@@ -101,6 +101,59 @@ class TestNoAnswer(_VML):
         finally:
             voice.run_turn = rt
 
+    def test_failed_dial_closes_only_this_calls_waiting_ticket(self):
+        """C11 남은 것: 연결 실패한 통화의 티켓은 30분 기다리지 않고 바로 이탈. 다른 통화 티켓은 그대로."""
+        import _engine
+        q = _engine._ESC_QUEUE
+        self.begin("w1")
+        self.say("w1", "agent1")                          # 다른 손님 — 아직 연결 중
+        self.begin("n6")
+        self.say("n6", "agent1")
+        mine = voice._session_ref("n6")
+        other = voice._session_ref("w1")
+        self.assertEqual([t["state"] for t in q.list() if t["session_id"] == mine], ["queued"])
+        self.dial_result("n6", "no-answer")
+        self.assertEqual([t["state"] for t in q.list() if t["session_id"] == mine], ["abandoned"])
+        self.assertEqual([t["state"] for t in q.list() if t["session_id"] == other], ["queued"])
+        notes = [a["note"] for a in q.audit_log() if a["to"] == "abandoned"]
+        self.assertEqual(notes, ["상담사 연결 실패:no-answer"])
+        self.dial_result("n6", "no-answer")               # 같은 콜백 재배달은 다시 적지 않는다
+        self.assertEqual(len([a for a in q.audit_log() if a["to"] == "abandoned"]), 1)
+        self.say("n6", "agent2")                          # 다시 찾으면 새 티켓은 대기로
+        self.assertEqual(sorted(t["state"] for t in q.list() if t["session_id"] == mine),
+                         ["abandoned", "queued"])
+        self.assertEqual(q.stats()["queued"], 2)          # w1 과 n6 의 새 티켓
+
+    def test_close_session_ignores_shared_or_empty_refs(self):
+        import _escalation
+        q = _escalation.EscalationQueue()
+        for ref in ("call-unknown", "sim-refund", "call-unknown"):
+            q.enqueue(ref, "request")
+        for ref in ("", None, "call-unknown", "sim-refund", "call-없는값"):
+            self.assertEqual(q.close_session(ref, "x"), 0)
+        self.assertEqual(q.stats()["queued"], 3)
+        t = q.enqueue("call-abc", "request")
+        q.transition(t["id"], "assigned")
+        self.assertEqual(q.close_session("call-abc", "상담사 연결 실패:busy"), 1)
+        self.assertEqual(q.close_session("call-abc", "again"), 0)   # 이미 닫힌 것은 그대로
+        self.assertEqual(q.stats()["abandoned"], 1)
+
+    def test_queue_failure_does_not_break_the_call(self):
+        import _engine
+        orig = _engine._ESC_QUEUE.close_session
+
+        def boom(*a, **k):
+            raise RuntimeError("장부 고장")
+        _engine._ESC_QUEUE.close_session = boom
+        try:
+            self.begin("n7")
+            self.say("n7", "agent1")
+            x = self.dial_result("n7", "busy")
+        finally:
+            _engine._ESC_QUEUE.close_session = orig
+        self.assertIn("용건을 말씀해 주시면", x)
+        self.assertIn("<Record", x)
+
     def test_answered_agent_is_counted_as_transfer(self):
         self.begin("n4")
         self.say("n4", "agent1")

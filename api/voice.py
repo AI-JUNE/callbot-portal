@@ -556,6 +556,14 @@ def handle_twilio(p):
             sess["unheard"] = sess["unclear"] = sess["model_fail"] = 0
             _Session.put(cid, sess)
             _metric("clear_outcome", cid)          # 연결 실패를 넘김 성공으로 세지 않는다
+            # C11 남은 것: 이 통화의 대기 티켓을 바로 이탈로 닫는다(30분 동안 「대기」로 남던 것).
+            # 실패해도 통화는 이어 간다(티켓 장부는 best-effort).
+            try:
+                import _engine
+                if _engine._ESC_QUEUE is not None:
+                    _engine._ESC_QUEUE.close_session(_session_ref(cid), "상담사 연결 실패:%s" % dial_status)
+            except Exception:
+                pass
             _log_call({"from": frm, "ev": "상담사연결실패", "text": dial_status})
         n = int((sess or {}).get("agent_failed") or 0)
         if n >= AGENT_RETRY_LIMIT:

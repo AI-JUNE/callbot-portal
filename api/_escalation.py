@@ -414,6 +414,30 @@ class EscalationQueue:
         self._log(tid, old, new_state, actor)
         return dict(tk)
 
+    def close_session(self, session_id, note):
+        """C11 남은 것(2026-12-29): 한 통화의 미처리(대기·배정) 티켓을 이탈로 닫는다. 닫은 수.
+
+        상담사가 안 받거나 통화 중이면 손님은 봇에게 돌아오는데, 그 티켓이 30분 만료까지
+        「대기」로 남아 운영 화면에 기다리는 손님이 있는 것처럼 보였다. 다시 상담사를 찾으면
+        엔진이 새 티켓을 만든다. 통화 참조가 비었거나 지문이 없는 공용 값(`call-unknown`,
+        `sim-` 으로 시작)이면 다른 통화의 티켓까지 닫을 수 있으므로 아무것도 하지 않는다.
+        """
+        self._hydrate()
+        key = _label(session_id)
+        if not key or key == "-" or key == "call-unknown" or key.startswith("sim-"):
+            return 0
+        n = 0
+        for tk in list(self._tickets.values()):
+            if tk.get("session_id") != key or tk.get("state") not in OPEN_STATES:
+                continue
+            if "abandoned" not in _VALID_NEXT.get(tk["state"], ()):
+                continue               # pragma: no cover - 방어(미처리 상태는 둘 다 허용)
+            old = tk["state"]
+            tk["state"] = "abandoned"
+            n += 1
+            self._log(tk["id"], old, "abandoned", note)
+        return n
+
     def list(self, state=None):
         # 조회도 만료를 반영한다 — 목록과 집계가 서로 다른 말을 하면 안 된다.
         self.sweep()
