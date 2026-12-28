@@ -110,6 +110,38 @@ class TestNoAgentNumberIsFailed(_VoiceML):
         self.assertEqual((c["total"], c["transferred"], c["failed"]), (1, 0, 1))
 
 
+class TestNoEngine(_VoiceML):
+    """다시 봄(12-29): 응대 엔진이 없으면 티켓 없이 끊고 「고객 포기」로 세던 것."""
+
+    def test_no_engine_no_agent_leaves_ticket_and_counts_failed(self):
+        voice.run_turn = None
+        self._start("e1")
+        last = self._turn("e1", 1, "환불해 주세요")
+        self.assertIn("<Hangup", last)
+        self.assertIn("점검 중", last)
+        self.assertIn("상담사 연결도 어렵습니다", last)
+        again = voice.handle_twilio({"CallId": "e1", "From": "01012345678", "To": "0212345678",
+                                     "RecordingUrl": "https://x.test/e1-1.wav", "RecordingDuration": "3"})
+        self.assertEqual(again, last)                                      # 재배달은 첫 응답 그대로
+        self._end("e1")
+        c = self._calls()
+        self.assertEqual((c["total"], c["transferred"], c["failed"], c["abandoned"]), (1, 0, 1, 0))
+        self.assertEqual(len(ops_stats.get_escalations()["tickets"]), 1)
+
+    def test_no_engine_with_agent_dials_and_says_why(self):
+        os.environ["CALLBOT_AGENT_PHONE"] = "01099998888"
+        voice.run_turn = None
+        self._start("e2")
+        x = self._turn("e2", 1, "환불해 주세요")
+        self.assertIn("<Dial", x)
+        self.assertIn("점검 중입니다", x)
+        self._turn("e2", 2, "여보세요")                                   # 이어 와도 티켓은 1건
+        self.assertEqual(len(ops_stats.get_escalations()["tickets"]), 1)
+        voice.handle_twilio({"CallId": "e2", "From": "01012345678", "DialCallStatus": "completed"})
+        self._end("e2")
+        self.assertEqual(self._calls()["transferred"], 1)
+
+
 class TestAgentNumberAnsweredIsTransferred(_VoiceML):
     def test_dial_then_completed_counts_transfer(self):
         os.environ["CALLBOT_AGENT_PHONE"] = "01099998888"

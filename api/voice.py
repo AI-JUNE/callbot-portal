@@ -632,10 +632,20 @@ def handle_twilio(p):
         sess["last_vml"] = out
         _Session.put(cid, sess)
         return out
-    return _say_then_hangup("현재 점검 중입니다. 잠시 후 다시 시도해 주세요.")
+    # C17 다시 봄: 응대 엔진이 없으면 예전에는 티켓 없이 「점검 중」으로 끊어 손님 용건이
+    # 어디에도 남지 않았고, 통계는 응대 0턴이라 「고객 포기」로 셌다. 이벤트 경로(C10)와
+    # 같이 티켓 1건을 남기고 상담사에게 잇는다(번호가 없으면 사실대로 알리고 실패로 셈).
+    _model_failed(cid, sess, immediate=True)
+    return _remember_vml(cid, sess, rec_url, _vml_transfer(
+        to, cid, "현재 응대 엔진 점검 중입니다. 상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.",
+        "죄송합니다, 현재 응대 엔진 점검 중이고 지금은 상담사 연결도 어렵습니다. 잠시 후 다시 이용해 주세요."))
 
 
-def _vml_transfer(to, cid):
+NO_AGENT_TEXT = "죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요."
+
+
+def _vml_transfer(to, cid, text="상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.",
+                  no_agent_text=NO_AGENT_TEXT):
     """VoiceML 상담사 연결 응답. 상담사 번호가 없으면 사실대로 알리고 마친다.
 
     C17: 번호가 없어 잇지 못하고 끊은 통화는 통계에서 상담사 전환이 아니라 실패로
@@ -643,9 +653,9 @@ def _vml_transfer(to, cid):
     """
     agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
     if agent:
-        return _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
+        return _say_then_dial(text, agent, to, cid)
     _metric("mark_outcome", cid, "failed")
-    return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
+    return _say_then_hangup(no_agent_text)
 
 
 def _remember_vml(cid, sess, rec_url, out):
