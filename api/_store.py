@@ -61,6 +61,12 @@ _SCHEMA = (
 )
 
 
+def _is_busy(e):
+    """다른 연결이 잠금을 쥔 일시적 실패인가(파일 고장이 아니다)."""
+    msg = str(e).lower()
+    return isinstance(e, sqlite3.OperationalError) and ("locked" in msg or "busy" in msg)
+
+
 def default_path(app_dir=None):
     """사무실 서버 배치(앱 폴더 이름 `portal`)일 때만 파일 경로, 아니면 None(메모리)."""
     app = os.path.abspath(app_dir or os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -86,6 +92,7 @@ class Store(object):
             self._close()
             self.path = path
             self.fell_back = False
+            self._salt_cache = None
             if path:
                 try:
                     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -101,9 +108,10 @@ class Store(object):
             self._conn, self.mode = conn, "memory"
             return self
 
-    @staticmethod
-    def _connect(target):
-        conn = sqlite3.connect(target, timeout=5.0, isolation_level=None,
+    timeout = 5.0             # 다른 프로세스의 잠금을 기다리는 초(시험은 짧게 바꾼다)
+
+    def _connect(self, target):
+        conn = sqlite3.connect(target, timeout=self.timeout, isolation_level=None,
                                check_same_thread=False)
         return conn
 
@@ -161,6 +169,13 @@ class Store(object):
                     return True
                 except Exception as e:
                     self._note(e)
+                    if self.mode == "file" and _is_busy(e):
+                        # 다른 프로세스가 잠깐 잡고 있는 것 — 메모리로 넘어가면 자료가
+                        # 두 갈래로 나뉜다. 한 번 더 기다려 보고, 그래도 안 되면 이 사건만
+                        # 못 적은 것으로 센다(파일 모드 유지).
+                        if attempt == 0:
+                            continue
+                        return False
                     if attempt == 0 and self.mode == "file":
                         self._fallback()
                         continue
@@ -224,14 +239,18 @@ class Store(object):
     def salt(self):
         """통화 지문 소금 — 저장소에 한 번 만들어 두고 계속 쓴다. 실패면 None."""
         with self._lock:
+            # 한 번 읽은 값은 기억한다 — 사건마다 읽다가 잠깐 실패하면 같은 통화의
+            # 지문이 달라져 시작과 끝이 이어지지 않는다. 다시 열면(open) 새로 읽는다.
+            if getattr(self, "_salt_cache", None):
+                return self._salt_cache
             row = self.read("SELECT v FROM meta WHERE k='call_salt'", one=True)
-            if row:
-                return row[0]
-            v = os.urandom(16).hex()
-            if not self.write([("INSERT OR IGNORE INTO meta(k, v) VALUES ('call_salt', ?)", (v,))]):
-                return None
-            row = self.read("SELECT v FROM meta WHERE k='call_salt'", one=True)
-            return row[0] if row else None
+            if not row:
+                v = os.urandom(16).hex()
+                if not self.write([("INSERT OR IGNORE INTO meta(k, v) VALUES ('call_salt', ?)", (v,))]):
+                    return None
+                row = self.read("SELECT v FROM meta WHERE k='call_salt'", one=True)
+            self._salt_cache = row[0] if row else None
+            return self._salt_cache
 
     # -- 통화 ---------------------------------------------------------------
     def call_put(self, ref, item):

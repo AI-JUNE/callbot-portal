@@ -205,6 +205,37 @@ class TestFailures(Base):
         self.assertEqual(disclosure.effective("acme")["source"], "tenant")   # 앞 자료도 옮겨 감
         self.assertEqual(cm.summary()["sample_size"], 1)
 
+    def test_other_process_lock_does_not_split_data(self):
+        """다른 프로세스가 잠깐 잠그면 메모리로 넘어가지 않는다(자료가 두 갈래가 되지 않게)."""
+        _store.STORE.timeout = 0.1
+        try:
+            _store.STORE.open(self.path)
+            other = sqlite3.connect(self.path, timeout=0.1, isolation_level=None)
+            other.execute("BEGIN IMMEDIATE")
+            try:
+                self.assertFalse(_store.STORE.call_put("x1", {"started": 1, "ended": 2, "dur": 1,
+                                                             "turns": 0, "outcome": "failed"}))
+                st = _store.STORE.status()
+                self.assertEqual((st["mode"], st["fell_back"]), ("file", False))
+                self.assertGreaterEqual(st["errors"], 1)
+            finally:
+                other.execute("ROLLBACK")
+                other.close()
+            self.assertTrue(_store.STORE.call_put("x2", {"started": 1, "ended": 2, "dur": 1,
+                                                        "turns": 0, "outcome": "failed"}))
+        finally:
+            del _store.STORE.timeout
+
+    def test_call_fingerprint_stable_when_read_fails(self):
+        _store.STORE.open(self.path)
+        d1 = cm.digest("same-call")
+        orig = _store.Store.read
+        _store.Store.read = lambda self, *a, **k: None       # 읽기가 잠깐 실패해도
+        try:
+            self.assertEqual(cm.digest("same-call"), d1)     # 같은 통화는 같은 지문
+        finally:
+            _store.Store.read = orig
+
     def test_concurrent_writes(self):
         _store.STORE.open(self.path)
         now = time.time()
