@@ -148,6 +148,7 @@ def test_nlu_numbers_do_not_change(run):
 
 def test_rag_numbers_do_not_change(run):
     assert run["rag"] == {"docs": 1284, "recall": 92, "prec": 89, "ms": 180}
-    assert run["st"] == "시연 완료"
+    # C33(12-29): 상태 칸이 측정한 값처럼 보이지 않게 「샘플 수치」 표시를 남긴다(예전 기대값 「시연 완료」)
+    assert run["st"] == "샘플 수치, 시연 완료"
     assert run["toasts"][-1] == "재색인 절차 시연을 마쳤습니다. 이 화면에서는 실제 색인을 하지 않아 문서 수와 지표는 바뀌지 않습니다."
     assert run["drawn"] >= 3                           # 화면은 그대로 다시 그린다

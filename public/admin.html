@@ -1056,7 +1056,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
       </section>
       <section id="view-rag" class="hidden">
         <div class="card"><h3>AI, 검색 (RAG) <span class="r"><button onclick="ragReindex()">재색인</button> <span style="color:var(--dim);font-size:11px">Milvus + Elasticsearch</span></span></h3>
-          <div class="kpis k4" style="margin:14px 18px 0"><div class="kpi"><div class="l">색인 문서</div><div class="v" id="ragDocs">1,284</div><div class="s" id="ragStatus">정상</div></div><div class="kpi"><div class="l">Recall</div><div class="v" id="ragRecall">92%</div><div class="s">재현율</div></div><div class="kpi"><div class="l">Precision</div><div class="v" id="ragPrec">89%</div><div class="s">정밀도</div></div><div class="kpi"><div class="l">평균 응답</div><div class="v" id="ragMs">180ms</div><div class="s">검색</div></div></div><div style="padding:14px 18px;border-bottom:1px solid var(--line2)"><div style="display:flex;gap:8px"><input id="kmsq" aria-label="지식 질의 검색" placeholder="지식 질의 (예: 불량이면 환불되나요?)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter'){kmsSearch();ragRank();}"/><button class="primary" onclick="kmsSearch();ragRank()">검색</button></div><div id="kmsAns" style="margin-top:10px"></div><div id="ragRankBox"></div></div>
+          <div class="kpis k4" style="margin:14px 18px 0"><div class="kpi"><div class="l">색인 문서</div><div class="v" id="ragDocs">1,284</div><div class="s" id="ragStatus">샘플 수치</div></div><div class="kpi"><div class="l">Recall</div><div class="v" id="ragRecall">92%</div><div class="s">샘플 수치, 재현율</div></div><div class="kpi"><div class="l">Precision</div><div class="v" id="ragPrec">89%</div><div class="s">샘플 수치, 정밀도</div></div><div class="kpi"><div class="l">평균 응답</div><div class="v" id="ragMs">180ms</div><div class="s">샘플 수치, 검색</div></div></div><div style="padding:14px 18px;border-bottom:1px solid var(--line2)"><div style="display:flex;gap:8px"><input id="kmsq" aria-label="지식 질의 검색" placeholder="지식 질의 (예: 불량이면 환불되나요?)" style="flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px" onkeydown="if(event.key==='Enter'){kmsSearch();ragRank();}"/><button class="primary" onclick="kmsSearch();ragRank()">검색</button></div><div id="kmsAns" style="margin-top:10px"></div><div id="ragRankBox"></div></div>
           <div class="switch"><div><b>의미적 청킹(Semantic Chunking)</b><div class="hint" style="padding:2px 0 0">문맥 단위 분할</div></div><div class="sw" onclick="this.classList.toggle('off')"></div></div>
           <div class="switch"><div><b>하이브리드 검색(BM25 + 벡터)</b><div class="hint" style="padding:2px 0 0">키워드+의미 결합</div></div><div class="sw" onclick="this.classList.toggle('off')"></div></div>
           <div class="switch"><div><b>Query Rewriting</b><div class="hint" style="padding:2px 0 0">질의 재작성</div></div><div class="sw" onclick="this.classList.toggle('off')"></div></div>
@@ -2437,13 +2437,16 @@ function agtPreview(tts){var msg='안녕하세요, 콜봇 상담 도우미입니
 var RAG={docs:1284,recall:92,prec:89,ms:180};
 function renderRag(){_set('ragDocs',RAG.docs.toLocaleString());_set('ragRecall',RAG.recall+'%');_set('ragPrec',RAG.prec+'%');_set('ragMs',RAG.ms+'ms');}
 function ragReindex(){var st=document.getElementById('ragStatus'),steps=['문서 수집','의미 청킹','임베딩 생성','벡터 색인'],k=0;toast(({ko:'재색인 절차 시연 시작',en:'Reindex walkthrough (demo) started',ja:'再インデックス手順のデモを開始'})[LANG]||'재색인 절차 시연 시작');if(window._rgT)clearInterval(window._rgT);
- window._rgT=setInterval(function(){if(k<steps.length){if(st)st.textContent='재색인 절차 시연: '+steps[k];k++;}else{clearInterval(window._rgT);window._rgT=null;/* C28: 예전에는 끝날 때 문서 수를 무작위로 늘리고 재현율과 정밀도를 1씩 올렸다. 실제 색인을 하지 않으므로 바꾸지 않는다 */renderRag();if(st)st.textContent='시연 완료';toast(RAG_REINDEX_DONE);}},450);}
+ window._rgT=setInterval(function(){if(k<steps.length){if(st)st.textContent='재색인 절차 시연: '+steps[k];k++;}else{clearInterval(window._rgT);window._rgT=null;/* C28: 예전에는 끝날 때 문서 수를 무작위로 늘리고 재현율과 정밀도를 1씩 올렸다. 실제 색인을 하지 않으므로 바꾸지 않는다 */renderRag();/* C33: 상태 칸이 측정한 값처럼 보이지 않게 샘플 표시를 남긴다 */if(st)st.textContent='샘플 수치, 시연 완료';toast(RAG_REINDEX_DONE);}},450);}
 var RAG_REINDEX_DONE='재색인 절차 시연을 마쳤습니다. 이 화면에서는 실제 색인을 하지 않아 문서 수와 지표는 바뀌지 않습니다.';
 function ragRank(){var q=((document.getElementById('kmsq')||{}).value||'').trim();if(!q)return;var k=parseInt((document.getElementById('ragTopK')||{}).value)||5,kb=(typeof KB!=='undefined'?KB:[]);
  var toks=q.replace(/[?!.]/g,'').split(/\s+/).filter(Boolean);
- var scored=kb.map(function(e){var text=e[0]+' '+e[1],hits=toks.reduce(function(a,t){return a+(text.indexOf(t)>=0?1:0);},0),sc=(hits/Math.max(1,toks.length))*0.55+0.05+((e[0].length%7)/20);return {t:e[0],s:Math.min(0.99,sc)};});
- scored.sort(function(a,b){return b.s-a.s;});
- var box=document.getElementById('ragRankBox');if(box)box.innerHTML='<div style="color:var(--dim);font-size:11px;font-weight:800;margin:10px 0 4px">Top-'+k+' 검색 후보 (하이브리드 BM25+벡터 스코어)</div>'+scored.slice(0,k).map(function(r,i){return '<div class="row" style="padding:5px 0"><span>'+(i+1)+'. '+r.t+'</span><span class="tag '+(r.s>0.55?'pos':r.s>0.35?'neu':'neg')+'">'+r.s.toFixed(3)+'</span></div>';}).join('');}
+ /* C33: 예전 점수는 낱말 일치 비율에 제목 글자 수(e[0].length%7)를 더한 값인데 「하이브리드 BM25+벡터 스코어」라고
+    적고 소수 셋째 자리까지 보였다. 입력한 낱말 가운데 몇 개가 들어 있는지만 센다(같으면 목록 순서). 제목은 이스케이프 */
+ if(!toks.length)toks=[q];var n=toks.length;
+ var scored=kb.map(function(e,idx){var text=String(e[0])+' '+String(e[1]),hits=toks.reduce(function(a,t){return a+(text.indexOf(t)>=0?1:0);},0);return {t:e[0],h:hits,i:idx};});
+ scored.sort(function(a,b){return (b.h-a.h)||(a.i-b.i);});
+ var box=document.getElementById('ragRankBox');if(box)box.innerHTML='<div style="color:var(--dim);font-size:11px;font-weight:800;margin:10px 0 4px">Top-'+k+' 검색 후보 (입력한 낱말이 들어 있는 정도, 시연 계산)</div>'+scored.slice(0,k).map(function(r,i){var p=r.h/n;return '<div class="row" style="padding:5px 0"><span>'+(i+1)+'. '+_kbEsc(r.t)+'</span><span class="tag '+(r.h&&p>=0.5?'pos':r.h?'neu':'neg')+'">낱말 '+r.h+'/'+toks.length+'</span></div>';}).join('');}
 /* ===== KB(FAQ) 관리 ===== */
 function kbAddFaq(){var q=(prompt('FAQ 질문/제목','')||'').trim();if(!q)return;var a=(prompt('답변 내용','')||'').trim();KB.unshift([q,a||'(내용 입력 예정)']);if(typeof filterKb==='function')filterKb();toast('FAQ 추가: '+q);}
 function kbBulk(){var add=[['교환 배송비 안내','교환 사유가 판매자 귀책이면 무료, 단순변심은 편도 배송비가 발생합니다.'],['전자영수증 재발급','마이페이지 주문상세에서 재발급 가능. 세금계산서는 고객센터로 요청하세요.'],['적립금 소멸 안내','적립일로부터 1년 경과 시 자동 소멸되며, 소멸 예정 알림을 발송합니다.']];add.forEach(function(x){KB.unshift(x);});if(typeof filterKb==='function')filterKb();toast(add.length+'건 일괄 업로드 완료');}
@@ -2457,7 +2460,7 @@ function _notiAgo(key,initMin){if(!_notiBorn[key])_notiBorn[key]=Date.now()-init
 function _notiItems(){var items=[];var wait=(typeof monState!=='undefined'&&monState)?monState.filter(function(r){return r.st==='대기';}).length:1;if(wait>0)items.push(['대기 콜 '+wait+'건 발생',_notiAgo('wait',0),'monitor']);
  if(typeof DAYS!=='undefined'){var d=DAYS[0],rate=Math.round((d.inRes[0]+d.inRes[1])/d.inTot*100);items.push(['봇 처리율 '+rate+'%, 목표 75%',_notiAgo('rate',5),'report']);}
  var rev=(typeof KDOCS!=='undefined')?KDOCS.filter(function(x){return x.st==='감수중';}).length:0;if(rev>0)items.push(['지식 감수 대기 '+rev+'건',_notiAgo('kms',22),'kms']);
- if(typeof RAG!=='undefined'&&RAG.recall<95)items.push(['RAG 재현율 '+RAG.recall+'%, 재색인 권장',_notiAgo('rag',60),'rag']);
+ if(typeof RAG!=='undefined'&&RAG.recall<95)items.push(['RAG 재현율 '+RAG.recall+'%(샘플 수치, 측정 아님)',_notiAgo('rag',60),'rag']);/* C33: 샘플 값으로 「재색인 권장」을 띄우지 않는다 */
  return items;}
 var _notiRead={};
 function renderNoti(){var items=_notiItems();var unread=items.filter(function(x){return !_notiRead[x[0]];}).length;
