@@ -32,6 +32,16 @@ def test_landing_uses_gowon_brand():
         assert "https://%s.gowon.co.kr" % host in s, host
 
 
+def test_contact_first_path_is_hub_form_and_mail_is_secondary():
+    s = _read("public", "index.html")
+    sec = s[s.index('id="contact"'):]
+    sec = sec[:sec.index("</section>")]
+    hrefs = re.findall(r'<a class="btn[^"]*" href="([^"]+)"', sec)
+    assert hrefs[0] == "https://aihub.gowon.co.kr/#contact"
+    assert hrefs[1].startswith("mailto:info@gowon.co.kr")
+    assert "tel:050714190185" in sec
+
+
 def test_landing_has_no_old_brand_or_orange():
     s = _read("public", "index.html")
     for word in ("CallBot", "멈추지 않는", "혁신", "24/7", "고원 챗봇", "CAAS", "CaaS"):
