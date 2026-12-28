@@ -192,6 +192,28 @@ class Store(object):
                 self._note(e)
                 return None
 
+    def backup_to(self, dest):
+        """돌고 있는 저장소를 `dest` 파일로 복사한다(sqlite 온라인 백업, 서버를 멈추지 않아도 됨).
+
+        `dest` 가 이미 있으면 덮지 않고 False — 앞선 백업을 지우는 길을 만들지 않는다.
+        """
+        with self._lock:
+            self._ensure()
+            if os.path.exists(dest):
+                return False
+            out = None
+            try:
+                os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
+                out = sqlite3.connect(dest)
+                self._conn.backup(out)
+                return True
+            except Exception as e:
+                self._note(e)
+                return False
+            finally:
+                if out is not None:
+                    out.close()
+
     def status(self):
         with self._lock:
             return {"mode": self.mode, "configured_file": bool(self.path),

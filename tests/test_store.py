@@ -238,6 +238,52 @@ class TestFailures(Base):
         self.assertEqual(_store.STORE.read("SELECT COUNT(*) FROM tickets", one=True)[0], 1)
 
 
+class TestBackupRestore(Base):
+    """C5 남은 항목 — 백업에서 되살리기를 시험용 사본으로 해 본다."""
+
+    def _fill(self):
+        _store.STORE.open(self.path)
+        disclosure.set_text("acme", GOOD, brand="에이씨엠이")
+        cm.start("b1", ts=time.time() - 20)
+        cm.finish("b1", outcome="bot_completed")
+        return _escalation.QUEUE.enqueue("s", "request", "연결 요청")
+
+    def test_restore_from_online_backup_copy(self):
+        tk = self._fill()
+        bak = os.path.join(self._tmp.name, "backup", "callbot-copy.sqlite3")
+        self.assertTrue(_store.STORE.backup_to(bak))
+        # 백업 뒤에 생긴 변경은 사본에 없다(백업 시점의 자료만 되살아난다)
+        disclosure.reset("acme")
+        # 원본을 잃었다고 보고 사본으로 연다
+        self.path = bak
+        self.restart()
+        self.assertEqual(disclosure.effective("acme")["source"], "tenant")
+        self.assertEqual(cm.summary()["sample_size"], 1)
+        self.assertIn(tk["id"], [t["id"] for t in _escalation.QUEUE.list()])
+        self.assertEqual(_store.STORE.status()["mode"], "file")
+
+    def test_backup_never_overwrites(self):
+        self._fill()
+        bak = os.path.join(self._tmp.name, "b.sqlite3")
+        with open(bak, "wb") as f:
+            f.write(b"older backup")
+        self.assertFalse(_store.STORE.backup_to(bak))
+        with open(bak, "rb") as f:
+            self.assertEqual(f.read(), b"older backup")
+
+    def test_copy_of_stopped_file_also_restores(self):
+        """RUNBOOK 의 「서버를 멈추고 파일을 복사」 방법."""
+        import shutil
+        self._fill()
+        _store.STORE.open(None)                              # 서버를 멈춘 것과 같게 파일을 닫는다
+        bak = os.path.join(self._tmp.name, "plain-copy.sqlite3")
+        shutil.copyfile(self.path, bak)
+        self.path = bak
+        self.restart()
+        self.assertEqual(disclosure.effective("acme")["source"], "tenant")
+        self.assertEqual(cm.summary()["sample_size"], 1)
+
+
 class TestDisclosureTwoCopies(Base):
     def test_console_copy_reaches_call_greeting(self):
         """서버가 `api_disclosure` 로 띄운 모듈에서 바꾼 문구가 voice 의 `disclosure` 에 닿는다."""
