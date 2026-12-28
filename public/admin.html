@@ -2375,9 +2375,10 @@ function renderNluData(){var el=document.getElementById('nluIntents');if(el){el.
   for(var r=0;r<6;r++){h+='<tr><td style="font-weight:800;padding:8px 14px">'+labs[r]+'</td>';var diag=Math.round(INTENTS[r]?INTENTS[r].acc:90),off=Math.round((100-diag)/5);for(var c=0;c<6;c++){var v=r===c?diag:(Math.abs(r-c)===1?off:Math.max(0,off-1));var bg=r===c?'rgba(26,143,84,'+(0.25+v/160)+')':'rgba(210,58,90,'+(v/30)+')';h+='<td style="text-align:center;padding:8px 16px;background:'+bg+';color:'+(r===c?'#0a5':'inherit')+';font-weight:'+(r===c?'800':'400')+'">'+v+'</td>';}h+='</tr>';}h+='</tbody></table>';cm.innerHTML=h;}}
 function nluAddIntent(){var n=(prompt('인텐트명 입력','신규 인텐트')||'').trim();if(!n)return;INTENTS.push({name:n,cnt:0,acc:0});renderNluData();toast('인텐트 추가: '+n);}
 function nluAddUtter(i){var u=(prompt('학습 발화 입력 (예: 환불하고 싶어요)','')||'').trim();if(!u)return;INTENTS[i].cnt+=1;if(INTENTS[i].acc===0)INTENTS[i].acc=80;renderNluData();toast('발화 추가, '+INTENTS[i].name+' ('+INTENTS[i].cnt.toLocaleString()+'건)');}
-function nluTrain(){var steps=['형태소와 엔티티 전처리','앙상블 학습(KNN, NB, SVM, DL, PATTERN)','교차검증과 F1 산출','스냅샷 생성'],k=0;toast('재학습 시작, 5모델 앙상블');var t=setInterval(function(){if(k<steps.length){toast('학습 중: '+steps[k]);k++;}else{clearInterval(t);/* C28: 예전에는 끝날 때 성능 지표를 무작위로 올리고 「성능 향상 반영」이라고 알렸다. 실제 학습을 하지 않으므로 지표를 바꾸지 않는다 */if(typeof rNlu==='function')rNlu();renderNluData();toast(NLU_TRAIN_DONE);}},650);}
+function nluTrain(){var steps=['형태소와 엔티티 전처리','앙상블 학습(KNN, NB, SVM, DL, PATTERN)','교차검증과 F1 산출','스냅샷 생성'],k=0;/* C28 다시 봄: 시작과 단계 알림도 실제 학습처럼 읽히지 않게 「절차 시연」으로 */toast('재학습 절차 시연 시작, 5모델 앙상블');var t=setInterval(function(){if(k<steps.length){toast('절차 시연: '+steps[k]);k++;}else{clearInterval(t);/* C28: 예전에는 끝날 때 성능 지표를 무작위로 올리고 「성능 향상 반영」이라고 알렸다. 실제 학습을 하지 않으므로 지표를 바꾸지 않는다 */if(typeof rNlu==='function')rNlu();renderNluData();toast(NLU_TRAIN_DONE);}},650);}
 var NLU_TRAIN_DONE='재학습 절차 시연을 마쳤습니다. 이 화면에서는 실제 학습을 하지 않아 성능 지표는 바뀌지 않습니다.';
-function nluDeploy(){toast(({ko:'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다',en:'Deployment approval requested, applied after approval, snapshot rollback supported',ja:'デプロイ承認をリクエストしました。承認後に適用され、スナップショットへのロールバックに対応しています'})[LANG]||'배포 승인을 요청했습니다. 승인 후 적용되며 스냅샷 복원을 지원합니다');}
+/* C28 다시 봄: 예전에는 아무것도 보내지 않으면서 「배포 승인을 요청했습니다… 스냅샷 복원을 지원합니다」라고 알렸다 */
+function nluDeploy(){toast(({ko:'이 화면은 시연이라 배포 승인 요청을 보내지 않았습니다. 학습한 모델이 없어 배포할 것도 없습니다',en:'This screen is a demo, so no deployment approval request was sent. There is no trained model to deploy',ja:'この画面はデモのため、デプロイ承認リクエストは送信されていません。学習済みモデルがないため、デプロイ対象もありません'})[LANG]||'이 화면은 시연이라 배포 승인 요청을 보내지 않았습니다. 학습한 모델이 없어 배포할 것도 없습니다');}
 /* ===== 상담 Assist 라이브 시뮬레이션 ===== */
 var ADESK_SCRIPT=[['고객','안녕하세요, 어제 주문한 한우세트가 상해서 왔어요.'],['상담사','불편을 드려 죄송합니다. 주문번호 확인 도와드리겠습니다.'],['고객','주문번호는 260630-0421 입니다.'],['상담사','확인했습니다. 불량 상품은 무상 환불이 가능합니다.'],['고객','환불은 언제 되나요?'],['상담사','수거 확인 후 2~3영업일 내 환불됩니다.'],['고객','네 알겠습니다. 감사합니다.'],['상담사','이용해 주셔서 감사합니다. 좋은 하루 되세요.']];
 var adeskTimer=null,adeskSec=0,adeskIdx=0;
@@ -2404,8 +2405,9 @@ function sllmLoadPrompt(){var uc=(document.getElementById('sllmUC')||{}).value||
 function sllmSavePrompt(){var uc=(document.getElementById('sllmUC')||{}).value||'kbqa',t=document.getElementById('sllmPrompt');if(t){SLLM_PROMPTS[uc]=t.value;toast('프롬프트 저장: '+uc);}}
 function sllmResetPrompt(){var uc=(document.getElementById('sllmUC')||{}).value||'kbqa';SLLM_PROMPTS[uc]=SLLM_DEFAULT[uc];sllmLoadPrompt();toast('기본값 복원: '+uc);}
 function sllmFeedback(up){if(up)sllmFb.up++;else sllmFb.down++;var e=document.getElementById('sllmFb');if(e)e.textContent='피드백 누적 '+sllmFb.up+', '+sllmFb.down+' (이 화면에서만 셈, 학습에 쓰이지 않음)';toast(up?'채택 피드백':'반려 피드백');}
-function sllmTrain(){var ep=parseInt((document.getElementById('ftEpoch')||{}).value)||3,md=(document.getElementById('ftModel')||{}).value||'ko-sLLM',mo=(document.getElementById('ftMode')||{}).value||'LoRA';
- var steps=ep*10,i=0,loss=[],labs=[],base=2.4;var bar=document.getElementById('ftBar'),st=document.getElementById('ftStatus');if(st)st.textContent='학습 시작, '+md+' / '+mo+' / Epoch '+ep;
+/* C30 다시 봄: 에폭 칸의 min·max(1~20)는 직접 친 값을 막지 않아 -3 이면 「Epoch -3」, 999 면 40분 넘게 돌았다. 1~20 으로 묶는다 */
+function sllmTrain(){var ep=Math.min(20,Math.max(1,parseInt((document.getElementById('ftEpoch')||{}).value)||3)),md=(document.getElementById('ftModel')||{}).value||'ko-sLLM',mo=(document.getElementById('ftMode')||{}).value||'LoRA';
+ var steps=ep*10,i=0,loss=[],labs=[],base=2.4;var bar=document.getElementById('ftBar'),st=document.getElementById('ftStatus');if(st)st.textContent='학습 절차 시연 시작, '+md+' / '+mo+' / Epoch '+ep;
  if(window._ftTimer)clearInterval(window._ftTimer);
  window._ftTimer=setInterval(function(){i++;var l=Math.max(0.12,base*Math.exp(-i/(steps*0.4))+ (Math.random()-0.5)*0.06);loss.push(Math.round(l*1000)/1000);labs.push(i);
   if(typeof mkLine==='function')mkLine('sllmLoss',labs,loss);
@@ -2434,8 +2436,8 @@ function agtPreview(tts){var msg='안녕하세요, 콜봇 상담 도우미입니
 /* ===== RAG 검색품질·재색인·랭킹 ===== */
 var RAG={docs:1284,recall:92,prec:89,ms:180};
 function renderRag(){_set('ragDocs',RAG.docs.toLocaleString());_set('ragRecall',RAG.recall+'%');_set('ragPrec',RAG.prec+'%');_set('ragMs',RAG.ms+'ms');}
-function ragReindex(){var st=document.getElementById('ragStatus'),steps=['문서 수집','의미 청킹','임베딩 생성','벡터 색인'],k=0;toast(({ko:'재색인 시작',en:'Reindexing started',ja:'再インデックスを開始'})[LANG]||'재색인 시작');if(window._rgT)clearInterval(window._rgT);
- window._rgT=setInterval(function(){if(k<steps.length){if(st)st.textContent='재색인: '+steps[k];k++;}else{clearInterval(window._rgT);window._rgT=null;/* C28: 예전에는 끝날 때 문서 수를 무작위로 늘리고 재현율과 정밀도를 1씩 올렸다. 실제 색인을 하지 않으므로 바꾸지 않는다 */renderRag();if(st)st.textContent='시연 완료';toast(RAG_REINDEX_DONE);}},450);}
+function ragReindex(){var st=document.getElementById('ragStatus'),steps=['문서 수집','의미 청킹','임베딩 생성','벡터 색인'],k=0;toast(({ko:'재색인 절차 시연 시작',en:'Reindex walkthrough (demo) started',ja:'再インデックス手順のデモを開始'})[LANG]||'재색인 절차 시연 시작');if(window._rgT)clearInterval(window._rgT);
+ window._rgT=setInterval(function(){if(k<steps.length){if(st)st.textContent='재색인 절차 시연: '+steps[k];k++;}else{clearInterval(window._rgT);window._rgT=null;/* C28: 예전에는 끝날 때 문서 수를 무작위로 늘리고 재현율과 정밀도를 1씩 올렸다. 실제 색인을 하지 않으므로 바꾸지 않는다 */renderRag();if(st)st.textContent='시연 완료';toast(RAG_REINDEX_DONE);}},450);}
 var RAG_REINDEX_DONE='재색인 절차 시연을 마쳤습니다. 이 화면에서는 실제 색인을 하지 않아 문서 수와 지표는 바뀌지 않습니다.';
 function ragRank(){var q=((document.getElementById('kmsq')||{}).value||'').trim();if(!q)return;var k=parseInt((document.getElementById('ragTopK')||{}).value)||5,kb=(typeof KB!=='undefined'?KB:[]);
  var toks=q.replace(/[?!.]/g,'').split(/\s+/).filter(Boolean);

@@ -91,6 +91,54 @@ def test_sllm_feedback_is_not_said_to_retrain(sllm):
     assert "RLHF" not in sllm["fb"]
 
 
+def _sllm_epoch(value):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 없음")
+    with open(ADMIN, encoding="utf-8") as f:
+        s = f.read()
+    code = _cut(s, "function sllmTrain(", "var SLLM_TRAIN_DONE=")
+    js = r"""
+const toasts=[];function toast(t){toasts.push(t);}
+const window={};const timers=[];function setInterval(f){timers.push(f);return timers.length;}function clearInterval(){}
+const els={ftEpoch:{value:%s},ftModel:{value:'ko-sLLM'},ftMode:{value:'LoRA'},ftBar:{style:{}},ftStatus:{textContent:''},
+  sllmAdopt:{textContent:'91%%'}};
+const document={getElementById:(i)=>els[i]||null};function mkLine(){}
+""" % json.dumps(value) + code + r"""
+sllmTrain();
+const first=els.ftStatus.textContent;let ticks=0;
+while(ticks<1000&&els.ftStatus.textContent!==SLLM_TRAIN_DONE){timers[0]();ticks++;}
+process.stdout.write(JSON.stringify({first,ticks,width:els.ftBar.style.width,toasts}));
+"""
+    out = subprocess.run([node, "-"], input=js.encode("utf-8"), capture_output=True, timeout=30)
+    assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
+    return json.loads(out.stdout.decode("utf-8"))
+
+
+def test_c30_review_epoch_is_clamped_to_1_to_20():
+    """C30 다시 봄: 입력칸 min·max 는 직접 친 값을 막지 않는다. -3, 0, 999, 빈 값, 글자."""
+    for value, epoch in (("-3", 1), ("0", 3), ("999", 20), ("", 3), ("abc", 3), ("5", 5)):
+        r = _sllm_epoch(value)
+        assert r["first"] == "학습 절차 시연 시작, ko-sLLM / LoRA / Epoch %d" % epoch, value
+        assert r["ticks"] == epoch * 10, value
+        assert r["width"] == "100%", value
+
+
+def test_c28_c30_review_start_messages_say_demo(run, sllm):
+    assert "재학습 절차 시연 시작, 5모델 앙상블" in run["toasts"]
+    assert not any(t.startswith("학습 중") for t in run["toasts"])
+    assert "재색인 절차 시연 시작" in run["toasts"]
+    assert "파인튜닝 절차 시연 시작, ko-sLLM" in sllm["toasts"]
+
+
+def test_c28_review_deploy_does_not_claim_a_request_was_sent():
+    with open(ADMIN, encoding="utf-8") as f:
+        s = f.read()
+    body = _cut(s, "function nluDeploy(", "function nluDeploy(")
+    assert "요청했습니다" not in body and "requested" not in body
+    assert "배포 승인 요청을 보내지 않았습니다" in body
+
+
 def test_nlu_numbers_do_not_change(run):
     assert run["perf"] == [91, 88, 85]
     assert run["acc"] == [90, 0, 97]
