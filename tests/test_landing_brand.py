@@ -36,10 +36,25 @@ def test_contact_first_path_is_hub_form_and_mail_is_secondary():
     s = _read("public", "index.html")
     sec = s[s.index('id="contact"'):]
     sec = sec[:sec.index("</section>")]
-    hrefs = re.findall(r'<a class="btn[^"]*" href="([^"]+)"', sec)
-    assert hrefs[0] == "https://aihub.gowon.co.kr/#contact"
-    assert hrefs[1].startswith("mailto:info@gowon.co.kr")
+    assert '<form class="inq" id="inq"' in sec
+    for name in ("name", "shop", "tel", "mail", "plan", "msg", "website", "consent"):
+        assert 'name="%s"' % name in sec, name
+    assert "https://www.gowon.co.kr/privacy/" in sec
+    assert 'href="mailto:info@gowon.co.kr' in sec
     assert "tel:050714190185" in sec
+
+
+def test_inquiry_script_posts_to_lead_server_and_never_fakes_success():
+    s = _read("public", "index.html")
+    js = s[s.index("var fm=document.getElementById('inq')"):]
+    js = js[:js.index("var rv=")]
+    assert "https://www.gowon.co.kr/api/lead" in js
+    assert "service:'aicc'" in js and "consent:true" in js
+    assert "src:'aicc.gowon.co.kr'" in js
+    assert "8000" in js                     # 8초 제한
+    assert "j.ok===true" in js              # 서버가 ok:true 를 줄 때만 접수 안내
+    assert "info@gowon.co.kr" in js and "0507-1419-0185" in js   # 실패 때 메일·전화 보임
+    assert "fgo.disabled=true" in js        # 두 번 누르기 방지
 
 
 def test_landing_has_no_old_brand_or_orange():
