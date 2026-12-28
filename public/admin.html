@@ -1514,6 +1514,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
 <script>
 const $=s=>document.querySelector(s);
 let messages=[],totIn=0,totOut=0,turns=0,tools=0,completed=0,escalated=0;
+let chatBusy=false,chatGen=0,voiceFails=0;   /* 테스트 통화(C13): 응답 대기 중, 시나리오 세대, 음성 연속 실패 */
 let history=[],costSeries=[],emo={pos:0,neu:0,neg:0},feed=[];
 const BUDGET=20000,RATE_IN=0.30/1e6,RATE_OUT=2.50/1e6,USD_KRW=1400;
 function _isDark(){return document.body.classList.contains('dark');}
@@ -1577,7 +1578,7 @@ async function sllmGen(){var q=(document.getElementById('sllmIn').value||'').tri
 
 
 var DEMO={welfare:{name:'고객 문의 상담',open:'고객센터입니다. 무엇을 도와드릴까요?'},trio:{name:'예약 및 접수',open:'고객센터입니다. 예약 및 접수를 도와드릴게요. 어떤 업무를 원하세요?'},refund:{name:'반품, 환불',open:'고객센터입니다. 무엇을 도와드릴까요?'},integrity:{name:'여신 청렴도 조사',open:'안녕하세요, 고객센터 상담사입니다. 홍길동 고객님 되십니까?'},overdue:{name:'연체 안내',open:'AI 상담사입니다. 이용 중인 대출 상품에 연체가 발생하여 연락드렸습니다.'}};
-function pickDemo(k){curDemo=k;document.querySelectorAll('.demoSel button').forEach(function(b){b.classList.toggle('on',b.dataset.k===k);});messages=[];if($('#chat'))$('#chat').innerHTML='';if($('#tr'))$('#tr').innerHTML='';if($('#chat'))addC('bot',DEMO[k].open);toast(DEMO[k].name+' 시나리오');}
+function pickDemo(k){curDemo=k;chatGen++;document.querySelectorAll('.demoSel button').forEach(function(b){b.classList.toggle('on',b.dataset.k===k);});messages=[];if($('#chat'))$('#chat').innerHTML='';if($('#tr'))$('#tr').innerHTML='';if($('#chat'))addC('bot',DEMO[k].open);toast(DEMO[k].name+' 시나리오');}
 function toggleSide(){var _s=document.querySelector('.side');var _op=_s.classList.toggle('open');document.getElementById('scrim').classList.toggle('on');var _hb=document.querySelector('.hamb');if(_hb)_hb.setAttribute('aria-expanded',_op?'true':'false');}
 
 function srSay(m){var l=document.getElementById('srlive');if(!l)return;l.textContent='';setTimeout(function(){l.textContent=m;},60);}
@@ -1731,9 +1732,15 @@ function detectEmo(t){t=t||'';if(/화|짜증|왜|황당|최악|불만|어이|열
 function actionsFor(i){return({'반품/불량':['주문 조회로 상품과 사유 확인','환불 또는 교환 제시'],'환불 요청':['환불 금액 산정','확정 동의 후 접수'],'교환 요청':['교환 가능 여부 확인','수거/재배송 안내'],'배송 조회':['주문/송장 상태 확인','도착 예정 안내'],'결제 문의':['결제와 환불금 내역 확인','정산 일정 안내'],'일반 문의':['의도 파악 질문','관련 정책 안내']}[i]||['의도 파악']);}
 function updateAssist(u){const intent=detectIntent(u),e=detectEmo(u);$('#aIntent').textContent=intent;$('#aEmo').textContent=e.l;$('#aEmo').className='tag '+e.c;$('#aEmoBar').style.width=e.v+'%';
   var _stt=96+Math.floor(Math.random()*4);var _se=document.getElementById('aStt');if(_se)_se.textContent=_stt+'%';var _sb=document.getElementById('aSttBar');if(_sb)_sb.style.width=_stt+'%';$('#aSum').textContent=`고객이 "${(history[0]?history[0].u:u)}" 로 문의. 현재 [${intent}] 처리 중. 총 ${turns}턴.`;$('#aActs').innerHTML=actionsFor(intent).map(a=>`<li>${a}</li>`).join('');emo[e.c]++;return{intent,emo:e};}
-async function api(text){messages.push({role:'user',content:text});
-  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages,phone:'01012345678',scenario:curDemo})});
-  const st=await r.json();if(st.error)throw new Error(st.error);
+/* C13: 테스트 통화 — 실패하면 이력을 그대로 두고(손님 말만 남으면 다음 요청에 같은 말이 두 번 쌓인다),
+   응답을 기다리는 동안 또 보내지 않으며, 그사이 시나리오를 바꾸면 지난 답은 버린다. */
+function chatErrText(r,st){if(st&&typeof st.error==='string'&&st.error)return st.error;if(!r)return '서버에 연결하지 못했습니다.';return '응답을 받지 못했습니다(상태 '+r.status+').';}
+async function api(text){const gen=chatGen,req=messages.concat([{role:'user',content:text}]);let r=null,st=null;
+  try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:req,phone:'01012345678',scenario:curDemo})});}catch(e){throw new Error(chatErrText(null,null));}
+  try{st=await r.json();}catch(e){st=null;}
+  if(!r.ok||!st||st.error||!Array.isArray(st.messages))throw new Error(chatErrText(r,st));
+  if(gen!==chatGen)return null;
+  const us=st.usage||{};st.usage={input:us.input||0,output:us.output||0};
   messages=st.messages;turns++;totIn+=st.usage.input;totOut+=st.usage.output;
   const usedTool=(st.log||[]).some(l=>l.turn==='tool'&&(l.tool==='confirm_refund'||l.tool==='request_redelivery'));
   if(st.transferred)escalated++;if(usedTool)completed++;
@@ -1745,10 +1752,10 @@ function logLines(log){(log||[]).forEach(e=>{let cls='',txt='';if(e.turn==='tool
   else if(e.turn==='guard'){cls='g';txt='차단 '+e.tool+' : '+e.blocked;}else if(e.turn==='bot'){txt=''+(e.text||'').slice(0,60);}else return;
   const d=document.createElement('div');d.className='lg';d.innerHTML='<span class="'+cls+'">'+txt.replace(/</g,'&lt;')+'</span>';if($('#log'))$('#log').insertBefore(d,$('#log').firstChild);});}
 function addC(role,t){const d=document.createElement('div');d.className='msg '+(role==='me'?'me2':'bot2');d.textContent=t;$('#chat').appendChild(d);$('#chat').scrollTop=$('#chat').scrollHeight;}
-async function send(){const i=$('#msg');const text=i.value.trim();if(!text)return;i.value='';addC('me',text);
-  try{const st=await api(text);addC('bot',st.reply);speak(st.reply);$('#tturn').textContent='in '+st.usage.input+' / out '+st.usage.output;
+async function send(){const i=$('#msg');const text=i.value.trim();if(!text||chatBusy)return;chatBusy=true;i.value='';addC('me',text);
+  try{const st=await api(text);chatBusy=false;if(!st)return;addC('bot',st.reply);speak(st.reply);$('#tturn').textContent='in '+st.usage.input+' / out '+st.usage.output;
     $('#tbudtxt').textContent=(totIn+totOut)+' / '+BUDGET;$('#tbar').style.width=Math.min(100,100*(totIn+totOut)/BUDGET)+'%';
-    if(st.transferred)addC('bot','상담사로 전환했습니다');}catch(e){addC('bot','[오류] '+e.message);}}
+    if(st.transferred)addC('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;addC('bot','[오류] '+e.message+' 같은 말을 다시 보내 주세요.');if(!i.value)i.value=text;}}
 function _koVoice(){var vs=speechSynthesis.getVoices();return vs.find(v=>/Google/i.test(v.name)&&/ko/i.test(v.lang))||vs.find(v=>/ko-KR/i.test(v.lang))||vs.find(v=>/Korean|한국/i.test(v.name))||null;}
 function _brSpeak(t,cb){try{var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';var v=_koVoice();if(v)u.voice=v;u.rate=1.0;u.pitch=1.05;u.onend=function(){cb&&cb();};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){cb&&cb();}}
 function speak(t,cb){if(!$('#speak').checked||!t){cb&&cb();return;}var a=new Audio('/api/tts?text='+encodeURIComponent(t));a.onended=function(){cb&&cb();};a.onerror=function(){_brSpeak(t,cb);};a.play().catch(function(){_brSpeak(t,cb);});}
@@ -1794,10 +1801,15 @@ async function precisionSTT(){var btn=document.getElementById('precBtn');
   mediaRec.start();if(btn){btn.textContent='녹음 종료';btn.style.background='var(--redbg)';}
   setOrb('listening','녹음 중… 또렷하게 말씀하세요','다시 눌러 인식','');toast(({ko:'정밀 녹음 시작, 버튼을 다시 누르면 인식',en:'Precise recording started, press again to recognize',ja:'精密録音開始, もう一度押すと認識'})[LANG]||'정밀 녹음 시작, 버튼을 다시 누르면 인식');
  }catch(e){toast(({ko:'마이크 권한을 허용해 주세요',en:'Please allow microphone access',ja:'マイクの許可をお願いします'})[LANG]||'마이크 권한을 허용해 주세요');}}
-async function voiceTurn(text){const i=$('#trInterim');if(i)i.remove();addTr('me',text);setOrb('processing','처리 중…','주문/정책 확인','⏳');
-  try{const st=await api(text);addTr('bot',st.reply);tpPathRender();tpLog('응답 완료'+(st.transferred?', 상담사 전환':''));$('#vTok').textContent=totIn+totOut;$('#vCost').textContent='₩'+won();
+async function voiceTurn(text){if(chatBusy)return;chatBusy=true;const i=$('#trInterim');if(i)i.remove();addTr('me',text);setOrb('processing','처리 중…','주문/정책 확인','⏳');
+  try{const st=await api(text);chatBusy=false;if(!st){if(callActive)nextListen();return;}voiceFails=0;addTr('bot',st.reply);tpPathRender();tpLog('응답 완료'+(st.transferred?', 상담사 전환':''));$('#vTok').textContent=totIn+totOut;$('#vCost').textContent='₩'+won();
     setOrb('speaking','응답 중…','','');speak(st.reply,()=>{if(callActive)nextListen();else setOrb('','대기','','');});
-    if(st.transferred)addTr('bot','상담사로 전환했습니다');}catch(e){addTr('bot','[오류] '+e.message);setOrb('','오류','다시 시작하세요','');}}
+    if(st.transferred)addTr('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;
+    /* C13: 한 번 실패는 다시 말씀해 달라고 하고 계속 듣는다. 이어서 실패하면 사실대로 알리고 통화를 마친다. */
+    if(!callActive){addTr('bot','[오류] '+e.message+' 다시 보내 주세요.');setOrb('','응답 오류','다시 보내 주세요','');return;}
+    voiceFails++;
+    if(voiceFails>=2){voiceFails=0;endCall();addTr('bot','[오류] '+e.message+' 응답을 받지 못해 통화를 마칩니다. 잠시 후 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','잠시 후 다시 시작하세요','');return;}
+    addTr('bot','[오류] '+e.message+' 다시 한번 말씀해 주세요.');setOrb('','응답 오류','다시 말씀해 주세요','');nextListen();}}
 var tpKeyBuf='',tpLogs=[];
 function tpTab(k){['Keys','Path','Log'].forEach(function(n){var on=n===k;$('#tt'+n).setAttribute('aria-selected',on?'true':'false');$('#tp'+n).hidden=!on;});}
 function tpLog(msg){var d=new Date(),p=function(n){return String(n).padStart(2,'0');};tpLogs.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'  '+msg);if(tpLogs.length>100)tpLogs.shift();$('#tpLogBody').textContent=tpLogs.join('\n');}
@@ -2172,7 +2184,7 @@ function renderAgents(){var g=document.getElementById('agrid');if(!g)return;
 const KB=[['서비스 신청 안내','가입 조건 충족 시 전화나 온라인으로 신청할 수 있습니다. 신분증 등 본인확인 서류가 필요하며, 결과는 문자로 안내합니다.'],['예약 및 접수','고객 요청을 담당 부서와 일정 기준으로 접수하고 배정합니다.'],['본인확인 절차','접수 전 본인확인과 제출 서류 검증 절차를 안내합니다.'],['멤버십 포인트','이용 실적에 따라 포인트가 적립되며, 적립분은 승인 후 반영됩니다.'],['필요 서류 안내','업무별 필요 서류가 다릅니다(신분증, 증빙서류 등). 화면으로 목록을 안내하고, 미비 시 상담사가 보완을 안내합니다.'],['상담사 전환 기준','복잡한 상담, 서류 보완, 상담사 직접 연결 요청 시 AICC Portal 상담사에게 연결합니다.']];
 function filterKb(){const q=($('#kbq').value||'').trim();const list=KB.filter(k=>!q||k[0].includes(q)||k[1].includes(q));
   $('#kbList').innerHTML=list.length?list.map(k=>`<div class="it"><b>${k[0]}</b><span class="summary">${k[1]}</span></div>`).join(''):'<div class="it" style="color:var(--dim)">검색 결과 없음</div>';}
-$('#msg').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+$('#msg').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)send();});/* 한글 조합 중 Enter 는 보내지 않는다(마지막 글자가 따로 한 번 더 가던 것) */
 
 function segPick(b){var c=b.parentNode.children;for(var i=0;i<c.length;i++)c[i].classList.remove('on');b.classList.add('on');if(typeof STAT!=='undefined'&&STAT[curView])STAT[curView]();if(typeof REDRAW!=='undefined'&&REDRAW[curView])REDRAW[curView]();}
 function basisTab(t){['H','C','G'].forEach(function(x){document.getElementById('basis'+x).classList.add('hidden');});document.getElementById('basis'+t.toUpperCase()).classList.remove('hidden');}
