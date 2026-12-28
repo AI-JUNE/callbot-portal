@@ -2552,15 +2552,25 @@ function _kbRows(rows){var add=[],noAns=0,dup=0,seen={},first=true;KB.forEach(fu
   if(first){first=false;if(/^(질문|제목|title|question|faq|q)$/i.test(q)&&(!a||/^(답변|답|내용|answer|a)$/i.test(a)))return;}
   if(!q||!a){noAns++;return;}if(seen[q]){dup++;return;}seen[q]=1;add.push([q,a]);});
  return {add:add,noAns:noAns,dup:dup};}
-function _kbParse(f){return new Promise(function(done){var rd=new FileReader();
+/* C22 CSV·TXT 는 바이트로 읽어 글자를 직접 푼다. 예전에는 readAsBinaryString 으로 읽어 SheetJS 에 넘겼는데,
+   코드 페이지를 주지 않아 엑셀 기본 한글 CSV(CP949)는 깨지고, BOM 없는 UTF-8 도 바이트 단위 글자로 들어갈 수 있었다.
+   순서: UTF-16 BOM → UTF-8(BOM 있든 없든, 틀린 바이트가 있으면 실패) → CP949(euc-kr). 엑셀(.xlsx, .xls)은 예전 그대로. */
+function _kbIsText(f){return /\.(csv|txt|tsv)$/i.test((f&&f.name)||'')||/^text\//.test((f&&f.type)||'');}
+function _kbDecode(buf){var u=new Uint8Array(buf);
+ if(u[0]===0xFF&&u[1]===0xFE)return new TextDecoder('utf-16le').decode(u.subarray(2));
+ if(u[0]===0xFE&&u[1]===0xFF)return new TextDecoder('utf-16be').decode(u.subarray(2));
+ var off=(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF)?3:0;
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(u.subarray(off));}catch(e){}
+ return new TextDecoder('euc-kr').decode(u);}
+function _kbParse(f){return new Promise(function(done){var rd=new FileReader(),asText=_kbIsText(f)&&typeof TextDecoder!=='undefined';
  rd.onerror=function(){toast('파일을 읽지 못했습니다. '+KB_UPLOAD_FMT);done();};
- rd.onload=function(e){try{var wb=XLSX.read(e.target.result,{type:'binary'});var nm=wb&&wb.SheetNames&&wb.SheetNames[0];var ws=nm!=null&&wb.Sheets?wb.Sheets[nm]:null;var rows=ws?XLSX.utils.sheet_to_json(ws,{header:1}):[];var r=_kbRows(rows);
+ rd.onload=function(e){try{var wb=asText?XLSX.read(_kbDecode(e.target.result),{type:'string'}):XLSX.read(e.target.result,{type:'binary'});var nm=wb&&wb.SheetNames&&wb.SheetNames[0];var ws=nm!=null&&wb.Sheets?wb.Sheets[nm]:null;var rows=ws?XLSX.utils.sheet_to_json(ws,{header:1}):[];var r=_kbRows(rows);
    for(var i=r.add.length-1;i>=0;i--)KB.unshift(r.add[i]);
    var skip=[];if(r.noAns)skip.push('질문이나 답변이 빈 줄 '+r.noAns+'건');if(r.dup)skip.push('이미 있는 질문 '+r.dup+'건');
    if(!r.add.length)toast(r.dup?'새로 추가한 지식이 없습니다('+skip.join(', ')+' 건너뜀). 이미 목록에 있는 질문은 다시 넣지 않습니다.':'추가한 지식이 없습니다'+(skip.length?'('+skip.join(', ')+' 건너뜀)':'')+'. '+KB_UPLOAD_FMT);
    else{if(typeof filterKb==='function')filterKb();toast(r.add.length+'건을 지식 목록에 추가했습니다'+(skip.length?'('+skip.join(', ')+' 건너뜀)':'')+'. 이 화면 목록에만 추가되며 새로고침하면 사라집니다.');}
   }catch(err){toast('파일을 읽지 못했습니다. '+KB_UPLOAD_FMT);}done();};
- rd.readAsBinaryString(f);});}
+ if(asText)rd.readAsArrayBuffer(f);else rd.readAsBinaryString(f);});}
 function initPWA(){if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}}}
 /* ===== 알림 센터 ===== */
 var NOTI_LOG=[['대기 콜 1건 발생','방금'],['봇 처리율 72%, 목표 75%','5분 전'],['신규 FAQ 검토 요청','22분 전']].map(function(x){return {msg:x[0],tm:x[1]};});

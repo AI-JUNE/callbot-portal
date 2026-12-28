@@ -101,3 +101,28 @@ def test_library_load_failure_can_be_retried(runs):
     assert r["failToast"] == "파일을 읽는 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 올려 주세요."
     assert r["tries"] == 2 and r["removed"] is True           # 실패한 약속을 붙들고 있지 않다
     assert r["kbLen"] == 6 and r["last"].startswith("5건을 지식 목록에 추가했습니다")
+
+
+# ---- C22: CSV 한글 글자 풀기(CP949, BOM 없는 UTF-8, BOM 있는 UTF-8, UTF-16) ----
+
+@pytest.mark.parametrize("case", ["cp949", "utf8", "utf8bom", "utf16", "texttype"])
+def test_text_files_decode_korean(runs, case):
+    t = runs["text"]
+    r = t[case]
+    assert r["reads"] == ["string"]                       # 바이트를 직접 풀어 글로 넘긴다
+    first = ["환불 기간", "받은 날부터 7일 안에 신청할 수 있습니다."]
+    if case in ("cp949", "texttype"):
+        # 시험을 돌리는 Node 의 euc-kr 풀이기는 확장 한글(똠, 뷁, 쀏 같은 CP949 확장 글자)을 풀지 못한다.
+        # 브라우저의 euc-kr 은 표준(WHATWG)상 CP949 확장까지 풀지만 여기서는 확인할 수 없어 기본 한글 줄만 본다.
+        lines = r["decoded"].split("\r\n")
+        assert lines[:2] == t["expect"].split("\r\n")[:2], case
+        assert r["kb"][0] == first
+    else:
+        assert r["decoded"] == t["expect"], case          # 확장 한글(똠, 뷁, 쀏)까지 같음
+        assert r["kb"] == [first, ["똠방각하 뷁", "확장 한글 쀏"]]
+        assert r["toast"].startswith("2건을 지식 목록에 추가했습니다")
+
+
+def test_excel_files_still_read_as_binary(runs):
+    x = runs["text"]["xlsx"]
+    assert x["reads"] == ["binary"] and x["kbLen"] == 6

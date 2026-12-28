@@ -20,16 +20,20 @@ var _xlsxP=null;
 const scripts=[];
 const document={createElement(){const s={remove(){s.removed=true;}};scripts.push(s);return s;},head:{appendChild(){}}};
 let XLSX;
-const _X={read(data){if(data==='BROKEN')throw new Error('Unsupported file');if(data==='NOSHEET')return {SheetNames:[],Sheets:{}};return {SheetNames:['s'],Sheets:{s:{rows:S.rows[data]}}};},
+const reads=[];
+const _X={read(data,o){reads.push(o&&o.type);if(o&&o.type==='string'){S.texts.push(data);return {SheetNames:['s'],Sheets:{s:{rows:data.split(/\\r?\\n/).filter(Boolean).map((l)=>l.split(','))}}};}
+  if(data==='BROKEN')throw new Error('Unsupported file');if(data==='NOSHEET')return {SheetNames:[],Sheets:{}};return {SheetNames:['s'],Sheets:{s:{rows:S.rows[data]}}};},
   utils:{sheet_to_json(ws){return ws.rows;}}};
-class FileReader{readAsBinaryString(f){setTimeout(()=>{if(f.fail)this.onerror&&this.onerror(new Error('x'));else this.onload({target:{result:f.data}});},0);}}
+class FileReader{readAsBinaryString(f){this.how='binary';setTimeout(()=>{if(f.fail)this.onerror&&this.onerror(new Error('x'));else this.onload({target:{result:f.data}});},0);}
+  readAsArrayBuffer(f){this.how='buffer';setTimeout(()=>{const b=f.bytes;this.onload({target:{result:b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}});},0);}}
 `;
 const tail = `
-return {kbImport,ensureXLSX,KB,toasts,scripts,get filtered(){return filtered;},setX(v){XLSX=v;},X:_X};`;
+return {kbImport,ensureXLSX,KB,toasts,scripts,reads,get filtered(){return filtered;},setX(v){XLSX=v;},X:_X};`;
 
 function env(rows) {
-  const S = { rows };
+  const S = { rows, texts: [] };
   const e = new Function('S', prelude + code + tail)(S);
+  e.S = S;
   return e;
 }
 const ev = (f) => ({ target: { files: f ? [f] : [], value: 'C:\\fakepath\\x.xlsx' } });
@@ -80,6 +84,30 @@ const ev = (f) => ({ target: { files: f ? [f] : [], value: 'C:\\fakepath\\x.xlsx
   e.scripts[1].onload();
   await p2;
   out.libretry = { failToast, tries, removed: !!e.scripts[0].removed, kbLen: e.KB.length, last: e.toasts[e.toasts.length - 1] };
+  // C22 CSV 글자 풀기: 엑셀 기본 한글 CSV(CP949), BOM 없는 UTF-8, BOM 있는 UTF-8, UTF-16(유니코드 텍스트)
+  const TEXT = '질문,답변\r\n환불 기간,받은 날부터 7일 안에 신청할 수 있습니다.\r\n똠방각하 뷁,확장 한글 쀏\r\n';
+  const CP949 = 'c1fab9ae2cb4e4baaf0d0ac8afbad220b1e2b0a32cb9dec0ba20b3afbacec5cd2037c0cf20bec8bfa120bdc5c3bbc7d220bcf620c0d6bdc0b4cfb4d92e0d0a8c63b9e6b0a2c7cf2094ee2cc8aec0e520c7d1b1db2097cf0d0a';
+  const UTF16 = 'fffec8c938bb2c00f5b2c0bc0d000a0058d688bd200030ae04ac2c001bbc40c72000a0b080bd30d1200037007cc7200048c5d0c52000e0c2adcc60d5200018c2200088c7b5c2c8b2e4b22e000d000a0020b629bc01ac58d52000c1bd2c0055d6a5c720005cd500ae20000fc00d000a00';
+  const files = {
+    cp949: { name: 'kb.csv', bytes: Buffer.from(CP949, 'hex') },
+    utf8: { name: 'kb.csv', bytes: Buffer.from(TEXT, 'utf8') },
+    utf8bom: { name: 'KB.CSV', bytes: Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(TEXT, 'utf8')]) },
+    utf16: { name: 'kb.txt', bytes: Buffer.from(UTF16, 'hex') },
+    texttype: { name: 'kb', type: 'text/csv', bytes: Buffer.from(CP949, 'hex') },
+  };
+  out.text = {};
+  for (const k of Object.keys(files)) {
+    e = env(rows);
+    e.setX(e.X);
+    await e.kbImport(ev(files[k]));
+    out.text[k] = { decoded: e.S.texts[0], kb: e.KB.slice(0, 2), toast: e.toasts[e.toasts.length - 1], reads: e.reads.slice() };
+  }
+  // 엑셀 파일은 예전처럼 바이너리로 읽는다
+  e = env(rows);
+  e.setX(e.X);
+  await e.kbImport(ev({ name: 'kb.xlsx', data: 'normal' }));
+  out.text.xlsx = { reads: e.reads.slice(), kbLen: e.KB.length };
+  out.text.expect = TEXT;
   // 다시 봄: 목록 그리기(filterKb)는 올린 글을 이스케이프한다
   const fk = cut('/* C19 다시 봄', "$('#msg')");
   const draw = (kb, q) => new Function('KB', 'Q', `const box={innerHTML:''};const $=(s)=>s==='#kbq'?{value:Q}:box;${fk};filterKb();return box.innerHTML;`)(kb, q);
