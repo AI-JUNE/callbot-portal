@@ -545,6 +545,16 @@ def handle_twilio(p):
         return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
     sess["unheard"] = 0
     _log_call({"from": frm, "ev": "고객발화", "text": user_text})
+    if _is_unclear(user_text):
+        r = _unclear_reply(cid, sess)
+        acts = r["actions"]
+        if acts[-1]["action"] != "dial":
+            return _say_then_record(acts[0]["text"], cid)
+        agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
+        if agent:
+            return _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
+        return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
+    sess["unclear"] = 0
 
     if run_turn:
         sess["messages"].append({"role": "user", "content": user_text})
@@ -636,6 +646,56 @@ def _unheard_reply(cid, sess):
     return _act_transfer()
 
 
+UNCLEAR_LIMIT = 3   # 글자는 잡혔으나 뜻이 없는 말이 연속 이만큼이면 상담사로 넘긴다
+_UNCLEAR_ANSWERS = ("네", "예", "응", "넵", "옙", "넹")   # 한 글자라도 뜻이 있는 답
+_FILLER_RE = re.compile(r"^(음+|어+|아+|에+|으+|흠+|저+|그+|저기|그게|뭐|뭐지|글쎄|글쎄요|그니까|이제)+$")
+UNCLEAR_EXAMPLES = ("말씀하신 내용을 이해하지 못했어요. 주문 확인, 환불, 배송 문의처럼 "
+                    "원하시는 업무를 말씀해 주시거나, 상담사 연결이라고 말씀해 주세요.")
+
+
+def _is_unclear(text):
+    """글자는 잡혔지만 뜻을 알 수 없는 말(자음·모음만, 추임새만, 끊긴 한 글자, 기호)인가.
+
+    업무와 맞는지는 모델이 판단하므로 여기서는 **모델 없이** 알 수 있는 것만 본다.
+    숫자만 있는 말(번호·금액)과 「네/예」 같은 답은 뜻이 있다.
+    """
+    s = re.sub(r"[\s\.,!?~\-…·'\"]+", "", text or "")
+    if not s:
+        return True
+    if re.search(r"\d", s):
+        return False
+    syll = re.findall(r"[가-힣]", s)
+    if not syll:
+        return True            # 자음·모음 조각, 기호, 영문 잡음
+    if len(syll) == 1 and len(s) <= 2:
+        return syll[0] not in _UNCLEAR_ANSWERS
+    return bool(_FILLER_RE.match(s))
+
+
+def _unclear_reply(cid, sess):
+    """뜻을 알 수 없는 말 응답. 1번째는 되묻고, 2번째는 업무를 예로 들며, 3번째는 넘긴다."""
+    n = int(sess.get("unclear") or 0) + 1
+    sess["unclear"] = n
+    already = bool(sess.get("transferred"))
+    if n >= UNCLEAR_LIMIT:
+        sess["transferred"] = True
+    _Session.put(cid, sess)
+    if already:
+        return _act_transfer()
+    if n == 1:
+        return _act_say_then_listen("죄송합니다, 잘 못 알아들었어요. 다시 한번 말씀해 주시겠어요?")
+    if n < UNCLEAR_LIMIT:
+        return _act_say_then_listen(UNCLEAR_EXAMPLES)
+    try:
+        import _engine
+        _engine._esc_enqueue("repeated_fallback", "연속 %d회 뜻을 알 수 없는 말" % n,
+                             sess.get("scenario") or "", _session_ref(cid))
+    except Exception:
+        pass
+    _metric("mark_outcome", cid, "transferred")
+    return _act_transfer()
+
+
 def handle_event(ev):
     cid = ev.get("call_id") or "call"
     if ev["type"] == "answered":
@@ -660,6 +720,9 @@ def handle_event(ev):
         if not user_text:
             return _unheard_reply(cid, sess)
         sess["unheard"] = 0   # 알아들었으면 연속 횟수를 처음부터 센다
+        if _is_unclear(user_text):
+            return _unclear_reply(cid, sess)   # 뜻 없는 말은 모델을 부르지 않는다
+        sess["unclear"] = 0
         sess["messages"].append({"role": "user", "content": user_text})
         if run_turn:
             r = run_turn(sess["messages"], phone=sess.get("phone", ""),

@@ -896,6 +896,8 @@ SPEECH_RULES = {
         ("affirm", "동의 표현 — 2글자 이상만. 1글자 감탄사는 _AFFIRM_TOKENS 어절 일치"),
     ("_engine.py", "_DENY"):
         ("deny", "거절·보류·되묻기 — 넓게 걸리는 쪽이 안전(동의를 놓치면 다시 묻는다)"),
+    ("voice.py", "_FILLER_RE"):
+        ("deny", "추임새만 있는 말(음·어·저기) — 뜻 없는 말로 보고 모델을 부르지 않는다. 동의·거절 판정이 아니다"),
     ("wellbeing.py", "_NEG"):
         ("deny", "부정 표현 — 긍정 규칙(4·5점)을 부정문에서 끈다"),
     ("wellbeing.py", "_POS_IDIOM"):
@@ -1079,6 +1081,8 @@ KEYWORD_TABLES = {
         ("mask", "오탐 낱말(합법적·고소한·고장 신고) — 민감 주제 판정 직전에 가린다"),
     ("disclosure.py", "BANNED"):
         ("match", "금지어 — 화면·문서에 있으면 실패시킨다"),
+    ("voice.py", "_UNCLEAR_ANSWERS"):
+        ("label", "한 글자라도 뜻이 있는 답(네·예·응) — 뜻 없는 말 판정에서 빼는 예외 목록"),
     ("caller_id.py", "EVIDENCE_TYPES"):
         ("label", "발신번호 증빙 종류 — 입력 화이트리스트"),
     ("partners.py", "ROLES"):
