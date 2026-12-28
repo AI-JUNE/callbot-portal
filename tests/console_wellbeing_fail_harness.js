@@ -46,5 +46,8 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
   out.net_spec = await run(async () => { throw new TypeError('Failed to fetch'); }, 'wbSpec');
   out.net_recent = await run(async () => { throw new TypeError('Failed to fetch'); }, 'wbRecent');
   out.not_json = await run(async () => res(504, '<html>Gateway Timeout</html>'));
+  // 받은 답을 그리다가 예외(문항 칸이 이상함): 연결 끊김이라고 하지 않는다
+  out.draw_spec = await run(async () => res(200, { questions: [null] }), 'wbSpec');
+  out.ok_spec = await run(async () => res(200, { mode: 'sim', questions: [{ key: 'mood', text: '기분은 어떠세요?' }] }), 'wbSpec');
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });

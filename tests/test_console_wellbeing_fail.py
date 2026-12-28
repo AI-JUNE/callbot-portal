@@ -67,5 +67,12 @@ def test_network_failure_is_korean(runs, case):
     assert runs[case]["btn"] is False
 
 
+def test_render_error_is_not_called_network_failure(runs):
+    h = runs["draw_spec"]["html"]
+    assert "결과를 받았지만 화면에 보여 주지 못했습니다. 잠시 뒤 다시 시도하세요." in h
+    assert NET not in h and runs["draw_spec"]["btn"] is False
+    assert "기분은 어떠세요?" in runs["ok_spec"]["html"]
+
+
 def test_not_json_reply(runs):
     assert "서버 응답을 해석하지 못했습니다 (HTTP 504)." in runs["not_json"]["html"]

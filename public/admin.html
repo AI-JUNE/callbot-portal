@@ -3039,6 +3039,8 @@ var WB_NET='서버에 연결하지 못했습니다(네트워크 끊김 또는 �
 function wbFail(m,extra){wbSet('<div class="summary" style="color:var(--red)" role="alert"><b>요청을 처리하지 못했습니다</b><br>'+wbEsc(m)+(extra||'')+'</div>');}
 function wbBtns(dis){['wbRunBtn','wbSpecBtn','wbRecentBtn'].forEach(function(i){var b=document.getElementById(i);if(b)b.disabled=!!dis;});}
 function wbJson(r){return r.text().then(function(t){var d=null;try{d=JSON.parse(t);}catch(e){}return {s:r.status,d:d};});}
+var WB_DRAW='결과를 받았지만 화면에 보여 주지 못했습니다. 잠시 뒤 다시 시도하세요.';
+function wbReq(url,opt){return fetch(url,opt).then(wbJson,function(){var e=new Error('net');e.wbNet=true;throw e;});}
 function wbRiskTag(lv){var m={low:['pos','저위험'],mid:['neu','관찰 필요'],high:['neg','위험, 담당자 확인 필요'],unknown:['neu','판정 불가(미응답)']};var v=m[lv]||['neu',String(lv||'')];return '<span class="tag '+v[0]+'">'+wbEsc(v[1])+'</span>';}
 function wbRun(){
   var el=document.getElementById('wbSenior'),err=document.getElementById('wbSeniorErr');
@@ -3051,8 +3053,8 @@ function wbRun(){
   var ch2=document.getElementById('wbCallbackHint');if(ch2)ch2.style.color='';
   wbBtns(true);wbBusy('안부 통화 시뮬레이션 실행 중… (전화망 미경유, 통신비 0원)');
   var body={senior_id:id,profile:prof};if(cb)body.callback_url=cb;
-  fetch('/api/wellbeing/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-    .then(wbJson).then(function(x){
+  wbReq('/api/wellbeing/call',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(x){
       if(!x.d){wbFail('서버 응답을 해석하지 못했습니다 (HTTP '+x.s+').');return;}
       if(x.s>=400){
         var det=(Array.isArray(x.d.details)?x.d.details:[]).map(function(f){f=f||{};return '<li><b>'+wbEsc(f.field)+'</b>: '+wbEsc(f.reason)+'</li>';}).join('');
@@ -3064,7 +3066,7 @@ function wbRun(){
         if(f0&&f0.field==='senior_id'){var se=document.getElementById('wbSeniorErr'),si=document.getElementById('wbSenior');if(se)se.textContent=f0.reason||'';if(si)si.setAttribute('aria-invalid','true');}
         if(x.d.payload)wbRender(x.d,true);return;}
       wbRender(x.d,false);})
-    .catch(function(e){wbFail(WB_NET);})
+    .catch(function(e){wbFail(e&&e.wbNet?WB_NET:WB_DRAW);})
     .then(function(){wbBtns(false);},function(){wbBtns(false);});
 }
 function wbRender(d,append){
@@ -3088,7 +3090,7 @@ function wbRender(d,append){
 }
 function wbSpec(){
   wbBtns(true);wbBusy('문항과 서명 규약을 불러오는 중…');
-  fetch('/api/wellbeing').then(wbJson).then(function(x){
+  wbReq('/api/wellbeing').then(function(x){
     if(!x.d||x.s>=400){wbFail('규약 정보를 불러오지 못했습니다 (HTTP '+x.s+').');return;}
     var d=x.d,qs=(d.questions||[]).map(function(q,i){return '<li>'+wbEsc(q.text)+' <span style="color:var(--mut)">('+wbEsc(q.key)+')</span></li>';}).join('');
     var sg=d.signature||{};
@@ -3097,19 +3099,19 @@ function wbSpec(){
       +'<b>안부 문항</b><ol style="margin:8px 0 12px 20px;font-size:13px">'+(qs||'<li>문항 없음</li>')+'</ol>'
       +'<b>서명 규약</b><div class="hint" style="margin:6px 0 12px">'+wbEsc(sg.algorithm||'')+', 헤더 '+wbEsc(sg.header||'')+' / '+wbEsc(sg.timestamp_header||'')+'</div>'
       +'<b>샘플 페이로드</b><pre style="background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px;overflow:auto;margin-top:6px">'+wbEsc(JSON.stringify(d.sample||{},null,2))+'</pre>');
-  }).catch(function(e){wbFail(WB_NET);})
+  }).catch(function(e){wbFail(e&&e.wbNet?WB_NET:WB_DRAW);})
    .then(function(){wbBtns(false);},function(){wbBtns(false);});
 }
 function wbRecent(){
   wbBtns(true);wbBusy('최근 실행 이력 조회 중…');
-  fetch('/api/wellbeing?op=recent').then(wbJson).then(function(x){
+  wbReq('/api/wellbeing?op=recent').then(function(x){
     if(!x.d||x.s>=400){wbFail('이력을 불러오지 못했습니다 (HTTP '+x.s+').');return;}
     var rs=x.d.recent||[];
     if(!rs.length){wbSet('<div class="summary">기록된 실행이 없습니다. 이력은 서버 인스턴스 메모리에만 남으므로 재배포 후에는 비어 있습니다. 위에서 <b>안부 전화 실행</b>을 먼저 눌러보세요.</div>');return;}
     var rows=rs.map(function(r){return '<tr><td>'+wbEsc(r.ts)+'</td><td>'+wbEsc(r.senior_id)+'</td><td>'+wbRiskTag(r.risk_level)+'</td><td>'+(r.answered?'응답':'미응답')+'</td><td><code>'+wbEsc(r.raw_ref)+'</code></td></tr>';}).join('');
     wbSet('<div class="hint" style="margin-bottom:8px">최근 실행 '+rs.length+'건 (인스턴스 메모리). 영속 보관은 연동 저장소 몫입니다.</div>'
       +'<table><thead><tr><th>시각</th><th>대상자</th><th>위험도</th><th>응답</th><th>raw_ref</th></tr></thead><tbody>'+rows+'</tbody></table>');
-  }).catch(function(e){wbFail(WB_NET);})
+  }).catch(function(e){wbFail(e&&e.wbNet?WB_NET:WB_DRAW);})
    .then(function(){wbBtns(false);},function(){wbBtns(false);});
 }
 function dcEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
