@@ -94,7 +94,8 @@ class TestGuardStaysClosedOnQuestion(unittest.TestCase):
 
     def confirm(self, utterance, amount=1000):
         m = engine._mem([{"role": "user", "content": utterance}])
-        m.update(awaiting=True, quoted_amount=amount, max_refund=amount)
+        m.update(awaiting=True, quoted_amount=amount, max_refund=amount,
+                 quoted_order="A-1", policy=True)   # C32 견적 주문번호·정책 결과
         return engine._guard("confirm_refund",
                              {"order_id": "A-1", "refund_amount": amount,
                               "user_confirmed": True}, m)

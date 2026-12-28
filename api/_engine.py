@@ -185,7 +185,8 @@ def _sys(phone):
     return ("너는 온라인몰 고객센터 콜봇 CS 상담원이다. 한국어 통화체로 1~2문장, 한 번에 한 질문. 정중하고 또렷하게.\n"
             f"발신번호:{phone}\n주요 업무: 주문/배송 조회, 반품·교환·환불 접수. "
             "규칙:(1)주문/정책/금액은 반드시 툴 결과만 인용, 임의로 지어내지 말 것 "
-            "(2)환불·교환은 고객이 금액·조건 듣고 명시 동의한 직후에만 user_confirmed=true로 호출 "
+            "(2)환불·교환은 고객이 금액·조건 듣고 명시 동의한 직후에만 user_confirmed=true로 호출. "
+            "환불은 get_refund_policy 로 가능 여부를 먼저 보고, 견적을 낸 주문번호 그대로 확정 "
             "(3)한도초과/정책외/반복실패/상담원요청 시 escalate_to_agent "
             "(4)대기 순번·대기시간·소요일수처럼 툴이 알려주지 않은 수치는 말하지 않는다"
             "(모르면 '확인되는 대로 안내드리겠습니다'로 안내).")
@@ -252,11 +253,29 @@ def normalize_scenario(value, default=None):
 # 손님은 아직 금액을 듣지 못했다. 이때 남아 있는 `affirm` 은 금액을 듣기 **전** 말
 # (「어제 산 거 환불해 주세요」)에서 나온 것이라 그 금액에 대한 동의가 아니다.
 # 고치기 전에는 첫마디 한 번에 견적과 확정이 같은 턴에 이어져 환불이 접수됐다.
-_MEM_KEYS=("order_id","max_refund","quoted_amount","awaiting","affirm","transferred","quote_unheard")
+# C32 `policy`: 환불 정책 조회 결과(None=보지 않음, True=가능, False=불가).
+#     `quoted_order`: 견적을 낸 주문번호 — 확정의 주문번호가 이것과 같아야 한다.
+_MEM_KEYS=("order_id","max_refund","quoted_amount","awaiting","affirm","transferred","quote_unheard",
+           "policy","quoted_order")
 
 def _mem_blank():
     return {"order_id":None,"max_refund":None,"quoted_amount":None,"awaiting":False,"affirm":False,"transferred":False,
-            "quote_unheard":False}
+            "quote_unheard":False,"policy":None,"quoted_order":None}
+
+def _note_policy(m,o):
+    """정책 결과를 기억에 적는다. `eligible` 칸이 없는 응답(연동 오류 등)은 아무것도 바꾸지 않는다."""
+    if "eligible" not in o: return
+    ok=o.get("eligible") is True
+    m["policy"]=ok
+    m["max_refund"]=o.get("max_refund") if ok else None
+
+def _note_quote(m,o):
+    """견적 결과를 기억에 적는다. 금액이 없는 견적(못 찾은 상품, 연동 오류)은 앞 견적 금액을
+    남기지 않는다 — 남기면 손님이 방금 들은 것과 다른 옛 금액으로 확정이 열린다(C32)."""
+    m["awaiting"]=True; m["quote_unheard"]=True
+    m["quoted_amount"]=o.get("refund_amount")
+    oid=o.get("order_id")
+    m["quoted_order"]=oid if isinstance(oid,str) and oid.strip() else None
 
 def _mem_prior(prior):
     """**접혀 넘어온** 가드 기억을 받아들인다(32차). 읽을 수 없으면 유실로 표시한다.
@@ -296,10 +315,8 @@ def _mem(messages,prior=None):
             if not isinstance(o,dict): o={}
             n=x.get("name")
             if n=="lookup_recent_order" and o.get("found"): m["order_id"]=o.get("order_id")
-            if n=="get_refund_policy" and o.get("eligible"): m["max_refund"]=o.get("max_refund")
-            if n=="quote_refund":
-                m["awaiting"]=True; m["quote_unheard"]=True
-                if o.get("refund_amount") is not None: m["quoted_amount"]=o.get("refund_amount")
+            if n=="get_refund_policy": _note_policy(m,o)
+            if n=="quote_refund": _note_quote(m,o)
             # 가드가 **막은** 확정(`{"blocked":...}`)은 접수가 아니므로 견적을 지우지 않는다(C31).
             # 지우면 「견적 → 같은 턴 확정 막힘 → 다음 턴 손님 「네」」라는 정상 흐름이
             # 견적 없는 확정으로 읽혀 상담사로 넘어간다.
@@ -372,12 +389,19 @@ def _guard(name,inp,m):
         qa=_amount(q)
         if qa is None: return False,"견적 금액 확인 불가(견적 결과에 금액 없음)",True
         if a!=qa: return False,f"견적 금액과 불일치(확정 {a} ≠ 견적 {qa})",True
+        # C32 견적을 낸 주문과 같은 주문이어야 한다(다른 주문번호로 같은 금액 확정 금지).
+        qo=m.get("quoted_order"); io=inp.get("order_id")
+        if not isinstance(qo,str) or not qo.strip(): return False,"견적 주문번호 확인 불가",True
+        if not isinstance(io,str) or io.strip()!=qo.strip(): return False,"견적 주문번호와 불일치",True
+        # C32 정책을 보지 않았으면 막는다(넘기지 않는다 — 정책을 조회하고 다시 부를 수 있다).
+        # 정책이 불가라고 했으면 막고 상담사로 넘긴다.
+        if m.get("policy") is None: return False,"환불 정책 미확인(get_refund_policy 먼저)",False
+        if m.get("policy") is not True: return False,"환불 정책상 불가",True
         # 정책 한도 초과 → 상담사 전환
-        mx=m["max_refund"]
-        if mx is not None:
-            mxa=_amount(mx)
-            if mxa is None: return False,"정책 한도 확인 불가(형식 오류)",True
-            if a>mxa: return False,f"한도 초과({a}>{mxa})",True
+        # C32 정책이 가능이라면서 한도가 없거나 읽을 수 없으면 확정하지 않는다(예전에는 없으면 건너뜀).
+        mxa=_amount(m.get("max_refund"))
+        if mxa is None: return False,"정책 한도 확인 불가",True
+        if a>mxa: return False,f"한도 초과({a}>{mxa})",True
         return True,"",False
     if name=="request_redelivery" and not m["affirm"]: return False,"재배달도 동의 후",False
     return True,"",False
@@ -643,10 +667,14 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                     tk=_esc_enqueue(_r,c["args"].get("summary",""),scenario,session_ref)
                     log.append(_esc_log(tk,(tk or {}).get("reason") or _r))
                 if c["name"]=="lookup_recent_order" and out.get("found"): mem["order_id"]=out.get("order_id")
-                if c["name"]=="get_refund_policy" and out.get("eligible"): mem["max_refund"]=out.get("max_refund")
-                if c["name"]=="quote_refund":
-                    mem["awaiting"]=True; mem["quote_unheard"]=True
-                    if out.get("refund_amount") is not None: mem["quoted_amount"]=out.get("refund_amount")
+                if c["name"]=="get_refund_policy" and isinstance(out,dict): _note_policy(mem,out)
+                if c["name"]=="quote_refund" and isinstance(out,dict):
+                    # 견적 결과에 주문번호가 없으면 견적을 부른 주문번호를 붙여 둔다(C32) —
+                    # 이력만으로 다음 턴의 가드가 「견적 낸 주문」을 알 수 있게(`_mem` 이 같은 칸을 읽는다).
+                    # 고객사 응답에 새 칸을 요구하지 않는다.
+                    if "order_id" not in out and isinstance(c["args"],dict):
+                        out=dict(out,order_id=c["args"].get("order_id"))
+                    _note_quote(mem,out)
                 if c["name"] in ("confirm_refund","request_redelivery"):
                     # C31 접수가 통과하면 견적을 바로 닫는다 — 같은 턴에 확정을 또 부르면
                     # 예전에는 awaiting 이 그대로라 2건 접수됐다. `_mem` 이 이력에서 하는 것과 같다.

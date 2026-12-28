@@ -235,7 +235,9 @@ class TestDemoSourceMarker(unittest.TestCase):
     def test_dispatch_marks_demo_data(self):
         for tool in ("lookup_recent_order", "get_refund_policy", "quote_refund",
                      "confirm_refund", "request_redelivery", "escalate_to_agent"):
-            out = self.b.dispatch(tool, {"order_id": "x", "missing_items": [],
+            # C32: 빈 상품 목록 견적은 이제 오류(no_items)라 데모 표시가 붙지 않으므로 실제 상품을 넣음
+            out = self.b.dispatch(tool, {"order_id": "x",
+                                         "missing_items": [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 1}],
                                          "items": [], "refund_amount": 1,
                                          "user_confirmed": True, "reason": "r",
                                          "summary": "s", "issue_type": "missing"})

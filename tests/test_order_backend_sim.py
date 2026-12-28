@@ -128,20 +128,42 @@ class TestDemo(Base):
         r = self.b.quote_refund({"missing_items": [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 1}]})
         self.assertEqual(r, {"refund_amount": 159000, "currency": "KRW"})
 
+    # C32(12-29): 아래 세 시험은 예전에 산 수량보다 많은 수량(2개 산 적 없는 상품 2개 → 318,000원),
+    # 못 찾은 상품 0원, 상품 없음 0원을 고정했다. 0원·부풀린 금액도 「견적」이라 손님에게
+    # 그 금액으로 안내됐다. 이제 금액을 매길 수 없으면 까닭을 담은 오류를 돌려주므로 바꿨다.
     def test_quote_qty_multiplies_and_default_qty(self):
-        r = self.b.quote_refund({"missing_items": [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 2}]})
-        self.assertEqual(r["refund_amount"], 318000)
+        b = order_backend.DemoOrderBackend(order={"order_id": "T-1", "items": [
+            {"name": "사과", "qty": 3, "price": 1000}]})
+        self.assertEqual(b.quote_refund({"missing_items": [{"name": "사과", "qty": 2}]})["refund_amount"], 2000)
+        self.assertEqual(b.quote_refund({"missing_items": [{"name": "사과"}]})["refund_amount"], 1000)
         r = self.b.quote_refund({"missing_items": [{"name": "[생방송] 한우 1++ 선물세트 1.6kg"}]})
         self.assertEqual(r["refund_amount"], 159000)
 
-    def test_quote_unknown_item_is_zero(self):
-        # LLM 이 지어낸 상품명은 0원 — 존재하지 않는 상품에 금액을 매기지 않는다
+    def test_quote_unknown_item_is_not_zero_but_not_found(self):
         r = self.b.quote_refund({"missing_items": [{"name": "다이아몬드", "qty": 3}]})
-        self.assertEqual(r["refund_amount"], 0)
+        self.assertEqual(r["error"], "item_not_found")
+        self.assertNotIn("refund_amount", r)
+        r = self.b.quote_refund({"missing_items": [{"name": "한우 선물세트", "qty": 1}]})
+        self.assertEqual(r["not_found"], ["한우 선물세트"])
 
     def test_quote_no_items(self):
-        self.assertEqual(self.b.quote_refund({})["refund_amount"], 0)
-        self.assertEqual(self.b.quote_refund({"missing_items": None})["refund_amount"], 0)
+        for inp in ({}, {"missing_items": None}, {"missing_items": []}, {"missing_items": "한우"}):
+            r = self.b.quote_refund(inp)
+            self.assertEqual(r["error"], "no_items", inp)
+            self.assertNotIn("refund_amount", r)
+
+    def test_c32_quote_qty_must_be_between_one_and_bought(self):
+        name = "[생방송] 한우 1++ 선물세트 1.6kg"
+        for q in (3, 0, -1, "1", 1.5, True, None):
+            r = self.b.quote_refund({"missing_items": [{"name": name, "qty": q}]})
+            self.assertEqual(r.get("error"), "invalid_qty", q)
+            self.assertNotIn("refund_amount", r)
+        # 같은 상품을 두 줄로 나눠 불러도 합쳐서 산 수량(1)을 넘으면 막는다
+        r = self.b.quote_refund({"missing_items": [{"name": name, "qty": 1}, {"name": name, "qty": 1}]})
+        self.assertEqual(r["error"], "invalid_qty")
+        # 오류 응답에는 데모 출처 표시가 붙지 않고, 뜻밖의 줄 모양에도 터지지 않는다
+        r = self.b.dispatch("quote_refund", {"missing_items": ["한우", 3]})
+        self.assertEqual(r["error"], "item_not_found")
 
     def test_confirm_redelivery_escalate_shapes(self):
         c = self.b.confirm_refund({"order_id": "x", "refund_amount": 1, "user_confirmed": True})

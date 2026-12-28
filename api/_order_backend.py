@@ -148,9 +148,37 @@ class DemoOrderBackend(OrderBackend):
         }
 
     def quote_refund(self, inp):
-        pm = {i["name"]: i["price"] for i in self.order["items"]}
-        items = inp.get("missing_items", []) or []
-        total = sum(pm.get(it.get("name"), 0) * int(it.get("qty", 1)) for it in items)
+        """견적. 금액을 매길 수 없으면 0원이 아니라 **까닭을 담은 오류**를 돌려준다(C32).
+
+        예전에는 못 찾은 상품(「한우 선물세트」처럼 이름이 조금만 달라도)은 0원,
+        수량 -1 은 음수 금액, 1개 산 상품을 3개로 부르면 3배 금액이 그대로 견적이 됐다.
+        수량은 1 이상, 같은 상품을 여러 줄로 나눠 불러도 합쳐서 산 수량 이하여야 한다.
+        오류 응답에는 `refund_amount` 가 없으므로 엔진 가드가 확정을 막는다.
+        """
+        bought = {}
+        for i in self.order["items"]:
+            p = bought.setdefault(i["name"], {"price": i["price"], "qty": 0})
+            p["qty"] += i["qty"]
+        items = inp.get("missing_items")
+        if not isinstance(items, list) or not items:
+            return {"error": "no_items", "detail": "환불할 상품이 없습니다"}
+        asked, not_found, bad_qty = {}, [], []
+        for it in items:
+            name = it.get("name") if isinstance(it, dict) else None
+            if not isinstance(name, str) or name not in bought:
+                not_found.append(name if isinstance(name, str) else str(name)); continue
+            q = it.get("qty", 1)
+            if isinstance(q, bool) or not isinstance(q, int) or q < 1:
+                bad_qty.append(name); continue
+            asked[name] = asked.get(name, 0) + q
+        bad_qty += [n for n, q in asked.items() if q > bought[n]["qty"] and n not in bad_qty]
+        if not_found:
+            return {"error": "item_not_found", "not_found": not_found,
+                    "detail": "주문에 없는 상품입니다. 주문 상품 이름으로 다시 확인해야 합니다"}
+        if bad_qty:
+            return {"error": "invalid_qty", "invalid_qty": bad_qty,
+                    "detail": "수량은 1개 이상, 주문한 수량 이하여야 합니다"}
+        total = sum(bought[n]["price"] * q for n, q in asked.items())
         return {"refund_amount": total, "currency": "KRW"}
 
     def confirm_refund(self, inp):

@@ -246,13 +246,20 @@ class TestWiring(Base):
 class TestGuardMemorySurvivesTrimming(Base):
     def history_with_quote(self, pad):
         """오래된 견적(15,900원) + 그 뒤로 잡담 pad 건 + 확정 동의."""
+        # C32(12-29): 확정은 정책을 본 뒤, 견적 낸 주문번호와 같아야 하므로 정책 결과와
+        # 견적의 주문번호(엔진이 붙이는 칸)를 이력에 더했다. 시험이 보는 것(창 밖 견적 기억)은 그대로.
         return ([{"role": "user", "content": "환불해 주세요"},
                  {"role": "assistant", "content": "",
-                  "tool_calls": [{"id": "quote_refund", "name": "quote_refund",
+                  "tool_calls": [{"id": "get_refund_policy", "name": "get_refund_policy",
+                                  "input": {}},
+                                 {"id": "quote_refund", "name": "quote_refund",
                                   "input": {}}]},
+                 {"role": "tool", "tool_call_id": "get_refund_policy",
+                  "name": "get_refund_policy",
+                  "content": "{\"eligible\": true, \"max_refund\": 159000}"},
                  {"role": "tool", "tool_call_id": "quote_refund",
                   "name": "quote_refund",
-                  "content": "{\"refund_amount\": 15900}"}]
+                  "content": "{\"refund_amount\": 15900, \"order_id\": \"A\"}"}]
                 + self.talk(pad, text="그리고요")
                 + [{"role": "user", "content": "네 동의합니다"}])
 
@@ -320,7 +327,8 @@ class TestGuardMemorySurvivesTrimming(Base):
                     "tool_calls": [{"id": "quote_refund", "name": "quote_refund",
                                     "input": {}}]},
                    {"role": "tool", "tool_call_id": "quote_refund",
-                    "name": "quote_refund", "content": "{\"refund_amount\": 99000}"},
+                    "name": "quote_refund",
+                    "content": "{\"refund_amount\": 99000, \"order_id\": \"A\"}"},   # C32 주문번호
                    {"role": "user", "content": "네 동의합니다"}])
 
     def test_the_policy_limit_is_remembered_after_it_leaves_the_window(self):
@@ -497,7 +505,7 @@ class TestTrimHistory(Base):
         self.assertNotIn("lost", mem)
 
     def test_unknown_keys_in_the_prior_are_ignored(self):
-        """바깥 값이 섞여도 가드가 보는 칸은 등록된 6개뿐이다."""
+        """바깥 값이 섞여도 가드가 보는 칸은 등록된 칸(`_MEM_KEYS`)뿐이다."""
         mem = engine._mem([], prior={"quoted_amount": 500, "조작": "x",
                                      "awaiting": "예"})
         self.assertEqual(mem["quoted_amount"], 500)
@@ -519,7 +527,9 @@ class TestTrimHistory(Base):
         r = engine.run_turn([{"role": "user", "content": "네 동의합니다"}],
                             scenario="refund",
                             mem_prior={"quoted_amount": 15900, "awaiting": True,
-                                       "max_refund": 20000})
+                                       "max_refund": 20000,
+                                       # C32 견적 주문번호·정책 결과도 접혀 넘어온다
+                                       "quoted_order": "A", "policy": True})
         self.assertEqual([a["decision"] for a in r["audit"]], ["allow"])
 
     def test_run_turn_blocks_when_the_folded_memory_is_unreadable(self):

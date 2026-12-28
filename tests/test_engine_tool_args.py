@@ -90,10 +90,16 @@ class TestGuardNeverRaises(NoNetwork):
         self.assertFalse(ok)
 
     def test_dict_args_still_work(self):
-        m = mem(affirm=True, awaiting=True, quoted_amount=1000, max_refund=1000)
+        # C32(12-29): 확정은 견적 낸 주문번호와 같아야 하고 정책을 본 뒤여야 한다 —
+        # 예전 시험은 주문번호 없이 통과했다. 같은 주문번호를 넣어 통과를 보고, 빠지면 막힘을 본다.
+        m = mem(affirm=True, awaiting=True, quoted_amount=1000, max_refund=1000,
+                quoted_order="A-1", policy=True)
+        ok, reason, _e = engine._guard("confirm_refund",
+                                       {"order_id": "A-1", "refund_amount": 1000, "user_confirmed": True}, m)
+        self.assertTrue(ok, reason)
         ok, reason, _e = engine._guard("confirm_refund",
                                        {"refund_amount": 1000, "user_confirmed": True}, m)
-        self.assertTrue(ok, reason)
+        self.assertFalse(ok); self.assertIn("주문번호", reason)
 
 
 # ==========================================================================
