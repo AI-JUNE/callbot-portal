@@ -1570,7 +1570,7 @@ async function nluSim(){var q=(document.getElementById('nluIn').value||'').trim(
 /* API 오류 봉투에서 사람이 읽을 문구만 꺼낸다(빈 결과로 숨기지 않는다) */
 function _apiErr(j,r){var e=j&&j.error;if(e&&typeof e==='object')e=e.message||e.code;return String(e||('HTTP '+(r&&r.status)));}
 /* C14: AI 분석(/api/assist) 요청. 연결 끊김, JSON 아닌 답, 오류 봉투, 형식이 깨진 답(raw), 빈 결과는 한국어 문구로 던진다. need: 이 중 하나라도 값이 있어야 하는 칸 */
-function _aHas(v){return v!==undefined&&v!==null&&v!==''&&!(Array.isArray(v)&&!v.length);}
+function _aHas(v){if(typeof v==='string')return !!v.trim();if(Array.isArray(v))return v.some(_aHas);return v!==undefined&&v!==null;}
 async function _assistReq(body,need){var r=null,j=null;
  try{r=await fetch('/api/assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw new Error('서버에 연결하지 못했습니다.');}
  try{j=await r.json();}catch(e){j=null;}
@@ -2626,8 +2626,13 @@ function batchCsv(){var r=(_bcCur&&_bcCur.results)||[];
   document.body.appendChild(a);a.click();
   setTimeout(function(){try{URL.revokeObjectURL(a.href);a.parentNode.removeChild(a);}catch(e){}},1000);
   toast('배치 결과 CSV 내보내기, '+r.length+'건');}catch(e){toast('CSV 내보내기 실패, '+e.message);}}
-async function runBatch(){var btn=document.getElementById('batchBtn'),el=document.getElementById('batchBody');if(!el)return;var scn=(typeof curScn!=='undefined'?curScn:'refund');var cases=_batchCases(scn);_bcCur={scn:scn,cases:cases};
+/* C15 다시 봄: 「검증+배치」(fullCheck)는 단추를 거치지 않으므로 실행 중이면 새로 시작하지 않는다(표가 섞이고 요청이 두 배가 되던 것) */
+var _batchBusy=false;
+async function runBatch(){var btn=document.getElementById('batchBtn'),el=document.getElementById('batchBody');if(!el)return;
+ if(_batchBusy){toast('배치 테스트가 실행 중입니다. 끝난 뒤 다시 눌러 주세요.');return;}
+ var scn=(typeof curScn!=='undefined'?curScn:'refund');var cases=_batchCases(scn);_bcCur={scn:scn,cases:cases};
  if(!cases.length){toast(({ko:'테스트 케이스가 없습니다. 대본 단계에 고객 발화 예시를 추가하세요',en:'No test cases. Add customer utterance examples',ja:'テストケースがありません'})[LANG]||'테스트 케이스가 없습니다');return;}
+ _batchBusy=true;
  if(btn){btn.disabled=true;btn.textContent='실행 중…';}el.innerHTML='<tr><td colspan="5" style="color:var(--dim)">배치 실행 중…</td></tr>';
  /* C15: 통과 수는 rows 의 ok 로 센다(봇 답에 「통과」 글자가 있어도 실패는 실패). 답을 못 받은 건(연결 끊김, 서버 오류, 429, JSON 아닌 답, 빈 답)은 「확인 못 함」으로 실패와 나눈다 */
  var out=[],rows=[];try{for(var i=0;i<cases.length;i++){var c=cases[i],reply='',ok=false,err='',unk=false;
@@ -2642,7 +2647,10 @@ async function runBatch(){var btn=document.getElementById('batchBtn'),el=documen
   rows.push({n:i+1,u:c[0],src:c[2]||'',kw:c[1]||soft,mode:c[1]?'엄격':(soft?'참고':''),reply:full,err:err,ok:ok,unk:unk,warn:!!(ok&&softMiss)});
   out.push('<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+(c[2]?' <span class="tag" title="대본 단계에서 자동 생성">자동 '+esc(c[2])+'</span>':'')+'</td><td>'+_kwCell(i,c)+'</td><td>'+(err?'<span style=\"color:var(--red)\">'+esc(err)+'</span>':esc(reply))+'</td><td><span class="tag '+(ok?'pos':(unk?'neu':'neg'))+'">'+lab+'</span>'+(ok&&softMiss?' <span class="tag" title="추론 키워드 «'+esc(soft)+'» 가 응답에 없습니다(참고용이며 실패는 아닙니다)">키워드</span>':'')+'</td></tr>');
   el.innerHTML=out.join('')+'<tr><td colspan="5" style="color:var(--dim)">…'+(cases.length-i-1)+'건 남음</td></tr>';}}
- finally{if(btn){btn.disabled=false;btn.textContent='배치 실행';}}
+ catch(e){/* C15 다시 봄: 도중에 멈추면 「…n건 남음」을 그대로 두지 않고 멈췄다고 알린다(판정한 건까지만 남김) */
+  el.innerHTML=out.join('')+'<tr><td colspan="5" style="color:var(--red)">배치 테스트가 '+rows.length+'/'+cases.length+'건에서 멈췄습니다. 다시 실행해 주세요.</td></tr>';
+  toast('배치 테스트가 '+rows.length+'/'+cases.length+'건에서 멈췄습니다. 다시 실행해 주세요.');return;}
+ finally{_batchBusy=false;if(btn){btn.disabled=false;btn.textContent='배치 실행';}}
  var pass=rows.filter(function(x){return x.ok;}).length,unkN=rows.filter(function(x){return x.unk;}).length,failN=rows.length-pass-unkN;
  el.innerHTML=out.join('')+(unkN?'<tr><td colspan="5" style="color:var(--dim)">답을 받지 못한 '+unkN+'건은 판정하지 않았습니다. 잠시 뒤 배치를 다시 실행해 주세요.</td></tr>':'');
  _batchLast={scn:scn,pass:pass,fail:failN,unk:unkN,total:cases.length,at:new Date()};_bvBatchLine();try{_bcCur.results=rows;}catch(e){}
@@ -2731,8 +2739,10 @@ function renderSysHeat(){var el=document.getElementById('sysHeat');if(!el||typeo
  var h='<table style="font-size:11px;min-width:520px"><thead><tr><th></th>'+cols.map(function(c){return '<th style="text-align:center;padding:6px 8px">'+c+'</th>';}).join('')+'</tr></thead><tbody>';
  for(var r=0;r<hrs.length;r++){h+='<tr><td style="font-weight:700;padding:5px 8px">'+hrs[r]+'시</td>';for(var c=0;c<cols.length;c++){var isErr=c%2===1,mx=isErr?2:5,v=Math.floor(rng()*(mx+1)),al=v/(mx||1),bg=v?(isErr?'rgba(210,58,90,'+(0.14+al*0.68)+')':'rgba(196,125,18,'+(0.10+al*0.6)+')'):'transparent',cl=(v&&al>0.6)?'#fff':'inherit';h+='<td style="text-align:center;padding:5px 8px;background:'+bg+';color:'+cl+';border-radius:4px">'+v+'</td>';}h+='</tr>';}h+='</tbody></table>';el.innerHTML=h;}
 async function reportSummary(){var el=document.getElementById('repSum');if(!el)return;el.innerHTML=(typeof skel==='function')?skel(3):'생성 중…';
- var t=DAYS.slice(0,7),tin=t.reduce(function(a,d){return a+d.inTot;},0),tout=t.reduce(function(a,d){return a+d.outTot;},0),d0=DAYS[0],proc=Math.round((d0.inRes[0]+d0.inRes[1])/d0.inTot*100),svc=_sumArr(_selDays('1주일전'),'svc');
- var text='최근 7일 인바운드 '+tin.toLocaleString()+'콜, 아웃바운드 '+tout.toLocaleString()+'콜. 오늘 봇 처리율 '+proc+'%, 상담사 전환 '+d0.inRes[4]+'건. 서비스 유형: 주문조회 '+svc[0]+', 반품, 교환 '+svc[2]+', 결제문의 '+svc[4]+'.';
+ /* C14 다시 봄: 지표가 없거나 오늘 인입이 0건이면 처리율을 NaN, Infinity 로 쓰지 않고 요약을 요청하지 않는다 */
+ if(typeof DAYS==='undefined'||!DAYS.length||!DAYS[0]){el.innerHTML='<div class="summary">요약할 운영 지표가 없습니다. 통화가 쌓인 뒤 다시 눌러 주세요.</div>';return;}
+ var t=DAYS.slice(0,7),tin=t.reduce(function(a,d){return a+(+d.inTot||0);},0),tout=t.reduce(function(a,d){return a+(+d.outTot||0);},0),d0=DAYS[0],r0=d0.inRes||[],proc=(+d0.inTot>0)?Math.round(((+r0[0]||0)+(+r0[1]||0))/d0.inTot*100)+'%':'없음(오늘 인입 0건)',svc=_sumArr(_selDays('1주일전'),'svc')||[];
+ var text='최근 7일 인바운드 '+tin.toLocaleString()+'콜, 아웃바운드 '+tout.toLocaleString()+'콜. 오늘 봇 처리율 '+proc+', 상담사 전환 '+(+r0[4]||0)+'건. 서비스 유형: 주문조회 '+(+svc[0]||0)+', 반품, 교환 '+(+svc[2]||0)+', 결제문의 '+(+svc[4]||0)+'.';
  var why='';
  try{var dd=await _assistReq({task:'summary',text:'다음 콜센터 운영 지표를 임원 보고용으로 요약하라. '+text},['summary']);
    el.innerHTML='<div class="summary"><b>AI 요약</b> '+esc(String(dd.summary))+'</div>'+(Array.isArray(dd.points)?dd.points:[]).map(function(p){return '<div class="summary" style="margin-top:3px">• '+esc(String(p))+'</div>';}).join('')+(dd.action?'<div class="summary" style="margin-top:6px"><b>제언</b> '+esc(String(dd.action))+'</div>':'');return;}catch(e){why=e&&e.message||'';}

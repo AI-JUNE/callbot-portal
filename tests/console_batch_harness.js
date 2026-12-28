@@ -37,6 +37,7 @@ function env(impl) {
 }
 const okJ = (j) => ({ ok: true, status: 200, json: async () => j });
 const msgOf = (o) => JSON.parse(o.body).messages[0].content;
+const ALL = '반품 환불 상담 확인 택배 안내입니다';
 
 (async () => {
   const out = {};
@@ -83,6 +84,30 @@ const msgOf = (o) => JSON.parse(o.body).messages[0].content;
   e.el('batchBody');
   await e.runBatch();
   out.not_json_200 = e.cur.results.map((r) => r.err);
+
+  // 실행 중에 또 누름(검증+배치 포함): 두 번째는 시작하지 않고, 끝나면 다시 된다
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  e = env(async () => { await gate; return okJ({ reply: ALL }); });
+  e.el('batchBody');
+  const first = e.runBatch();
+  await e.runBatch();
+  const busyToast = e.toasts[e.toasts.length - 1];
+  release();
+  await first;
+  const callsAfter = e.F.calls;
+  await e.runBatch();
+  out.overlap = { busyToast, callsAfter, callsAgain: e.F.calls, last: e.toasts[e.toasts.length - 1], rows: e.cur.results.length };
+
+  // 도중 멈춤: 세 번째 답을 읽다가 예외 — 「…n건 남음」으로 남지 않고 단추가 돌아온다
+  let n = 0;
+  e = env(async () => { n++; if (n === 3) return okJ({ get reply() { throw new Error('boom'); } }); return okJ({ reply: ALL }); });
+  e.el('batchBody');
+  await e.runBatch();
+  out.stopped = { body: e.el('batchBody').innerHTML, toast: e.toasts[e.toasts.length - 1], btn: e.el('batchBtn').disabled, again: null };
+  n = 100;
+  await e.runBatch();
+  out.stopped.again = e.toasts[e.toasts.length - 1];
 
   // 한국 날짜: UTC 2026-12-28 20:00 은 한국 12-29 05:00
   const now = Date.now;

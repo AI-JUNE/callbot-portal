@@ -84,6 +84,23 @@ def test_all_pass_and_edited_keyword_kept(runs):
     assert 'value="택배"' in a["body"] and "checked" in a["body"]
 
 
+def test_second_run_while_running_does_not_start(runs):
+    """다시 봄(12-29): 「검증+배치」는 단추를 거치지 않아 실행 중에 또 돌면 요청이 두 배, 표가 섞였다."""
+    o = runs["overlap"]
+    assert o["busyToast"] == "배치 테스트가 실행 중입니다. 끝난 뒤 다시 눌러 주세요."
+    assert o["callsAfter"] == 5
+    assert o["callsAgain"] == 10 and o["last"] == "배치 테스트 5/5 통과" and o["rows"] == 5
+
+
+def test_stopped_midway_says_so_and_recovers(runs):
+    s = runs["stopped"]
+    assert "건 남음" not in s["body"]
+    assert "배치 테스트가 2/5건에서 멈췄습니다. 다시 실행해 주세요." in s["body"]
+    assert s["toast"] == "배치 테스트가 2/5건에서 멈췄습니다. 다시 실행해 주세요."
+    assert s["btn"] is False
+    assert s["again"] == "배치 테스트 5/5 통과"
+
+
 def test_file_dates_are_korean(runs):
     assert runs["kst_early"] == "2026-12-29"
     assert runs["kst_late"] == "2026-12-28"

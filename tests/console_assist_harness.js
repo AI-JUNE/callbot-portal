@@ -24,7 +24,7 @@ const toasts=[];function toast(t){toasts.push(t);}
 const els={};const document={getElementById(id){return els[id]=els[id]||{id,value:'',innerHTML:'',offsetWidth:0,classList:{add(){},remove(){}}};}};
 `;
 const tail = `
-return {nluSim,sllmGen,reportSummary,assistCall,kmsSearch,el:(id)=>document.getElementById(id),toasts,setHistory(v){history=v;}};`;
+return {nluSim,sllmGen,reportSummary,assistCall,kmsSearch,el:(id)=>document.getElementById(id),toasts,days:DAYS,setHistory(v){history=v;}};`;
 
 function env(impl) {
   const F = { impl, calls: 0, bodies: [] };
@@ -96,5 +96,31 @@ const CASES = {
   e.el('qaSrc').value = '고객: 배송';
   await e.assistCall('qa', 'qaPaste', 'qaSrc');
   out.qa_body = e.F.bodies[0];
+  // 다시 봄(12-29): 공백만 있는 답은 빈 답
+  out.blank = {};
+  e = env(ok({ answer: '   ', source: '' }));
+  e.el('kmsq').value = '환불 기간';
+  await e.kmsSearch();
+  out.blank.kms = e.el('kmsAns').innerHTML;
+  e = env(ok({ summary: ' \n', points: ['  '] }));
+  e.setHistory([{ u: '환불', b: '네' }]);
+  await e.assistCall('summary');
+  out.blank.summary = e.el('assistResult').innerHTML;
+  e = env(ok({ summary: '  ', points: ['전환 8건'] }));
+  await e.reportSummary();
+  out.blank.report = e.el('repSum').innerHTML;
+  e = env(ok({ intent: '', emotion: ' ', keywords: [''] }));
+  e.el('nluIn').value = '환불해 주세요';
+  await e.nluSim();
+  out.blank.nlu = e.el('nluOut').innerHTML;
+  // 오늘 인입 0건이면 처리율을 NaN 으로 쓰지 않는다, 지표가 없으면 요청하지 않는다
+  e = env(CASES.s500);
+  e.days.forEach((d) => { d.inTot = 0; d.inRes = [0, 0, 0, 0, 0, 0, 0]; });
+  await e.reportSummary();
+  out.zero_days = e.el('repSum').innerHTML;
+  e = env(ok({ summary: 'x' }));
+  e.days.length = 0;
+  await e.reportSummary();
+  out.no_days = { html: e.el('repSum').innerHTML, calls: e.F.calls };
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });

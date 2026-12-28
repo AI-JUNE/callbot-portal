@@ -102,6 +102,22 @@ def test_pasted_text_is_what_gets_sent(runs):
     assert runs["qa_body"] == {"task": "qa", "text": "고객: 배송"}
 
 
+def test_blank_only_answers_are_empty_answers(runs):
+    """다시 봄(12-29): 공백만 든 답이 빈 말풍선으로 나가던 것."""
+    for fn, html in runs["blank"].items():
+        assert "[오류]" in html and "AI 답이 비어 있습니다." in html, (fn, html)
+        assert "<b>답변</b>" not in html and "AI 요약</b>" not in html, (fn, html)
+
+
+def test_report_with_zero_calls_has_no_nan(runs):
+    h = runs["zero_days"]
+    assert "오늘 봇 처리율 없음(오늘 인입 0건)" in h
+    for bad in ("NaN", "Infinity", "undefined"):
+        assert bad not in h
+    n = runs["no_days"]
+    assert n["calls"] == 0 and "요약할 운영 지표가 없습니다" in n["html"]
+
+
 def test_canned_sample_conversation_is_gone():
     h = _read()
     assert "어제 받은 한우세트가 불량이에요" not in h
