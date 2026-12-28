@@ -80,5 +80,44 @@ class TestOtherNumbersStay(unittest.TestCase):
         self.assertEqual(escalation._summary(None), "")
 
 
+class TestReviewForms(unittest.TestCase):
+    """C25 다시 봄(2026-12-29): 줄표 앞뒤 빈칸, 다른 줄표 글자, 괄호 친 국가 번호, 긴 낱말 속도."""
+
+    SPACED = (
+        ("010 - 1234 - 5678", "5678"), ("010  1234  5678", "5678"), ("02 - 123 - 4567", "4567"),
+        ("900101 - 1234567", "234567"), ("900101 -5234567", "234567"),
+        ("010–1234–5678", "5678"), ("010‐1234‐5678", "5678"),
+        ("010‑1234‑5678", "5678"), ("010−1234−5678", "5678"),
+        ("900101–1234567", "234567"), ("(+82) 10 1234 5678", "5678"),
+        ("(+82)10-1234-5678", "5678"), ("+82 10 - 1234 - 5678", "5678"),
+    )
+
+    def test_spaced_and_other_dashes_hide_the_tail(self):
+        for name, fn in FNS:
+            for raw, tail in self.SPACED:
+                for text in (raw, "번호는 %s 입니다" % raw):
+                    with self.subTest(fn=name, text=text):
+                        self.assertNotIn(tail, fn(text))
+
+    def test_rrn_with_spaces_keeps_old_shape(self):
+        self.assertEqual(monitoring.scrub("900101 - 1234567"), "900101-*******")
+        self.assertEqual(monitoring.scrub("010 - 1234 - 5678"), "01*-****-****")
+
+    def test_short_number_ranges_and_long_dash_stay(self):
+        for text in ("3 - 5일", "2026 - 12 - 29", "총 2 - 3건", "가능합니다 — 확인 부탁",
+                     "1588-1234", "오전 10 - 11시", "포인트 1,000 - 500"):
+            with self.subTest(text=text):
+                self.assertEqual(monitoring.scrub(text), text)
+
+    def test_email_same_result_and_long_word_is_fast(self):
+        import time
+        self.assertEqual(monitoring.scrub("메일 a.b+c@ex-ample.co.kr 로"), "메일 ***@*** 로")
+        self.assertEqual(monitoring.scrub("가나a@b.com"), "***@***")
+        for s in ("a" * 50000, "가" * 50000, "1" * 50000, ("x" * 50000) + "@y.com"):
+            t = time.time()
+            monitoring.scrub(s)
+            self.assertLess(time.time() - t, 2.0)
+
+
 if __name__ == "__main__":
     unittest.main()

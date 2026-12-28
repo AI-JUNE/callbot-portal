@@ -138,7 +138,9 @@ const document={createElement(){return {click(){files[files.length-1].name=this.
   ] };
   t.tableCsv(table, 'calls');
   out.table_csv = { csv: t.files[0].blob.text, name: t.files[0].name, toast: t.toasts[t.toasts.length - 1] };
-  out.guard = ['=a', '+a', '-a', '@a', '\ta', '\ra', '-5', '-3.2%', '+3', '1,234', '-', '', null, '안녕', '=', "'=a"].map((x) => t._csvGuard(x));
+  out.guard = ['=a', '+a', '-a', '@a', '\ta', '\ra', '-5', '-3.2%', '+3', '1,234', '-', '', null, '안녕', '=', "'=a",
+    // C21 다시 봄: 「-」 한 글자만 그대로, 줄표 두 개나 뒤에 글이 붙으면 막기
+    '--', '-=1', '+', ' -', '- '].map((x) => t._csvGuard(x));
 
   // 한국 날짜: UTC 2026-12-28 20:00 은 한국 12-29 05:00
   const now = Date.now;

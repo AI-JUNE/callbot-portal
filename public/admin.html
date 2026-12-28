@@ -2640,8 +2640,9 @@ function _kwOvApply(scn,kv){if(kv==null)return -1;var a=_kwOvAll(),m={},n=0;
  return n;}
 /* B143: 배치 결과 CSV 내보내기 — 검수 기록용. 클라이언트 전용(서버 전송 없음), 개인정보 미포함(데모 발화만) */
 /* C21 CSV 칸의 수식 막기(tableCsv, batchCsv 공용). =, +, -, @, 탭, CR 로 시작하는 글은 엑셀이 수식으로 읽으므로
-   앞에 ' 를 붙여 글로 둔다. 순수 숫자(-5, -3.2%, 1,234)는 숫자로 남긴다. 같은 막기가 scCsvCell 에도 있다. */
-function _csvGuard(v){var s=(v==null?'':String(v)).replace(/\u0000/g,'');if(/^[=+\-@\t\r]/.test(s)&&!/^[-+]?\d[\d,]*(?:\.\d+)?%?$/.test(s))s="'"+s;return s;}
+   앞에 ' 를 붙여 글로 둔다. 순수 숫자(-5, -3.2%, 1,234)는 숫자로 남긴다. 같은 막기가 scCsvCell 에도 있다.
+   C21 다시 봄: 빈 값 표시인 「-」 한 글자는 수식이 아니므로 그대로 둔다(엑셀에 「'-」로 보이던 것). */
+function _csvGuard(v){var s=(v==null?'':String(v)).replace(/\u0000/g,'');if(s!=='-'&&/^[=+\-@\t\r]/.test(s)&&!/^[-+]?\d[\d,]*(?:\.\d+)?%?$/.test(s))s="'"+s;return s;}
 function batchCsv(){var r=(_bcCur&&_bcCur.results)||[];
  if(!r.length){toast('먼저 배치를 실행하세요');return;}
  var q=function(v){return '"'+_csvGuard(v).replace(/"/g,'""')+'"';};

@@ -113,7 +113,9 @@ def test_file_dates_are_korean(runs):
 
 def test_guard_rule(runs):
     assert runs["guard"] == ["'=a", "'+a", "'-a", "'@a", "'\ta", "'\ra",
-                             "-5", "-3.2%", "+3", "1,234", "'-", "", "", "안녕", "'=", "'=a"]
+                             "-5", "-3.2%", "+3", "1,234", "-", "", "", "안녕", "'=", "'=a",
+                             # C21 다시 봄: 빈 값 표시 「-」 한 글자만 그대로(엑셀에서 수식이 아님)
+                             "'--", "'-=1", "'+", " -", "'- "]
 
 
 def test_batch_csv_replies_are_not_formulas(runs):
@@ -123,6 +125,7 @@ def test_batch_csv_replies_are_not_formulas(runs):
     replies = [r[6] for r in rows[1:]]
     assert replies == ["'=HYPERLINK(\"http://x\",\"a\")", "-5", "'@SUM(A1)", "'\t=cmd", "-3.2%"]
     assert all(len(r) == 10 for r in rows)                 # 쉼표·따옴표가 칸을 나누지 않음
+    assert not any(c.startswith("'-") and len(c) == 2 for r in rows for c in r)  # 빈 값 「-」에 ' 가 붙지 않음
     assert c["name"].startswith("batch_refund_")           # 파일 이름(C15) 그대로
 
 
