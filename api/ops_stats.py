@@ -144,9 +144,9 @@ MEASURED_COLLECTOR_DEFAULTS = {"scope": "instance"}
 # 소비자가 '봇 자동완결'을 과대해석하지 않도록 판정 정의를 함께 싣는다.
 MEASURED_DEFINITION = {
     "bot_completed": "상담사 전환 없이 봇 응대 턴이 1회 이상 있었고 통화가 종료됨",
-    "transferred": "엔진이 상담사 전환을 결정함",
+    "transferred": "상담사 전환을 결정하고 상담사에게 연결을 시도함(연결하지 못한 통화는 세지 않음)",
     "abandoned": "봇 응대 턴 없이 통화가 종료됨",
-    "failed": "통화가 연결되지 못하거나 오류로 종료됨",
+    "failed": "통화가 연결되지 못하거나 오류로 종료됨, 상담사 번호가 없어 상담사에게 잇지 못하고 끊은 통화 포함",
 }
 
 
@@ -356,6 +356,11 @@ def get_escalations(state=None, limit=TICKET_LIMIT_DEFAULT, order="oldest"):
         if order == "newest":
             sel = list(reversed(sel))
         tickets = [_ticket_view(t, now) for t in sel[:limit]]
+    stats = _norm_stats(_safe_stats("_escalation", "QUEUE"), ESCALATION_KEYS, ESCALATION_META)
+    # C17: 휘발성은 큐가 말한 값을 따른다(파일 저장이면 False). 못 읽거나 참·거짓이
+    # 아니면 True — 「다시 켜면 사라질 수 있다」가 더 안전한 쪽이다.
+    vol = stats.get("volatile")
+    volatile = vol if isinstance(vol, bool) else True
     return {
         "ok": True,
         "ts": int(now),
@@ -365,7 +370,7 @@ def get_escalations(state=None, limit=TICKET_LIMIT_DEFAULT, order="oldest"):
         "data_source": "measured" if source == "sim" else "unavailable",
         "source": source,
         "scope": "instance",               # 클러스터 합산 아님
-        "volatile": True,                  # 재시작하면 대기 티켓이 사라진다
+        "volatile": volatile,              # True 면 재시작하면 대기 티켓이 사라진다(stats.volatile 과 같다)
         "open_states": list(open_states),
         "filter": {"state": state, "limit": limit, "order": order},
         "matched": matched,                # 필터에 걸린 전체 건수(실측)
@@ -373,8 +378,7 @@ def get_escalations(state=None, limit=TICKET_LIMIT_DEFAULT, order="oldest"):
         # 잘랐으면 **잘랐다고 말한다** — 목록이 조용히 짧아지면 운영자는
         # 큐가 작아진 것으로 읽는다(`?op=failures` 의 `dropped` 와 같은 규약).
         "truncated": matched > len(tickets),
-        "stats": _norm_stats(_safe_stats("_escalation", "QUEUE"),
-                             ESCALATION_KEYS, ESCALATION_META),
+        "stats": stats,
         "tickets": tickets,
     }
 

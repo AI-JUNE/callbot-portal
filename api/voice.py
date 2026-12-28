@@ -606,7 +606,6 @@ def handle_twilio(p):
         sess["messages"].append({"role": "user", "content": user_text})
         r = _model_turn(sess, phone=frm, scenario=sess["scenario"],
                         mem_prior=sess.get("mem"), session_ref=_session_ref(cid))
-        agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
         if r is None:
             # 모델 오류·시간 초과·빈 답 — 200 과 정상 안내(C10). 이어지면 넘긴다.
             kind, text = _model_failed(cid, sess)
@@ -628,10 +627,7 @@ def handle_twilio(p):
             else:
                 out = _say_then_record(str(r.get("reply") or "").strip() or MODEL_RETRY_TEXT, cid)
         if transfer:
-            if agent:
-                out = _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
-            else:
-                out = _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
+            out = _vml_transfer(to, cid)
         sess["last_rec"] = rec_url
         sess["last_vml"] = out
         _Session.put(cid, sess)
@@ -640,10 +636,15 @@ def handle_twilio(p):
 
 
 def _vml_transfer(to, cid):
-    """VoiceML 상담사 연결 응답. 상담사 번호가 없으면 사실대로 알리고 마친다."""
+    """VoiceML 상담사 연결 응답. 상담사 번호가 없으면 사실대로 알리고 마친다.
+
+    C17: 번호가 없어 잇지 못하고 끊은 통화는 통계에서 상담사 전환이 아니라 실패로
+    적는다(넘김을 정한 쪽이 먼저 transferred 로 찍어 둔 것을 덮는다). 티켓은 그대로 둔다.
+    """
     agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
     if agent:
         return _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
+    _metric("mark_outcome", cid, "failed")
     return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
 
 
