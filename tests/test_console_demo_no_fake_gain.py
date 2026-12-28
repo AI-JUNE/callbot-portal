@@ -51,6 +51,46 @@ process.stdout.write(JSON.stringify({perf:NLUPERF,acc:INTENTS.map(x=>x.acc),rag:
     return json.loads(out.stdout.decode("utf-8"))
 
 
+@pytest.fixture(scope="module")
+def sllm():
+    """C30 sLLM 파인튜닝 시연: 끝나도 채택률을 바꾸지 않고, 피드백이 학습에 쓰인다고 말하지 않는다."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 없음")
+    with open(ADMIN, encoding="utf-8") as f:
+        s = f.read()
+    code = _cut(s, "function sllmFeedback(", "function sllmFeedback(") + \
+        _cut(s, "function sllmTrain(", "var SLLM_TRAIN_DONE=")
+    js = r"""
+const toasts=[];function toast(t){toasts.push(t);}
+const window={};const timers=[];function setInterval(f){timers.push(f);return timers.length;}function clearInterval(){}
+const els={ftEpoch:{value:'3'},ftModel:{value:'ko-sLLM'},ftMode:{value:'LoRA'},ftBar:{style:{}},ftStatus:{textContent:''},
+  sllmAdopt:{textContent:'91%'},sllmFb:{textContent:''}};
+const document={getElementById:(i)=>els[i]||null};function mkLine(){}
+const sllmFb={up:0,down:0};
+""" + code + r"""
+sllmFeedback(true);
+sllmTrain();for(let i=0;i<40;i++)timers[0]();
+process.stdout.write(JSON.stringify({adopt:els.sllmAdopt.textContent,status:els.ftStatus.textContent,fb:els.sllmFb.textContent,toasts}));
+"""
+    out = subprocess.run([node, "-"], input=js.encode("utf-8"), capture_output=True, timeout=30)
+    assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
+    return json.loads(out.stdout.decode("utf-8"))
+
+
+def test_sllm_train_does_not_change_adoption(sllm):
+    done = "파인튜닝 절차 시연을 마쳤습니다. 이 화면에서는 실제 학습과 저장을 하지 않아 채택률은 바뀌지 않습니다."
+    assert sllm["adopt"] == "91%"
+    assert sllm["status"] == done and sllm["toasts"][-1] == done
+    joined = " ".join(sllm["toasts"]) + sllm["status"]
+    assert "향상" not in joined and "스냅샷 저장" not in joined
+
+
+def test_sllm_feedback_is_not_said_to_retrain(sllm):
+    assert sllm["fb"] == "피드백 누적 1, 0 (이 화면에서만 셈, 학습에 쓰이지 않음)"
+    assert "RLHF" not in sllm["fb"]
+
+
 def test_nlu_numbers_do_not_change(run):
     assert run["perf"] == [91, 88, 85]
     assert run["acc"] == [90, 0, 97]

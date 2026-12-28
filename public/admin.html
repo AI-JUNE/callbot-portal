@@ -2403,16 +2403,17 @@ var sllmFb={up:0,down:0};
 function sllmLoadPrompt(){var uc=(document.getElementById('sllmUC')||{}).value||'kbqa',t=document.getElementById('sllmPrompt');if(t)t.value=SLLM_PROMPTS[uc]||'';}
 function sllmSavePrompt(){var uc=(document.getElementById('sllmUC')||{}).value||'kbqa',t=document.getElementById('sllmPrompt');if(t){SLLM_PROMPTS[uc]=t.value;toast('프롬프트 저장: '+uc);}}
 function sllmResetPrompt(){var uc=(document.getElementById('sllmUC')||{}).value||'kbqa';SLLM_PROMPTS[uc]=SLLM_DEFAULT[uc];sllmLoadPrompt();toast('기본값 복원: '+uc);}
-function sllmFeedback(up){if(up)sllmFb.up++;else sllmFb.down++;var e=document.getElementById('sllmFb');if(e)e.textContent='피드백 누적 '+sllmFb.up+', '+sllmFb.down+' (RLHF 재학습 반영)';toast(up?'채택 피드백':'반려 피드백');}
+function sllmFeedback(up){if(up)sllmFb.up++;else sllmFb.down++;var e=document.getElementById('sllmFb');if(e)e.textContent='피드백 누적 '+sllmFb.up+', '+sllmFb.down+' (이 화면에서만 셈, 학습에 쓰이지 않음)';toast(up?'채택 피드백':'반려 피드백');}
 function sllmTrain(){var ep=parseInt((document.getElementById('ftEpoch')||{}).value)||3,md=(document.getElementById('ftModel')||{}).value||'ko-sLLM',mo=(document.getElementById('ftMode')||{}).value||'LoRA';
  var steps=ep*10,i=0,loss=[],labs=[],base=2.4;var bar=document.getElementById('ftBar'),st=document.getElementById('ftStatus');if(st)st.textContent='학습 시작, '+md+' / '+mo+' / Epoch '+ep;
  if(window._ftTimer)clearInterval(window._ftTimer);
  window._ftTimer=setInterval(function(){i++;var l=Math.max(0.12,base*Math.exp(-i/(steps*0.4))+ (Math.random()-0.5)*0.06);loss.push(Math.round(l*1000)/1000);labs.push(i);
   if(typeof mkLine==='function')mkLine('sllmLoss',labs,loss);
   if(bar)bar.style.width=Math.round(i/steps*100)+'%';
-  if(st)st.textContent='학습 중, step '+i+'/'+steps+', loss '+loss[loss.length-1].toFixed(3)+', epoch '+Math.ceil(i/10)+'/'+ep;
-  if(i>=steps){clearInterval(window._ftTimer);window._ftTimer=null;if(st)st.textContent='학습 완료, 최종 loss'+loss[loss.length-1].toFixed(3)+', 스냅샷 저장 (롤백 지원)';var ad=document.getElementById('sllmAdopt');if(ad){var nv=Math.min(97,91+ep);ad.textContent=nv+'%';}toast('파인튜닝 완료, 요약 채택률 향상');}
- },160);toast('파인튜닝 시작, '+md);}
+  if(st)st.textContent='학습 절차 시연 중, step '+i+'/'+steps+', 예시 loss '+loss[loss.length-1].toFixed(3)+', epoch '+Math.ceil(i/10)+'/'+ep;
+  if(i>=steps){clearInterval(window._ftTimer);window._ftTimer=null;/* C30: 예전에는 채택률을 91+에폭 % 로 바꾸고 「요약 채택률 향상」, 「스냅샷 저장(롤백 지원)」이라고 알렸다. 실제 학습과 저장은 없다 */if(st)st.textContent=SLLM_TRAIN_DONE;toast(SLLM_TRAIN_DONE);}
+ },160);toast('파인튜닝 절차 시연 시작, '+md);}
+var SLLM_TRAIN_DONE='파인튜닝 절차 시연을 마쳤습니다. 이 화면에서는 실제 학습과 저장을 하지 않아 채택률은 바뀌지 않습니다.';
 /* ===== TA 트리맵·워드클라우드 ===== */
 function _tmap(list,x,y,w,h,out){if(list.length===1){out.push({x:x,y:y,w:w,h:h,e:list[0]});return;}var total=list.reduce(function(s,e){return s+e.v;},0),acc=0,i=0;for(;i<list.length-1;i++){acc+=list[i].v;if(acc>=total/2){i++;break;}}var a=list.slice(0,i),b=list.slice(i),av=a.reduce(function(s,e){return s+e.v;},0),frac=av/total;if(w>=h){var wa=w*frac;_tmap(a,x,y,wa,h,out);_tmap(b,x+wa,y,w-wa,h,out);}else{var ha=h*frac;_tmap(a,x,y,w,ha,out);_tmap(b,x,y+ha,w,h-ha,out);}}
 function renderTreemap(id,data){var el=document.getElementById(id);if(!el)return;var items=data.slice().sort(function(a,b){return b.v-a.v;}),out=[];_tmap(items,0,0,100,100,out);
