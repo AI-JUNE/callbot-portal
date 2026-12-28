@@ -505,6 +505,19 @@ def _escalated_now(r):
         return False
 
 
+def _answered_now(r):
+    """이번 턴이 엔진의 **정상 답**으로 끝났는가(엔진 로그의 bot 줄).
+
+    도구 반복 한도에 걸린 답(「처리가 길어집니다. 상담사 연결할게요」)에는 bot 줄이
+    없다 — 그 말을 하고 넘기지 않으면 말과 동작이 어긋난다.
+    """
+    try:
+        return any(isinstance(x, dict) and x.get("turn") == "bot"
+                   for x in (r.get("log") or []))
+    except Exception:
+        return False
+
+
 def handle_twilio(p):
     # ClawOps VoiceML(TwiML 호환) 인바운드 핸들러.
     # 요청 파라미터: CallId, AccountId, From, To, CallStatus, Direction
@@ -605,7 +618,8 @@ def handle_twilio(p):
             _log_call({"from": frm, "ev": "봇응답", "text": r.get("reply", "")})
             _metric("mark_turn", cid)
             transfer = bool(r.get("transferred"))
-            if transfer and sess.get("agent_failed") and not _escalated_now(r):
+            if (transfer and sess.get("agent_failed") and not _escalated_now(r)
+                    and _answered_now(r)):
                 # C11: 지난 넘김 기억(이력의 상담사 전환 기록)만 남은 것 — 상담사가 안 받은
                 # 뒤의 일반 용건이므로 봇이 답한다. 손님이 다시 찾으면 엔진이 새로 넘긴다.
                 transfer = False

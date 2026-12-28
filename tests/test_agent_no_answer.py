@@ -87,6 +87,20 @@ class TestNoAnswer(_VML):
         self.assertNotIn("<Dial", x)
         self.assertIn("<Record", x)
 
+    def test_engine_hop_limit_reply_still_transfers(self):
+        """연결 실패 뒤라도 엔진이 「상담사 연결할게요」로 끝낸 턴은 그 말대로 잇는다."""
+        self.begin("n5")
+        self.say("n5", "agent1")
+        self.dial_result("n5", "no-answer")
+        rt = voice.run_turn
+        voice.run_turn = lambda messages, **kw: {
+            "reply": "처리가 길어집니다. 상담사 연결할게요.", "messages": list(messages),
+            "log": [{"turn": "tool", "tool": "lookup_recent_order"}], "transferred": True}
+        try:
+            self.assertIn("<Dial", self.say("n5", "plain"))
+        finally:
+            voice.run_turn = rt
+
     def test_answered_agent_is_counted_as_transfer(self):
         self.begin("n4")
         self.say("n4", "agent1")
