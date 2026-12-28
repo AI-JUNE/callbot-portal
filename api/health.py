@@ -243,10 +243,29 @@ def _dep_monitoring(mon):
 
 
 def _dep_storage():
-    """저장소 — 현재 녹취/감사 저장은 프로세스 메모리(서버리스에서 휘발).
-    상용 전환 시 외부 스토리지 배선이 필요하다는 사실을 헬스로 드러낸다."""
+    """저장소 — 통화 기록·고지 문구·티켓은 `_store`(C9), 녹취/감사는 프로세스 메모리.
+
+    파일 모드(사무실 서버 배치)면 ok, 메모리 모드면 simulated(다시 켜면 사라짐),
+    파일을 쓰다 메모리로 옮겼으면 error 로 실패 횟수를 드러낸다. 경로·예외 문구는
+    싣지 않는다(무인증 공개 응답 — 예외 이름만).
+    """
+    try:
+        import _store
+        st = _store.STORE.status()
+    except Exception as e:
+        return _dep("storage", "storage", False, ERROR, "저장소 점검 실패: %s" % type(e).__name__)
+    tail = " · 녹취/감사는 in-process(휘발성) [승인 필요]"
+    if st["mode"] == "file" and not st["errors"]:
+        return _dep("storage", "storage", False, OK,
+                    "통화 기록·고지·티켓 파일 저장(portal_data)" + tail)
+    if st["configured_file"] or st["fell_back"]:
+        return _dep("storage", "storage", False, ERROR,
+                    "저장소 실패 %d회(%s) — 지금 %s 모드로 이어 가는 중%s"
+                    % (st["errors"], st["last_error"] or "-",
+                       "메모리" if st["mode"] == "memory" else "파일", tail))
     return _dep("storage", "storage", False, SIMULATED,
-                "in-process(휘발성) — 영속 스토리지 미배선 [승인 필요]")
+                "통화 기록·고지·티켓 메모리 저장(다시 켜면 사라짐, 파일 저장은 사무실 서버 배치에서만)"
+                + tail)
 
 
 def _dep_ratelimit(rl):

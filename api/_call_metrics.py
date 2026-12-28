@@ -19,9 +19,10 @@
   전파하지 않지만, 삼킨 횟수를 `collector_errors` 로 드러낸다.
 
 ## 한계 (정직하게)
-- 서버리스 인스턴스 메모리다. 인스턴스가 재활용되면 표본은 사라지고, 여러 인스턴스의
-  수치가 합쳐지지 않는다. 그래서 이 값은 **회계·SLA 근거가 아니라 관측치**다.
-  영속 집계(공유 저장소·실 CTI)는 [승인 필요] — 교체점은 `SINK` 하나다.
+- 끝난 통화는 `_store`(C9)에도 적는다. 사무실 서버 배치에서만 파일이라 다시 켜도 남고,
+  그 밖(서버리스)은 메모리라 인스턴스가 재활용되면 표본이 사라진다. 진행 중 통화는 늘
+  메모리다. 여러 인스턴스의 수치는 합쳐지지 않는다. 그래서 이 값은 **회계·SLA 근거가
+  아니라 관측치**다. 공유 저장소·실 CTI 집계는 [승인 필요].
 
 2026-10-26(39차) 결함 수정 — **진행 중 관측치에 시간 만료가 없었다.**
 `finish()` 는 CPaaS 종료 웹훅이 와야 불린다. 그 웹훅이 유실되거나(네트워크·
@@ -88,14 +89,30 @@ def open_ttl():
 
 
 def _salt():
-    """통화ID 지문용 키. 미설정이면 프로세스 임시값 — 인스턴스 밖에서 대조 불가."""
+    """통화ID 지문용 키.
+
+    순서: 환경변수 > 저장소에 한 번 만들어 둔 값(C9, 다시 켜도 같은 지문) >
+    프로세스 임시값(저장소를 못 쓸 때 — 인스턴스 밖에서 대조 불가).
+    """
     v = os.environ.get("CALLBOT_METRICS_SALT")
     if v:
         return str(v).encode("utf-8")
+    if _store is not None:
+        try:
+            s = _store.STORE.salt()
+            if s:
+                return s.encode("utf-8")
+        except Exception:
+            pass
     return _EPHEMERAL_SALT
 
 
 _EPHEMERAL_SALT = os.urandom(16)
+
+try:
+    import _store          # C9 서버 저장소(없거나 실패해도 메모리로 돈다)
+except Exception:          # pragma: no cover
+    _store = None
 
 
 def digest(call_id):
@@ -241,6 +258,13 @@ class _Store(object):
             if len(self._done) > MAX_RECORDS:
                 del self._done[:len(self._done) - MAX_RECORDS]
                 self.dropped += 1
+            # C9: 끝난 통화를 저장소에도 바로 적는다(지문·시각·길이·턴·결과·시나리오만).
+            # 실패해도 통화는 이어지고, 실패 횟수는 저장소 상태(/api/health)에 남는다.
+            if _store is not None:
+                try:
+                    _store.STORE.call_put(ref, item)
+                except Exception:
+                    self.errors += 1
             return dict(item)
 
     # -- 조회 -------------------------------------------------------------
@@ -287,6 +311,23 @@ class _Store(object):
         counts = {k: 0 for k in OUTCOMES}
         for r in rows:
             counts[r["outcome"]] = counts.get(r["outcome"], 0) + 1
+        dur_sum = sum(r["dur"] for r in rows)
+        turn_sum = sum(r["turns"] for r in rows)
+        # C9: 저장소를 읽을 수 있으면 그쪽이 기준이다(다시 켠 뒤에도 남은 통화).
+        # 보관 한도(30일)·건수 상한(MAX_RECORDS)은 메모리와 같은 눈금으로 읽기만 하고
+        # 지우지 않는다. 못 읽으면 위의 메모리 표본을 그대로 쓴다.
+        db = None
+        if _store is not None:
+            try:
+                db = _store.STORE.calls_summary(max(t - span, t - RETENTION_SEC), MAX_RECORDS)
+            except Exception:
+                db = None
+        if db is not None:
+            n = db["n"]
+            counts = {k: int(db["counts"].get(k, 0)) for k in OUTCOMES}
+            dur_sum, turn_sum = db["dur"], db["turns"]
+            if db["first"] is not None and (since is None or db["first"] < since):
+                since = db["first"]
         # 관측 창: 첫 관측부터 지금까지. 요청 기간보다 짧으면 부분 표본이다.
         window = 0.0 if since is None else max(0.0, t - since)
         window = min(window, float(span))
@@ -308,14 +349,20 @@ class _Store(object):
             # 표본이 없으면 비율·평균은 null. 0 으로 내리지 않는다(0도 주장이다).
             "auto_rate": (round(counts["bot_completed"] / n, 3) if n else None),
             "transfer_rate": (round(counts["transferred"] / n, 3) if n else None),
-            "avg_duration_sec": (round(sum(r["dur"] for r in rows) / n, 1) if n else None),
-            "avg_turns": (round(sum(r["turns"] for r in rows) / n, 2) if n else None),
+            "avg_duration_sec": (round(dur_sum / n, 1) if n else None),
+            "avg_turns": (round(turn_sum / n, 2) if n else None),
             "collector": collector,
         }
         return payload
 
     def reset(self):
         with self._lock:
+            # 시험 격리용. 저장소는 **메모리 모드일 때만** 비운다(파일은 지우는 길이 없다).
+            if _store is not None:
+                try:
+                    _store.STORE.clear_memory(("calls",))
+                except Exception:
+                    pass
             self._open.clear()
             self._done = []
             self._since = None

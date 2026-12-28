@@ -613,7 +613,9 @@ class TestConsole(unittest.TestCase):
     def test_the_volatility_warning_is_on_screen(self):
         card = self.html[self.html.index('id="etBody"'):]
         card = card[:card.index("<!--")]
-        self.assertIn("재시작하면 대기 티켓이 사라집니다", card)
+        # C9: 사무실 서버(파일 저장)와 그 밖(메모리)을 나눠 사실대로 말한다.
+        self.assertIn("재시작하면 티켓이 사라집니다", card)
+        self.assertIn("서버 파일에 남고", card)
         self.assertIn("읽기 전용", card)
         self.assertIn("[승인 필요]", card)
 

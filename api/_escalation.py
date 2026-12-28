@@ -17,8 +17,10 @@
       `dropped`(그중 대기·배정 중이던 것은 `dropped_waiting`)로 **센다** —
       조용히 사라지는 쪽이 더 나쁘다(`_call_metrics`·`_audit` 와 같은 규약).
 또한 `stats()` 가 **휘발성을 말한다**(`scope="instance"`·`volatile=True`) —
-숫자만 내보내면 소비자가 영속 큐로 오해한다. 재시작하면 대기 중 티켓은 사라지고,
-영속 저장소는 [승인 필요]다.
+숫자만 내보내면 소비자가 영속 큐로 오해한다. 2026-12-28(C9)부터 모듈 전역 `QUEUE`
+의 티켓 번호·시각·상태·상태 이력은 `_store` 에 적는다 — 사무실 서버 배치(파일)에서는
+다시 켜도 남아 큐로 다시 읽히고(`volatile=False`, 요약은 저장하지 않아 빈 칸),
+그 밖(메모리)에서는 재시작하면 사라진다(`volatile=True`).
 
 2026-10-26(39차) 결함 수정 — **대기 중 티켓에 시간 만료가 없었다.**
 `queued`/`assigned` 를 벗어나게 하는 것은 `transition()` 뿐이고, 그것을 부르는
@@ -58,6 +60,11 @@ except Exception:                          # pragma: no cover - 모듈 부재 �
     # 폴백에서 원문을 통과시키면 **조용한 강등**이다(마스킹한다고 적힌 자리에
     # 원문이 남는다). 가릴 수 없으면 아예 싣지 않는다 — `_summary()` 참조.
     _scrub = None
+
+try:
+    import _store          # C9: 티켓 번호·시각·상태·상태 이력만 저장(요약·사유 원문은 저장 안 함)
+except Exception:          # pragma: no cover - 저장소 부재여도 큐는 동작한다
+    _store = None
 
 # 상담원 연결 요청으로 간주할 키워드(공백 제거 후 부분 일치)
 HANDOFF_KEYWORDS = [
@@ -261,6 +268,35 @@ class EscalationQueue:
         self.record_errors = 0      # 호출부가 기록을 실패한 횟수(note_failure)
         self.last_error = ""        # 마지막 실패 사유(예외 타입명 등, 원문 아님)
         self.expired = 0            # 만료로 이탈 처리한 미처리 티켓 수
+        # 시험·자가점검이 `QUEUE.__init__()` 으로 큐를 비울 때 메모리 저장소의 티켓도
+        # 함께 비운다. 파일 저장소는 `clear_memory` 가 거절한다(지우는 길이 없다).
+        if self._persisted():
+            self._safe_store(_store.STORE.clear_memory, ("tickets", "ticket_history"))
+        self._hydrated = False      # 저장소의 티켓을 큐로 한 번 다시 읽었는가(C9)
+
+    def _hydrate(self):
+        """다시 켠 뒤 저장된 티켓을 큐로 한 번 읽어 온다(번호·시각·상태만 — 요약은 저장하지 않았다).
+
+        읽어 온 대기 티켓은 바로 다음 `sweep()` 이 만료 규칙대로 `abandoned` 로 옮기고
+        그 바뀜도 저장소에 남는다. 못 읽으면 빈 큐로 이어 간다.
+        """
+        if getattr(self, "_hydrated", True) or not self._persisted():
+            return
+        self._hydrated = True
+        # 메모리 저장소는 이 프로세스 안의 것뿐이라 되살릴 것이 없다(큐가 이미 갖고 있다).
+        if self._safe_store(lambda: _store.STORE.status()["mode"]) != "file":
+            return
+        rows = self._safe_store(_store.STORE.ticket_recent, MAX_TICKETS - 1) or []
+        top = 0
+        for tid, num, ts, state in rows:
+            top = max(top, int(num))
+            if tid in self._tickets or state not in _VALID_NEXT:
+                continue
+            self._tickets[tid] = {"id": tid, "session_id": "", "reason": "", "summary": "",
+                                  "summary_dropped": False, "scenario": "",
+                                  "state": state, "ts": float(ts)}
+        if top:
+            self._seq = itertools.count(top + 1)
 
     def sweep(self, now=None):
         """미처리 티켓 만료 — 대기 숫자가 **지금 기다리는 사람**을 말하게 한다.
@@ -270,6 +306,7 @@ class EscalationQueue:
         **사람이 이탈 처리한 것과 구별**한다. 전이 규칙(`_VALID_NEXT`)을
         우회하지 않는다 — 허용되지 않는 상태는 건드리지 않는다.
         """
+        self._hydrate()
         now = time.time() if now is None else now
         ttl = open_ttl()
         n = 0
@@ -297,7 +334,14 @@ class EscalationQueue:
         # 남은 채 상한 자리를 지키지 않게 한다(`_evict` 는 종결분부터 버린다).
         self.sweep()
         self._evict()
-        tid = "ESC-%04d" % next(self._seq)
+        num = next(self._seq)
+        if self._persisted():
+            # C9: 다시 켜도 번호가 겹치지 않게 저장된 가장 큰 번호에서 잇는다.
+            floor = self._safe_store(_store.STORE.ticket_max) or 0
+            if num <= floor:
+                num = floor + 1
+                self._seq = itertools.count(num + 1)
+        tid = "ESC-%04d" % num
         s = _summary(summary)
         # 36차: 버린 사실을 **그 티켓에도** 적는다. 집계(`summary_dropped`)만
         # 있으면 장부를 보는 사람은 "요약이 빈 티켓"이 (a) 모델이 요약을 주지
@@ -313,8 +357,22 @@ class EscalationQueue:
             "state": "queued", "ts": time.time(),
         }
         self._tickets[tid] = tk
+        if self._persisted():
+            self._safe_store(_store.STORE.ticket_put, tid, num, tk["ts"], "queued")
         self._log(tid, None, "queued", reason)
         return dict(tk)
+
+    def _persisted(self):
+        """모듈 전역 큐(`QUEUE`)만 저장소에 적는다 — 시험·도구가 따로 만든 큐는 적지 않는다."""
+        return _store is not None and globals().get("QUEUE") is self
+
+    @staticmethod
+    def _safe_store(fn, *a):
+        """저장 실패가 통화를 끊지 않는다(실패 횟수는 저장소 상태에 남는다)."""
+        try:
+            return fn(*a)
+        except Exception:
+            return None
 
     def note_failure(self, reason=""):
         """큐 기록이 실패했다는 **사실 자체**를 센다.
@@ -345,6 +403,7 @@ class EscalationQueue:
                 self.dropped_waiting += 1
 
     def transition(self, tid, new_state, actor="system"):
+        self._hydrate()
         tk = self._tickets.get(tid)
         if not tk:
             raise KeyError("ticket not found: %s" % tid)
@@ -384,7 +443,10 @@ class EscalationQueue:
         s["capacity"] = MAX_TICKETS
         s["open_ttl_sec"] = int(open_ttl())
         s["scope"] = "instance"      # 클러스터 합산 아님
-        s["volatile"] = True         # 재시작 시 대기 티켓 소멸(영속 저장소 [승인 필요])
+        # 메모리 저장이면 다시 켤 때 티켓이 사라진다. 파일 저장(사무실 서버 배치, C9)이면
+        # 번호·시각·상태가 남는다(요약은 저장하지 않으므로 다시 켠 뒤에는 빈 칸).
+        s["volatile"] = not (self._persisted()
+                             and self._safe_store(lambda: _store.STORE.status()["mode"]) == "file")
         s["started_ts"] = int(self._t0)
         return s
 
@@ -394,8 +456,13 @@ class EscalationQueue:
 
     def _log(self, tid, old, new, note):
         # note 는 사유·actor 라벨이다 — 원문이 섞일 수 있으므로 마스킹을 거친다.
-        self._audit.append({"ts": time.time(), "ticket": tid, "from": old,
+        ts = time.time()
+        self._audit.append({"ts": ts, "ticket": tid, "from": old,
                             "to": new, "note": _label(note)})
+        # C9: 상태 바뀜은 저장소에도(시각·이전·다음만, note 는 싣지 않는다).
+        # 처음 접수(old=None)는 enqueue 가 ticket_put 으로 이미 적었다.
+        if old is not None and self._persisted():
+            self._safe_store(_store.STORE.ticket_state, tid, old, new, ts)
         if len(self._audit) > MAX_AUDIT:
             # append-only 는 유지하되 상한은 둔다(무한 성장은 통화를 죽인다).
             # 버린 사실은 `audit_dropped` 로 드러난다.

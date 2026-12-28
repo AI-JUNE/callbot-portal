@@ -386,7 +386,8 @@ class TestHttp(Base):
         self.assertEqual(b["default"]["source"], "default")
         self.assertTrue(b["default"]["ok"])
         self.assertEqual([r["key"] for r in b["requirements"]], [r["key"] for r in disclosure.REQUIREMENTS])
-        self.assertIn("[승인 필요]", b["persistence"])
+        # C9: 저장 방식을 사실대로 말한다(시험 환경은 메모리 — 다시 켜면 사라짐).
+        self.assertIn("사라짐", b["persistence"])
         self.assertEqual(h.header("Cache-Control"), "no-store")
         self.assertTrue(h.header("X-Request-Id"))
 

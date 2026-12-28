@@ -10,10 +10,12 @@
     사람이 문구를 바꿔도 고지 의무가 조용히 사라질 수 없다.
   - 녹음 고지는 `RECORDING_LIVE` 게이트와 **일치**해야 한다. 녹음하지 않으면서 "녹음됩니다"라고
     말하는 것도, 녹음하면서 말하지 않는 것도 허위 고지다.
-  - 저장은 인스턴스 메모리(휘발). 영속 저장소·관리자 인증 확정 후 배선 **[승인 필요]**.
-    그 전까지 이 화면은 "설정 가능한 구조와 검증 규칙"을 심사·시연하는 용도다.
-  - 변경은 append-only 이력(최근 100건)에 남는다. 문구 전문은 이력에도 남는다(개인정보가 아니고
-    검증을 통과한 문구만 저장되므로).
+  - 저장은 `_store`(C9). 사무실 서버 배치(앱 폴더 이름 `portal`)에서는 파일
+    (`portal_data/callbot.sqlite3`)이라 다시 켜도 남고, 그 밖에서는 메모리다.
+    문구는 **읽을 때마다 저장소에서** 가져온다 — 서버가 이 파일을 `api_disclosure` 와
+    `disclosure`(voice.py 가 import) 두 벌로 띄워도 콘솔에서 바꾼 문구가 통화 인사말에 닿는다.
+  - 변경은 append-only 이력에 남는다(저장소에는 전부, 화면에는 최근 100건). 문구 전문은 이력에도
+    남는다(개인정보가 아니고 검증을 통과한 문구만 저장되므로).
 
 HTTP
   GET  /api/disclosure                → 기본 문구·요건 목록·테넌트 수·검증 규칙
@@ -81,9 +83,49 @@ REQUIREMENTS = (
 )
 
 _LOCK = threading.Lock()
+# 아래 둘은 저장소(`_store`)의 **사본**이다. 읽기 전마다 `_sync()` 가 저장소에서 다시
+# 채운다. 저장소를 못 읽으면 마지막 사본으로 답한다(고지가 빠지는 쪽으로 실패하지 않는다).
 _TENANTS: dict = {}       # tenant_id -> record
-_HISTORY: list = []       # 추가 전용(수정 없음) · 최근 HISTORY_MAX 건만 남는다
-_HIST_DROPPED = 0         # 상한 초과로 버린 이력 줄 수 — 조용히 사라지지 않게 센다
+_HISTORY: list = []       # 추가 전용(수정 없음) · 최근 HISTORY_MAX 건만 사본에 둔다
+_HIST_DROPPED = 0         # 사본에 싣지 않은(오래된) 이력 줄 수 — 조용히 사라지지 않게 센다
+
+try:
+    import _store
+except Exception:          # pragma: no cover - 저장소 모듈 부재여도 고지는 동작한다
+    _store = None
+
+
+def _sync():
+    """저장소에서 문구·이력을 다시 읽어 사본을 맞춘다. 호출자가 _LOCK 을 잡는다."""
+    global _HIST_DROPPED
+    if _store is None:
+        return False
+    snap = _store.STORE.disclosure_load(HISTORY_MAX)
+    if snap is None:
+        return False
+    tenants, hist, total = snap
+    _TENANTS.clear()
+    _TENANTS.update(tenants)
+    del _HISTORY[:]
+    _HISTORY.extend(hist)
+    _HIST_DROPPED = max(0, total - len(hist))
+    return True
+
+
+def _persist(fn, *a):
+    """저장소에 적는다. 메모리로도 못 적으면 저장하지 않았다고 알린다(조용히 넘기지 않는다)."""
+    if _store is None:
+        return
+    if not fn(*a):
+        raise RuntimeError("고지 문구를 저장하지 못했습니다")
+
+
+def persistence() -> str:
+    """지금 저장 방식(화면·응답에 싣는 사실 문장)."""
+    mode = _store.STORE.status()["mode"] if _store is not None else "memory"
+    if mode == "file":
+        return "server-file (portal_data/callbot.sqlite3 · 다시 켜도 남음)"
+    return "memory (다시 켜면 사라짐 · 파일 저장은 사무실 서버 배치에서만)"
 
 
 def recording_live() -> bool:
@@ -174,9 +216,20 @@ def validate_tenant_id(tid) -> str:
     return tid.strip().lower()
 
 
-def _hist(entry: dict):
-    """호출자가 _LOCK 을 잡은 상태에서 부른다."""
+def _hist(entry: dict, rec: dict | None = None, reset_tid: str | None = None):
+    """호출자가 _LOCK 을 잡은 상태에서 부른다.
+
+    C9: 이력 한 줄을 저장소에 먼저 적는다. 문구 저장(`rec`)·복귀(`reset_tid`)가
+    함께 오면 한 거래로 적는다. 못 적으면 예외 — 사본만 바뀌는 일은 없다.
+    """
     global _HIST_DROPPED
+    if _store is not None:
+        if rec is not None:
+            _persist(_store.STORE.disclosure_save, rec, entry)
+        elif reset_tid is not None:
+            _persist(_store.STORE.disclosure_reset, reset_tid, entry)
+        else:
+            _persist(_store.STORE.disclosure_hist, entry)
     _HISTORY.append(entry)
     # 상한 초과분은 버리되 **버린 줄 수를 센다**. 이 장부는 AI 응대·녹음 고지를
     # 언제 어떻게 바꿨는지의 근거다 — 조용히 잘려 나가면 화면이 「최근 N건 ·
@@ -201,27 +254,32 @@ def set_text(tenant_id, text, brand=None, actor=None) -> dict:
         e.details = res["errors"]      # type: ignore[attr-defined]
         raise e
     with _LOCK:
+        _sync()
         prev = _TENANTS.get(tid)
         if prev is None and len(_TENANTS) >= MAX_TENANTS:
             raise ValueError("테넌트 설정 상한(%d)에 도달했습니다" % MAX_TENANTS)
         rec = {"tenant_id": tid, "brand": brand, "text": text.strip(),
                "version": (prev["version"] + 1) if prev else 1,
                "updated_at": _now(), "warnings": [w["key"] for w in res["warnings"]]}
+        entry = {"ts": rec["updated_at"], "tenant_id": tid, "op": "set", "version": rec["version"],
+                 "from_version": prev["version"] if prev else 0, "actor": (actor or "")[:24],
+                 "text": rec["text"], "brand": brand}
+        _hist(entry, rec=rec)
         _TENANTS[tid] = rec
-        _hist({"ts": rec["updated_at"], "tenant_id": tid, "op": "set", "version": rec["version"],
-               "from_version": prev["version"] if prev else 0, "actor": (actor or "")[:24],
-               "text": rec["text"], "brand": brand})
         return dict(rec)
 
 
 def reset(tenant_id, actor=None) -> bool:
     tid = validate_tenant_id(tenant_id)
     with _LOCK:
-        prev = _TENANTS.pop(tid, None)
+        _sync()
+        prev = _TENANTS.get(tid)
         if prev is None:
             return False
-        _hist({"ts": _now(), "tenant_id": tid, "op": "reset", "version": prev["version"] + 1,
-               "from_version": prev["version"], "actor": (actor or "")[:24]})
+        entry = {"ts": _now(), "tenant_id": tid, "op": "reset", "version": prev["version"] + 1,
+                 "from_version": prev["version"], "actor": (actor or "")[:24]}
+        _hist(entry, reset_tid=tid)
+        _TENANTS.pop(tid, None)
         return True
 
 
@@ -229,6 +287,7 @@ def effective(tenant_id=None) -> dict:
     """실효 문구 — 테넌트 설정이 있으면 그것, 없으면 기본. 항상 검사 결과를 함께 돌려준다."""
     tid = validate_tenant_id(tenant_id) if tenant_id else None
     with _LOCK:
+        _sync()
         rec = dict(_TENANTS[tid]) if tid and tid in _TENANTS else None
     if rec:
         brand, text, source, version = rec["brand"], rec["text"], "tenant", rec["version"]
@@ -270,6 +329,7 @@ def list_tenants(role=None, actor_partner_id=None, at=None) -> list:
     함수가 아무것도 거르지 않으므로 지금 동작은 `role` 유무와 무관하게 같다.
     """
     with _LOCK:
+        _sync()
         rows = [dict(v) for _, v in sorted(_TENANTS.items())]
     if not role:
         return rows
@@ -296,6 +356,7 @@ def _scope_tenants(tids, role, actor_partner_id, at):
 def history(limit=HISTORY_DEFAULT) -> list:
     n = max(1, min(int(limit or HISTORY_DEFAULT), HISTORY_MAX))
     with _LOCK:
+        _sync()
         return [dict(h) for h in _HISTORY[-n:]]
 
 
@@ -303,6 +364,7 @@ def history_stats(limit=HISTORY_DEFAULT) -> dict:
     """이력 + **무엇이 빠졌는지**(`caller_id.history_stats` 와 같은 규약)."""
     n = max(1, min(int(limit or HISTORY_DEFAULT), HISTORY_MAX))
     with _LOCK:
+        _sync()
         retained = len(_HISTORY)
         rows = [dict(h) for h in _HISTORY[-n:]]
         dropped = _HIST_DROPPED
@@ -314,13 +376,15 @@ def history_stats(limit=HISTORY_DEFAULT) -> dict:
         "capacity": HISTORY_MAX,
         "truncated": len(rows) < retained,
         "limit": n,
-        "persistence": "instance-memory (휘발) — 영속 보관은 [승인 필요]",
+        "persistence": persistence(),
     }
 
 
 def _clear_for_tests():
     global _HIST_DROPPED
     with _LOCK:
+        if _store is not None:
+            _store.STORE.clear_memory(("disclosure", "disclosure_history"))
         _TENANTS.clear()
         del _HISTORY[:]
         _HIST_DROPPED = 0
@@ -410,7 +474,7 @@ class handler(BaseHTTPRequestHandler):
                 out = {"ok": True, **effective(tenant)}
             elif op == "list":
                 out = {"ok": True, "tenants": list_tenants(), "count": len(_TENANTS),
-                       "persistence": "memory (영속 저장소 [승인 필요])"}
+                       "persistence": persistence()}
             elif op == "history":
                 limit = _errors.query_int(q, "limit", default=HISTORY_DEFAULT,
                                           minimum=1, maximum=HISTORY_MAX)
@@ -421,7 +485,7 @@ class handler(BaseHTTPRequestHandler):
                        "limits": {"min_len": MIN_LEN, "max_len": MAX_LEN, "max_tenants": MAX_TENANTS},
                        "tenant_count": len(_TENANTS), "recording_live": recording_live(),
                        "env_override": env_override(),
-                       "persistence": "memory (영속 저장소 [승인 필요])"}
+                       "persistence": persistence()}
             rq.set(op=op, tenant_set=bool(tenant))
             self._send(200, out, rq)
             _audit_safe(self.headers, self.path, "GET", "allow", 200, rq.request_id)
@@ -469,7 +533,7 @@ class handler(BaseHTTPRequestHandler):
                     except ValueError as e:
                         raise _errors.ValidationError.field("tenant_id", str(e))
                     out = {"ok": True, "dry_run": False, "saved": rec, "effective": effective(tid),
-                           "persistence": "memory (영속 저장소 [승인 필요])"}
+                           "persistence": persistence()}
             rq.set(op=op, dry_run=bool(body.get("dry_run")))
             self._send(200, out, rq)
             _audit_safe(self.headers, self.path, "POST", "allow", 200, rq.request_id)

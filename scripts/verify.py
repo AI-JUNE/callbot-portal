@@ -586,8 +586,9 @@ def check_spoken_rules(sources):
 # --------------------------------------------------------------------------
 # mem_caps 게이트
 #
-# 이 서비스에는 영속 저장소가 없다(승인 전) — 그래서 통화 세션·감사 버퍼·요율
-# 카운터·안부 결과가 전부 **인스턴스 메모리**에 쌓인다. 웜 인스턴스는 수 시간을
+# 영속 저장소는 `_store`(C9) 하나뿐이고 사무실 서버 배치에서만 파일이다. 통화
+# 기록·고지 문구·티켓 말고는(통화 세션·감사 버퍼·요율 카운터·안부 결과) 전부
+# **인스턴스 메모리**에 쌓인다. `_store` 는 빈 dict/list 저장소를 두지 않는다(sqlite). 웜 인스턴스는 수 시간을
 # 살기 때문에 상한이 없는 저장소는 두 가지로 끝난다: 메모리가 자라 **진행 중인
 # 통화**가 죽고(26차 `_escalation`), 개인정보 보관 기간이 '인스턴스 수명'이
 # 된다(30차 `voice._Session`). 둘 다 리뷰에서 보이지 않는다 — 저장소 선언은
@@ -661,9 +662,9 @@ MEM_STORES = {
     ("partners.py", "_HISTORY"):
         ("HISTORY_MAX", "파트너 변경 이력 — 최근 N건(버린 줄은 history_stats.dropped)"),
     ("disclosure.py", "_TENANTS"):
-        ("MAX_TENANTS", "고지 문구 테넌트 설정 — 상한(초과 시 저장 거부)"),
+        ("MAX_TENANTS", "고지 문구 테넌트 설정의 사본(원본은 _store) — 상한(초과 시 저장 거부)"),
     ("disclosure.py", "_HISTORY"):
-        ("HISTORY_MAX", "고지 문구 변경 이력 — 최근 N건(버린 줄은 history_stats.dropped)"),
+        ("HISTORY_MAX", "고지 문구 변경 이력의 사본(원본은 _store, 전부 보관) — 최근 N건(나머지는 history_stats.dropped)"),
     ("settlement.py", "_USAGE"):
         ("MAX_USAGE_BUCKETS", "이용 실적 버킷 — 보관기간 정리 + 하드 상한"),
     ("_pii_vault.py", "_KID_CACHE"):

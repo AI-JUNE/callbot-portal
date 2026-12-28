@@ -160,7 +160,9 @@ def greeting(tenant_id=None):
         try:
             eff = _disclosure.effective(tenant_id)
             if eff.get("source") == "tenant":
-                return eff["text"]
+                # 저장소에서 읽은 문구도 AI 응대·상담사 안내를 다시 본다(C9) —
+                # 파일이 손으로 고쳐졌거나 검사 규칙이 바뀌었어도 고지가 빠지지 않게.
+                return _ensure_notice(eff["text"])
         except Exception:
             pass
     env = (os.environ.get("CALLBOT_GREETING") or "").strip()
