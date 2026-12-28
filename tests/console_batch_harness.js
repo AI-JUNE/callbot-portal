@@ -109,6 +109,37 @@ const ALL = '반품 환불 상담 확인 택배 안내입니다';
   await e.runBatch();
   out.stopped.again = e.toasts[e.toasts.length - 1];
 
+  // C21 batchCsv 수식 막기: 봇 답이 =, +, -, @, 탭, CR 로 시작하면 앞에 ' 를 붙인다. 순수 숫자는 그대로
+  const REPLIES = ['=HYPERLINK("http://x","a")', '-5', '@SUM(A1)', '\t=cmd', '-3.2%'];
+  let k = 0;
+  e = env(async () => okJ({ reply: REPLIES[k++ % REPLIES.length] }));
+  e.el('batchBody');
+  await e.runBatch();
+  e.batchCsv();
+  out.csv_guard = { csv: e.files[0].blob.text, name: e.files[0].name };
+
+  // C21 tableCsv: 화면 표를 내보낼 때도 같은 막기. 숨긴 행 제외, 쉼표·따옴표, BOM 은 그대로
+  const tcode = cut('function _csvGuard', '\nfunction batchCsv') + cut('function tableCsv', '/* 내보낼 표');
+  const tpre = `
+const LANG='ko';const toasts=[];function toast(t){toasts.push(t);}
+const files=[];class Blob{constructor(p){this.text=p.join('');}}
+const URL={createObjectURL(b){files.push({blob:b});return 'blob:x';},revokeObjectURL(){}};
+function _expName(n,skip){return n+(skip?'_filtered':'');}
+const document={createElement(){return {click(){files[files.length-1].name=this.download;}};}};`;
+  const t = new Function(tpre + tcode + '\nreturn {tableCsv,_csvGuard,files,toasts};')();
+  const row = (cells, extra) => Object.assign({ cells: cells.map((x) => ({ textContent: x })), style: { display: '' }, getAttribute() { return null; } }, extra || {});
+  const table = { rows: [
+    row(['이름', '증감', '메모']),
+    row(['=1+1', '-3.2%', '+cmd|calc']),
+    row(['@SUM(A1)', '-5', 'a,b "q"']),
+    row(['-x', '1,234', '- 앞 빈칸']),
+    row(['숨김=1', '1', '2'], { style: { display: 'none' } }),
+    row(['결과 없음'], { getAttribute(a) { return a === 'data-tf-empty' ? '1' : null; } }),
+  ] };
+  t.tableCsv(table, 'calls');
+  out.table_csv = { csv: t.files[0].blob.text, name: t.files[0].name, toast: t.toasts[t.toasts.length - 1] };
+  out.guard = ['=a', '+a', '-a', '@a', '\ta', '\ra', '-5', '-3.2%', '+3', '1,234', '-', '', null, '안녕', '=', "'=a"].map((x) => t._csvGuard(x));
+
   // 한국 날짜: UTC 2026-12-28 20:00 은 한국 12-29 05:00
   const now = Date.now;
   Date.now = () => Date.UTC(2026, 11, 28, 20, 0, 0);

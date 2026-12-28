@@ -107,3 +107,32 @@ def test_file_dates_are_korean(runs):
     h = _read()
     assert "toISOString().slice(0,10))+'.csv'" not in h
     assert "'voice-studio_'+_kstDate()" in h and "'batch_'+_bcCur.scn+'_'+_kstDate()" in h
+
+
+# ---- C21: CSV 두 곳(batchCsv, tableCsv)의 수식 막기 ----
+
+def test_guard_rule(runs):
+    assert runs["guard"] == ["'=a", "'+a", "'-a", "'@a", "'\ta", "'\ra",
+                             "-5", "-3.2%", "+3", "1,234", "'-", "", "", "안녕", "'=", "'=a"]
+
+
+def test_batch_csv_replies_are_not_formulas(runs):
+    c = runs["csv_guard"]
+    assert c["csv"].startswith("﻿")
+    rows = list(csv.reader(io.StringIO(c["csv"].lstrip("﻿"))))
+    replies = [r[6] for r in rows[1:]]
+    assert replies == ["'=HYPERLINK(\"http://x\",\"a\")", "-5", "'@SUM(A1)", "'\t=cmd", "-3.2%"]
+    assert all(len(r) == 10 for r in rows)                 # 쉼표·따옴표가 칸을 나누지 않음
+    assert c["name"].startswith("batch_refund_")           # 파일 이름(C15) 그대로
+
+
+def test_table_csv_cells_are_not_formulas(runs):
+    t = runs["table_csv"]
+    assert t["csv"].startswith("﻿")
+    rows = list(csv.reader(io.StringIO(t["csv"].lstrip("﻿"))))
+    assert rows == [["이름", "증감", "메모"],
+                    ["'=1+1", "-3.2%", "'+cmd|calc"],
+                    ["'@SUM(A1)", "-5", 'a,b "q"'],
+                    ["'-x", "1,234", "'- 앞 빈칸"]]           # 숨긴 행, 결과 없음 줄은 빠짐
+    assert t["name"] == "calls_filtered.csv"
+    assert "1행 제외" in t["toast"]

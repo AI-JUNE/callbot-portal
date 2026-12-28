@@ -1865,7 +1865,7 @@ document.addEventListener('keydown',function(e){if(e.key!=='Tab')return;var m=do
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_mInit);else _mInit();
 })();
 function _expName(base,skip){var d=new Date(),p=function(n){return('0'+n).slice(-2);},ymd=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());var per='';try{if(typeof curView!=='undefined'&&curView==='report'&&typeof period!=='undefined'&&period){per='_'+period;var _cmpEl=document.getElementById('cmpToggle');if(_cmpEl&&_cmpEl.checked)per+='_비교';}}catch(e){}try{if(typeof curView!=='undefined'&&curView){var _cv=document.getElementById('view-'+curView);if(_cv){var _sb=_cv.querySelectorAll('.seg button.on');for(var _i=0;_i<_sb.length;_i++){if((_sb[_i].textContent||'').trim()==='비교'){if(per.indexOf('_비교')<0)per+='_비교';break;}}}}}catch(e){}return (base||'export')+per+(skip?'_filtered':'')+'_'+ymd;}
-function tableCsv(table,name){if(!table){toast(({ko:'내보낼 표가 없습니다',en:'No table to export',ja:'エクスポートする表がありません'})[LANG]||'내보낼 표가 없습니다');return;}var rows=[],skip=0;Array.prototype.forEach.call(table.rows,function(r){if(r.getAttribute&&r.getAttribute('data-tf-empty')==='1')return;if(r.style&&r.style.display==='none'){skip++;return;}var cols=[];Array.prototype.forEach.call(r.cells,function(c){var t=(c.textContent||'').replace(/\s+/g,' ').replace(/[▲▼]/g,'').trim();if(/[",\n]/.test(t))t='"'+t.replace(/"/g,'""')+'"';cols.push(t);});rows.push(cols.join(','));});var csv='﻿'+rows.join('\n'),b=new Blob([csv],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);var _bn=_expName(name||'export',skip);a.download=_bn+'.csv';a.click();toast(_bn+'.csv 다운로드'+(skip?', 필터로 '+skip+'행 제외':''));}
+function tableCsv(table,name){if(!table){toast(({ko:'내보낼 표가 없습니다',en:'No table to export',ja:'エクスポートする表がありません'})[LANG]||'내보낼 표가 없습니다');return;}var rows=[],skip=0;Array.prototype.forEach.call(table.rows,function(r){if(r.getAttribute&&r.getAttribute('data-tf-empty')==='1')return;if(r.style&&r.style.display==='none'){skip++;return;}var cols=[];Array.prototype.forEach.call(r.cells,function(c){var t=_csvGuard((c.textContent||'').replace(/\s+/g,' ').replace(/[▲▼]/g,'').trim());if(/[",\n]/.test(t))t='"'+t.replace(/"/g,'""')+'"';cols.push(t);});rows.push(cols.join(','));});var csv='﻿'+rows.join('\n'),b=new Blob([csv],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);var _bn=_expName(name||'export',skip);a.download=_bn+'.csv';a.click();toast(_bn+'.csv 다운로드'+(skip?', 필터로 '+skip+'행 제외':''));}
 /* 내보낼 표 — 히트맵처럼 데이터 표가 아닌 것(#sysHeat, data-noexport)은 건너뛴다 */
 function _expTable(v){if(!v)return null;var ts=v.querySelectorAll('table');for(var i=0;i<ts.length;i++){if(!ts[i].closest('#sysHeat,[data-noexport]'))return ts[i];}return null;}
 function downloadCsv(){var v=document.getElementById('view-'+curView),t=_expTable(v);tableCsv(t,(typeof titles!=='undefined'&&titles[curView]?titles[curView][0]:curView));}
@@ -2629,9 +2629,12 @@ function _kwOvApply(scn,kv){if(kv==null)return -1;var a=_kwOvAll(),m={},n=0;
  try{localStorage.setItem(_KWOV_KEY,JSON.stringify(a));}catch(e){}
  return n;}
 /* B143: 배치 결과 CSV 내보내기 — 검수 기록용. 클라이언트 전용(서버 전송 없음), 개인정보 미포함(데모 발화만) */
+/* C21 CSV 칸의 수식 막기(tableCsv, batchCsv 공용). =, +, -, @, 탭, CR 로 시작하는 글은 엑셀이 수식으로 읽으므로
+   앞에 ' 를 붙여 글로 둔다. 순수 숫자(-5, -3.2%, 1,234)는 숫자로 남긴다. 같은 막기가 scCsvCell 에도 있다. */
+function _csvGuard(v){var s=(v==null?'':String(v)).replace(/\u0000/g,'');if(/^[=+\-@\t\r]/.test(s)&&!/^[-+]?\d[\d,]*(?:\.\d+)?%?$/.test(s))s="'"+s;return s;}
 function batchCsv(){var r=(_bcCur&&_bcCur.results)||[];
  if(!r.length){toast('먼저 배치를 실행하세요');return;}
- var q=function(v){return '"'+(''+(v==null?'':v)).replace(/"/g,'""')+'"';};
+ var q=function(v){return '"'+_csvGuard(v).replace(/"/g,'""')+'"';};
  var head=['#','시나리오','테스트 발화','출처','기대 키워드','판정 방식','봇 응답','오류','결과','참고 경고'];
  var lines=[head.map(q).join(',')];
  r.forEach(function(x){lines.push([x.n,_bcCur.scn,x.u,x.src||'정적',x.kw||'',x.mode||'-',x.reply,x.err,x.ok?'통과':(x.unk?'확인 못 함':'실패'),x.warn?'키워드 불일치(참고)':''].map(q).join(','));});
