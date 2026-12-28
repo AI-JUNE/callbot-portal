@@ -255,6 +255,13 @@ def _dep_storage():
     except Exception as e:
         return _dep("storage", "storage", False, ERROR, "저장소 점검 실패: %s" % type(e).__name__)
     tail = " · 녹취/감사는 in-process(휘발성) [승인 필요]"
+    # C26: 30일 지난 통화 지우기 — 켜짐·꺼짐과 지울 대상 건수만(경로·시각·지문은 싣지 않음)
+    try:
+        ps = _store.STORE.purge_status()
+        tail = (" · 30일 지난 통화 지우기 %s(대상 %s건)"
+                % ("켜짐" if ps["enabled"] else "꺼짐", "-" if ps["due"] is None else ps["due"])) + tail
+    except Exception as e:
+        tail = " · 30일 지난 통화 지우기 점검 실패(%s)" % type(e).__name__ + tail
     if st["mode"] == "file" and not st["errors"]:
         return _dep("storage", "storage", False, OK,
                     "통화 기록·고지·티켓 파일 저장(portal_data)" + tail)

@@ -277,6 +277,11 @@ class _Store(object):
                     _store.STORE.call_put(ref, item)
                 except Exception:
                     self.errors += 1
+                # C26: 30일 지난 통화 지우기(기본 꺼짐, 하루 한 번). 실패해도 통화는 이어진다.
+                try:
+                    _store.STORE.calls_purge(t)
+                except Exception:
+                    self.errors += 1
             return dict(item)
 
     # -- 조회 -------------------------------------------------------------

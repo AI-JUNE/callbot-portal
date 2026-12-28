@@ -24,7 +24,20 @@
     깨진 파일은 지우거나 덮지 않는다(사람이 보고 판단).
     실패 횟수와 지금 모드는 `/api/health` 의 storage 항목에 보인다.
   - 같은 사건이 두 번 와도 한 번만 남는다(통화 지문·티켓 번호가 기본 키).
-  - 통화는 30일 지난 것을 읽지 않지만 **지우는 길은 없다**(보관 기간은 대표 결정).
+  - 통화는 30일 지난 것을 읽지 않는다. 지우는 길(C26)은 **기본 꺼짐**이다(아래).
+
+## 30일 지난 통화 기록 지우기(C26, 기본 꺼짐)
+  켜는 방법: 서버 환경 값 `CALLBOT_CALL_PURGE=1` (정확히 "1" 만 켜짐. 값 없음, 빈 값,
+  true·yes·0 같은 다른 값은 모두 꺼짐). **켜는 것은 대표 승인 뒤에 한다.**
+  켜기 전에: 서버를 멈추지 않고 `STORE.backup_to("portal_data/callbot-YYYYMMDD.sqlite3")`
+  로 사본을 만든다. **지운 줄은 되돌릴 수 없다**(사본에서만 살릴 수 있다).
+  지우는 것: `calls` 표에서 끝난 시각이 지금보다 30일 넘게 지난 줄만. 정확히 30일인 줄과
+  그보다 새 줄, 끝난 시각이 비었거나 숫자가 아니거나 미래인 줄은 남긴다.
+  `tickets`, `ticket_history`, `disclosure`, `disclosure_history` 는 건드리지 않는다(보관 기간 미정).
+  언제: 통화가 끝날 때 하루에 한 번만. 지운 건수와 시각만 `meta` 에 적는다(통화 지문은 적지 않음).
+  잠김이나 실패면 아무것도 지우지 않고(되감기) 시각도 적지 않아 다음 통화 끝에 다시 한다.
+  통계: 지우기 전 가장 이른 시작 시각을 `meta` 에 남겨 관측 창(window)이 전후로 같다.
+  끄는 방법: 환경 값을 지우거나 "1" 이 아닌 값으로 바꾼다. 이미 지운 줄은 돌아오지 않는다.
 
 되돌리기: 이 파일을 쓰는 네 곳(`_call_metrics`, `_escalation`, `disclosure`,
 `health`)이 저장소를 못 쓰면 메모리로 도는 길을 이미 갖고 있으므로, 서버에서
@@ -36,6 +49,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import threading
+import time
 
 APP_DIR_NAME = "portal"
 DATA_DIR_NAME = "portal_data"
@@ -59,6 +73,19 @@ _SCHEMA = (
     "CREATE TABLE IF NOT EXISTS ticket_history (seq INTEGER PRIMARY KEY AUTOINCREMENT,"
     " ticket TEXT NOT NULL, ts REAL NOT NULL, from_state TEXT, to_state TEXT NOT NULL)",
 )
+
+
+PURGE_ENV = "CALLBOT_CALL_PURGE"
+PURGE_AFTER_SEC = 30 * 86400      # _call_metrics.RETENTION_SEC 과 같은 값(읽지 않는 기간 = 지우는 기간)
+PURGE_EVERY_SEC = 86400           # 하루 한 번
+# 지울 줄: 시각이 숫자이고 0보다 크며, 기준(지금-30일)보다 엄격히 이르고, 지금보다 늦지 않은 것
+_PURGE_WHERE = ("typeof(ended) IN ('integer', 'real') AND ended > 0"
+                " AND ended < ? AND ended <= ?")
+
+
+def purge_enabled():
+    """30일 지난 통화 지우기 스위치. 정확히 "1" 일 때만 참(그 밖은 모두 꺼짐)."""
+    return os.environ.get(PURGE_ENV) == "1"
 
 
 def _is_busy(e):
@@ -270,8 +297,15 @@ class Store(object):
             " SELECT outcome, dur, turns FROM calls WHERE ended >= ?"
             " ORDER BY ended DESC LIMIT ?) GROUP BY outcome", (float(since), int(limit)))
         first = self.read("SELECT MIN(started) FROM calls", one=True)
+        kept = self.read("SELECT v FROM meta WHERE k='first_started'", one=True)
         if rows is None or first is None:
             return None
+        # C26: 지우기 전 가장 이른 시작 시각이 남아 있으면 그쪽(관측 창이 지우기 전후로 같게)
+        try:
+            if kept and (first[0] is None or float(kept[0]) < float(first[0])):
+                first = (float(kept[0]),)
+        except (TypeError, ValueError):
+            pass
         counts, n, dur, turns = {}, 0, 0.0, 0
         for outcome, c, d, t in rows:
             counts[outcome] = int(c)
@@ -279,6 +313,66 @@ class Store(object):
             dur += float(d or 0)
             turns += int(t or 0)
         return {"n": n, "counts": counts, "dur": dur, "turns": turns, "first": first[0]}
+
+    # -- 통화 기록 지우기(C26, 기본 꺼짐) ------------------------------------
+    def calls_purge_preview(self, now=None):
+        """지울 대상 건수(지우지 않고 세기만). 스위치와 상관없이 센다. 실패면 None."""
+        t = float(now if now is not None else time.time())
+        row = self.read("SELECT COUNT(*) FROM calls WHERE " + _PURGE_WHERE,
+                        (t - PURGE_AFTER_SEC, t), one=True)
+        return None if row is None else int(row[0])
+
+    def calls_purge(self, now=None):
+        """스위치가 켜져 있고 오늘 아직 안 했으면 30일 지난 통화를 지운다.
+
+        반환 {"enabled", "deleted", "skipped"(off|today|error|""), "at"}. 예외를 내지 않는다.
+        """
+        if not purge_enabled():
+            return {"enabled": False, "deleted": 0, "skipped": "off", "at": None}
+        t = float(now if now is not None else time.time())
+        with self._lock:
+            self._ensure()
+            c = self._conn
+            try:
+                last = c.execute("SELECT v FROM meta WHERE k='purge_at'").fetchone()
+                if last:
+                    try:
+                        gap = t - float(last[0])
+                    except (TypeError, ValueError):
+                        gap = PURGE_EVERY_SEC
+                    if 0 <= gap < PURGE_EVERY_SEC:
+                        return {"enabled": True, "deleted": 0, "skipped": "today", "at": float(last[0])}
+                c.execute("BEGIN IMMEDIATE")
+                try:
+                    first = c.execute("SELECT MIN(started) FROM calls"
+                                      " WHERE typeof(started) IN ('integer', 'real')").fetchone()[0]
+                    kept = c.execute("SELECT v FROM meta WHERE k='first_started'").fetchone()
+                    n = c.execute("DELETE FROM calls WHERE " + _PURGE_WHERE,
+                                  (t - PURGE_AFTER_SEC, t)).rowcount
+                    if n and first is not None:
+                        try:
+                            keep = min(float(kept[0]), float(first)) if kept else float(first)
+                        except (TypeError, ValueError):
+                            keep = float(first)
+                        c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES ('first_started', ?)", (repr(keep),))
+                    c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES ('purge_at', ?)", (repr(t),))
+                    c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES ('purge_deleted', ?)", (str(int(n)),))
+                    c.execute("COMMIT")
+                except Exception:
+                    try:
+                        c.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+                return {"enabled": True, "deleted": int(n), "skipped": "", "at": t}
+            except Exception as e:
+                # 잠김·파일 고장: 아무것도 지우지 않았다(되감음). 시각을 적지 않았으니 다음에 다시 한다.
+                self._note(e)
+                return {"enabled": True, "deleted": 0, "skipped": "error", "at": None}
+
+    def purge_status(self, now=None):
+        """/api/health 용 — 켜짐·꺼짐과 지울 대상 건수만."""
+        return {"enabled": purge_enabled(), "due": self.calls_purge_preview(now)}
 
     # -- 고지 ---------------------------------------------------------------
     def disclosure_save(self, rec, hist):
@@ -354,13 +448,16 @@ class Store(object):
     # -- 시험용 ---------------------------------------------------------------
     def clear_memory(self, tables=("calls", "disclosure", "disclosure_history",
                                    "tickets", "ticket_history")):
-        """**메모리 모드에서만** 비운다(시험 격리용). 파일 저장소는 지우는 길이 없다."""
+        """**메모리 모드에서만** 비운다(시험 격리용). 파일 저장소는 이 길로 지우지 않는다
+        (30일 지난 통화만 `calls_purge` 가 지우며 기본 꺼짐)."""
         with self._lock:
             self._ensure()
             if self.mode != "memory":
                 return False
             for t in tables:
                 self._conn.execute("DELETE FROM %s" % t)
+            if "calls" in tables:                      # C26 지우기 기록도 함께(시험 격리)
+                self._conn.execute("DELETE FROM meta WHERE k IN ('first_started', 'purge_at', 'purge_deleted')")
             return True
 
 
