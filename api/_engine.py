@@ -248,10 +248,15 @@ def normalize_scenario(value, default=None):
     return default
 
 
-_MEM_KEYS=("order_id","max_refund","quoted_amount","awaiting","affirm","transferred")
+# C31 `quote_unheard`: 마지막 견적(quote_refund)이 마지막 고객 말보다 **뒤에** 있다 —
+# 손님은 아직 금액을 듣지 못했다. 이때 남아 있는 `affirm` 은 금액을 듣기 **전** 말
+# (「어제 산 거 환불해 주세요」)에서 나온 것이라 그 금액에 대한 동의가 아니다.
+# 고치기 전에는 첫마디 한 번에 견적과 확정이 같은 턴에 이어져 환불이 접수됐다.
+_MEM_KEYS=("order_id","max_refund","quoted_amount","awaiting","affirm","transferred","quote_unheard")
 
 def _mem_blank():
-    return {"order_id":None,"max_refund":None,"quoted_amount":None,"awaiting":False,"affirm":False,"transferred":False}
+    return {"order_id":None,"max_refund":None,"quoted_amount":None,"awaiting":False,"affirm":False,"transferred":False,
+            "quote_unheard":False}
 
 def _mem_prior(prior):
     """**접혀 넘어온** 가드 기억을 받아들인다(32차). 읽을 수 없으면 유실로 표시한다.
@@ -272,7 +277,7 @@ def _mem_prior(prior):
         m["lost"]=True; return m
     for k in _MEM_KEYS:
         if k in prior: m[k]=prior[k]
-    for k in ("awaiting","affirm","transferred"): m[k]=bool(m[k])
+    for k in ("awaiting","affirm","transferred","quote_unheard"): m[k]=bool(m[k])
     if prior.get("lost"): m["lost"]=True
     return m
 
@@ -280,7 +285,8 @@ def _mem(messages,prior=None):
     m=_mem_prior(prior); lu=""; seen_user=False
     for x in messages if isinstance(messages,list) else []:
         if not isinstance(x,dict): continue
-        if x.get("role")=="user" and isinstance(x.get("content"),str): lu=x["content"]; seen_user=True
+        if x.get("role")=="user" and isinstance(x.get("content"),str):
+            lu=x["content"]; seen_user=True; m["quote_unheard"]=False
         if x.get("role")=="tool":
             # 툴 결과 본문은 **바깥 값**이다(`/api/chat` 은 대화 이력을 클라이언트가 보낸다).
             # `"[]"`·`"3"` 처럼 객체가 아닌 JSON 이 오면 json.loads 는 예외를 내지 않으므로
@@ -292,9 +298,12 @@ def _mem(messages,prior=None):
             if n=="lookup_recent_order" and o.get("found"): m["order_id"]=o.get("order_id")
             if n=="get_refund_policy" and o.get("eligible"): m["max_refund"]=o.get("max_refund")
             if n=="quote_refund":
-                m["awaiting"]=True
+                m["awaiting"]=True; m["quote_unheard"]=True
                 if o.get("refund_amount") is not None: m["quoted_amount"]=o.get("refund_amount")
-            if n in ("confirm_refund","request_redelivery"): m["awaiting"]=False
+            # 가드가 **막은** 확정(`{"blocked":...}`)은 접수가 아니므로 견적을 지우지 않는다(C31).
+            # 지우면 「견적 → 같은 턴 확정 막힘 → 다음 턴 손님 「네」」라는 정상 흐름이
+            # 견적 없는 확정으로 읽혀 상담사로 넘어간다.
+            if n in ("confirm_refund","request_redelivery") and not o.get("blocked"): m["awaiting"]=False
             if n=="escalate_to_agent": m["transferred"]=True
     # 창 안에 고객 발화가 하나도 없으면 **접혀 온 판정을 유지한다** — 여기서
     # False 로 덮으면 전체 이력으로 계산한 값과 달라진다(창이 좁을 때만 나는 차이).
@@ -338,11 +347,16 @@ def _guard(name,inp,m):
         # 접혀 온 가드 기억을 읽지 못한 경우(`_mem_prior`) — 견적·한도를 '모르는'
         # 상태다. 모르는 채로 확정하면 fail-open 이므로 차단 + 상담사 전환.
         if m.get("lost"): return False,"가드 기억 유실(견적·한도 확인 불가)",True
+        # C31 이번 턴에 이미 접수된 확정의 되풀이 — 막되 상담사로 넘기지 않는다(접수는 1건 끝남).
+        if m.get("refund_done"): return False,"이번 턴에 이미 환불 접수됨(중복 확정)",False
         a=_amount(inp.get("refund_amount"))
         # (1단계) LLM 이 넘긴 명시 확정 플래그
         if not inp.get("user_confirmed"): return False,"사용자 확정 없이 환불 불가",False
         # (2단계) 고객 발화상의 명시 동의(네/동의 등)
         if not m["affirm"]: return False,"명시 동의 미확인",False
+        # C31 견적이 마지막 고객 말보다 뒤 — 손님은 금액을 아직 듣지 못했다.
+        # 상담사로 넘기지 않는다: 봇이 금액을 말하고 다음 턴의 동의를 기다리면 된다.
+        if m.get("quote_unheard"): return False,"견적 금액 안내 전 확정 불가(금액을 들은 뒤의 동의 필요)",False
         # 금액 유효성 — 숫자로 읽히지 않으면 금액을 '모르는' 상태이므로 확정하지 않는다
         if a is None: return False,"환불 금액 형식 오류",False
         if a<=0: return False,"금액 0 이하",False
@@ -631,7 +645,12 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                 if c["name"]=="lookup_recent_order" and out.get("found"): mem["order_id"]=out.get("order_id")
                 if c["name"]=="get_refund_policy" and out.get("eligible"): mem["max_refund"]=out.get("max_refund")
                 if c["name"]=="quote_refund":
-                    mem["awaiting"]=True
+                    mem["awaiting"]=True; mem["quote_unheard"]=True
                     if out.get("refund_amount") is not None: mem["quoted_amount"]=out.get("refund_amount")
+                if c["name"] in ("confirm_refund","request_redelivery"):
+                    # C31 접수가 통과하면 견적을 바로 닫는다 — 같은 턴에 확정을 또 부르면
+                    # 예전에는 awaiting 이 그대로라 2건 접수됐다. `_mem` 이 이력에서 하는 것과 같다.
+                    mem["awaiting"]=False
+                    if c["name"]=="confirm_refund": mem["refund_done"]=True
             msgs.append({"role":"tool","tool_call_id":c["name"],"name":c["name"],"content":json.dumps(out,ensure_ascii=False)})
     return {"reply":"처리가 길어집니다. 상담사 연결할게요.","messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":True}

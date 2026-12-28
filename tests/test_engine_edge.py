@@ -415,16 +415,29 @@ class TestRunTurnQuote(NoNetwork):
 
         self.patch(engine, "_call", fake_call)
 
-    def test_quote_in_same_turn_enables_and_pins_the_amount(self):
-        """같은 턴에서 견적 → 확정. 견적 금액이 기억돼 금액 재확인이 작동해야 한다."""
+    # C31(12-29): 아래 두 시험은 예전에 **한 턴 안에서** 견적 → 확정을 허용했다.
+    # 그 턴의 「네 환불해 주세요」는 금액을 듣기 전에 한 말이라 금액에 대한 동의가 아니다.
+    # 같은 턴 확정은 이제 막히므로(test_c31_*), 시험이 지키려던 것(견적 금액 기억과
+    # 금액 재확인)을 **두 턴**(견적 안내 → 손님 「네」 → 확정)으로 옮겼다. 지우지 않았다.
+    def _quoted_history(self):
         items = [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 1}]
         self.responses = [
             call_tool("quote_refund", {"order_id": "SSG-1", "missing_items": items}),
+            say("환불 금액은 159,000원입니다. 진행할까요?"),
+        ]
+        r1 = engine.run_turn([{"role": "user", "content": "환불해 주세요"}], scenario="refund")
+        self.assertEqual(r1["audit"], [])
+        return r1["messages"] + [{"role": "user", "content": "네 진행해 주세요"}]
+
+    def test_quote_in_same_turn_enables_and_pins_the_amount(self):
+        """견적 → (다음 턴) 동의 → 다른 금액 확정. 견적 금액이 기억돼 금액 재확인이 작동해야 한다."""
+        msgs = self._quoted_history()
+        self.responses = [
             call_tool("confirm_refund", {"order_id": "SSG-1", "refund_amount": 1,
                                          "user_confirmed": True}),
             say("처리해 드렸습니다."),
         ]
-        r = engine.run_turn([{"role": "user", "content": "네 환불해 주세요"}], scenario="refund")
+        r = engine.run_turn(msgs, scenario="refund")
         reasons = [a["reason"] for a in r["audit"]]
         self.assertEqual([a["decision"] for a in r["audit"]], ["block"])
         self.assertIn("불일치", reasons[0])
@@ -432,17 +445,78 @@ class TestRunTurnQuote(NoNetwork):
         self.assertTrue(r["transferred"])                          # 불일치 → 상담사 전환
 
     def test_quote_then_matching_confirm_is_accepted(self):
+        msgs = self._quoted_history()
+        self.responses = [
+            call_tool("confirm_refund", {"order_id": "SSG-1", "refund_amount": 159000,
+                                         "user_confirmed": True}),
+            say("환불 접수했습니다."),
+        ]
+        r = engine.run_turn(msgs, scenario="refund")
+        self.assertEqual([a["decision"] for a in r["audit"]], ["allow"])
+        self.assertFalse(r["transferred"])
+        self.assertEqual(r["reply"], "환불 접수했습니다.")
+
+    # ── C31 금액을 듣기 전 말로 확정 금지, 같은 턴 두 번 접수 금지 ──
+    def test_c31_first_utterance_cannot_quote_and_confirm_in_one_turn(self):
+        """재현: 첫마디 「어제 산 거 환불해 주세요」 한 번에 견적과 확정이 이어지면 접수됐다."""
         items = [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 1}]
         self.responses = [
             call_tool("quote_refund", {"order_id": "SSG-1", "missing_items": items}),
             call_tool("confirm_refund", {"order_id": "SSG-1", "refund_amount": 159000,
                                          "user_confirmed": True}),
+            say("환불 금액은 159,000원입니다. 진행할까요?"),
+        ]
+        r = engine.run_turn([{"role": "user", "content": "어제 산 거 환불해 주세요"}], scenario="refund")
+        self.assertEqual([a["decision"] for a in r["audit"]], ["block"])
+        self.assertIn("안내 전", r["audit"][0]["reason"])
+        self.assertFalse(r["transferred"])            # 상담사로 넘기지 않고 금액을 묻는다
+        # 다음 턴 손님 「네」로는 확정 1건이 그대로 된다(막힌 확정이 견적을 지우지 않음)
+        msgs = r["messages"] + [{"role": "user", "content": "네"}]
+        self.responses = [
+            call_tool("confirm_refund", {"order_id": "SSG-1", "refund_amount": 159000,
+                                         "user_confirmed": True}),
             say("환불 접수했습니다."),
         ]
-        r = engine.run_turn([{"role": "user", "content": "네 환불해 주세요"}], scenario="refund")
-        self.assertEqual([a["decision"] for a in r["audit"]], ["allow"])
+        r2 = engine.run_turn(msgs, scenario="refund")
+        self.assertEqual([a["decision"] for a in r2["audit"]], ["allow"])
+        self.assertFalse(r2["transferred"])
+
+    def test_c31_double_confirm_in_one_turn_books_once(self):
+        """재현: 같은 턴에 확정을 두 번 부르면 2건 접수됐다."""
+        msgs = self._quoted_history()
+        args = {"order_id": "SSG-1", "refund_amount": 159000, "user_confirmed": True}
+        self.responses = [
+            {"candidates": [{"content": {"parts": [
+                {"functionCall": {"name": "confirm_refund", "args": args}},
+                {"functionCall": {"name": "confirm_refund", "args": args}}]}}],
+             "usageMetadata": {}},
+            say("환불 접수했습니다."),
+        ]
+        r = engine.run_turn(msgs, scenario="refund")
+        self.assertEqual([a["decision"] for a in r["audit"]], ["allow", "block"])
+        self.assertIn("중복", r["audit"][1]["reason"])
         self.assertFalse(r["transferred"])
-        self.assertEqual(r["reply"], "환불 접수했습니다.")
+        outs = [json.loads(m["content"]) for m in r["messages"]
+                if m.get("role") == "tool" and m["name"] == "confirm_refund"]
+        self.assertEqual(sum(1 for o in outs if not o.get("blocked")), 1)
+
+    def test_c31_blocked_confirm_keeps_quote_and_mem_fold_matches(self):
+        """막힌 확정은 견적을 지우지 않고, 접은 기억과 전체 이력의 기억이 같다."""
+        items = [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 1}]
+        self.responses = [
+            call_tool("quote_refund", {"order_id": "SSG-1", "missing_items": items}),
+            call_tool("confirm_refund", {"order_id": "SSG-1", "refund_amount": 159000,
+                                         "user_confirmed": True}),
+            say("159,000원입니다. 진행할까요?"),
+        ]
+        r = engine.run_turn([{"role": "user", "content": "환불해 주세요"}], scenario="refund")
+        full = engine._mem(r["messages"])
+        self.assertTrue(full["awaiting"]); self.assertTrue(full["quote_unheard"])
+        for cut in range(1, len(r["messages"])):
+            folded = engine._mem(r["messages"][:cut])
+            self.assertEqual(engine._mem(r["messages"][cut:], prior=folded), full)
+        after = engine._mem(r["messages"] + [{"role": "user", "content": "네"}])
+        self.assertFalse(after["quote_unheard"]); self.assertTrue(after["affirm"])
 
     def test_audit_keeps_no_caller_number(self):
         phone = "01099998888"
