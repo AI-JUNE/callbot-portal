@@ -86,6 +86,25 @@ def test_voice_first_failure_keeps_listening_second_ends(runs):
     assert runs["voice_reset"]["ended"] == 0   # 사이에 성공하면 처음부터 센다
 
 
+SLOW = "봇 답이 90초 안에 오지 않아 기다리기를 멈췄습니다. 대화 이력은 그대로이니 같은 말을 다시 보내 주세요."
+
+
+def test_no_reply_stops_waiting_keeps_history_and_retry_sends_once(runs):
+    # C29: 답하지 않는 서버를 끝없이 기다려 다음 말을 보낼 수 없던 것
+    s = runs["slow"]
+    assert s["busyWhile"] is True                  # 기다리는 동안은 두 번 보내기 막기 그대로
+    assert s["last"] == "[오류] " + SLOW + " " + RETRY
+    assert s["n"] == 0 and s["input"] == "환불하고 싶어요" and not s["busy"]
+    assert runs["slow_retry"] == {"req": ["환불하고 싶어요"], "n": 2}
+    b = runs["slow_body"]
+    assert b["last"] == "[오류] " + SLOW + " " + RETRY and b["n"] == 0 and not b["busy"]
+
+
+def test_voice_no_reply_keeps_listening(runs):
+    v = runs["slow_voice"]
+    assert SLOW in v["last"] and v["listens"] == 1 and v["ended"] == 0 and not v["busy"]
+
+
 def test_enter_during_hangul_composition_does_not_send():
     s = _read()
     m = re.search(r"\$\('#msg'\)\.addEventListener\('keydown',e=>\{([^}]*)\}", s)

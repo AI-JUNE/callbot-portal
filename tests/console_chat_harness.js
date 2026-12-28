@@ -27,9 +27,10 @@ const tail = `
 return {said,$,send,voiceTurn,get messages(){return messages;},set call(v){callActive=v;},get busy(){return chatBusy;},
   bump(){chatGen++;messages=[];},get listens(){return listens;},get ended(){return ended;},get tot(){return totIn+totOut;}};`;
 
-function env(impl) {
+function env(impl, fast) {
   const F = { impl };
-  const e = new Function('F', prelude + code + tail)(F);
+  // C29: 시간 제한 시험은 90초를 기다리지 않도록 30ms 로 줄인다
+  const e = new Function('F', prelude + code + (fast ? '\nCHAT_TIMEOUT_MS=30;' : '') + tail)(F);
   e.F = F;
   return e;
 }
@@ -108,5 +109,25 @@ const last = (e) => e.said[e.said.length - 1];
   e.F.impl = bad(500, { error: '일시적인 오류입니다.' }); await e.voiceTurn('환불'); await tick();
   out.voice_reset = { ended: e.ended, n: e.messages.length };
 
+  // C29: 답하지 않는 서버 — 시간 제한 뒤 멈추고 이력은 그대로, 다시 보내면 손님 말이 한 번만 간다
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const hang = (u, o) => new Promise((_, rej) => { o.signal.addEventListener('abort', () => rej(new Error('AbortError'))); });
+  e = env(hang, true);
+  e.$('#msg').value = '환불하고 싶어요'; const p3 = e.send(); await tick();
+  const busyWhile = e.busy;
+  await wait(80); await p3; await tick();
+  out.slow = { last: last(e), n: e.messages.length, input: e.$('#msg').value, busy: e.busy, busyWhile };
+  e.F.impl = async (u, o) => { sent = JSON.parse(o.body); return okRes(reply)(u, o); };
+  await e.send(); await tick();
+  out.slow_retry = { req: sent.messages.map(m => m.content), n: e.messages.length };
+  // 머리는 왔는데 본문이 오지 않음
+  e = env(async (u, o) => ({ ok: true, status: 200, json: () => new Promise((_, rej) => { o.signal.addEventListener('abort', () => rej(new Error('AbortError'))); }) }), true);
+  e.$('#msg').value = '배송'; const p4 = e.send(); await wait(80); await p4; await tick();
+  out.slow_body = { last: last(e), n: e.messages.length, busy: e.busy };
+  // 음성 통화도 같은 안내 뒤 계속 듣는다
+  e = env(hang, true);
+  e.call = true;
+  const p5 = e.voiceTurn('환불'); await wait(80); await p5; await tick();
+  out.slow_voice = { last: last(e), listens: e.listens, ended: e.ended, busy: e.busy };
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });

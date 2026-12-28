@@ -1749,9 +1749,17 @@ function updateAssist(u){const intent=detectIntent(u),e=detectEmo(u);$('#aIntent
 /* C13: 테스트 통화 — 실패하면 이력을 그대로 두고(손님 말만 남으면 다음 요청에 같은 말이 두 번 쌓인다),
    응답을 기다리는 동안 또 보내지 않으며, 그사이 시나리오를 바꾸면 지난 답은 버린다. */
 function chatErrText(r,st){if(st&&typeof st.error==='string'&&st.error)return st.error;if(!r)return '서버에 연결하지 못했습니다.';return '응답을 받지 못했습니다(상태 '+r.status+').';}
+/* C29: 요청에 시간 제한이 없어 서버가 답하지 않으면 「응답 대기」가 끝나지 않고 다음 말도 보낼 수 없었다(C13 의 두 번 보내기 막기).
+   한 턴은 모델 호출 최대 5번(_engine.run_turn max_hops, 한 번 30초)이라 넉넉히 90초 뒤 멈춘다. 실패와 같이 이력은 그대로 둔다.
+   AbortController 가 없는 브라우저는 예전처럼 기다린다. */
+var CHAT_TIMEOUT_MS=90000;
+var CHAT_SLOW='봇 답이 90초 안에 오지 않아 기다리기를 멈췄습니다. 대화 이력은 그대로이니 같은 말을 다시 보내 주세요.';
 async function api(text){const gen=chatGen,req=messages.concat([{role:'user',content:text}]);let r=null,st=null;
-  try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:req,phone:'01012345678',scenario:curDemo})});}catch(e){throw new Error(chatErrText(null,null));}
-  try{st=await r.json();}catch(e){st=null;}
+  const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(function(){ac.abort();},CHAT_TIMEOUT_MS):null;
+  const slow=function(){return !!(ac&&ac.signal.aborted);};
+  try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac?ac.signal:undefined,body:JSON.stringify({messages:req,phone:'01012345678',scenario:curDemo})});}catch(e){if(tm)clearTimeout(tm);throw new Error(slow()?CHAT_SLOW:chatErrText(null,null));}
+  try{st=await r.json();}catch(e){st=null;}finally{if(tm)clearTimeout(tm);}
+  if(slow())throw new Error(CHAT_SLOW);
   if(!r.ok||!st||st.error||!Array.isArray(st.messages))throw new Error(chatErrText(r,st));
   /* C13 다시 봄: 빈 답은 빈 말풍선과 빈 이력이 되므로 실패로 본다(이력을 바꾸지 않는다) */
   if(typeof st.reply!=='string'||!st.reply.trim())throw new Error('봇 답이 비어 있습니다.');
