@@ -2617,26 +2617,39 @@ function batchCsv(){var r=(_bcCur&&_bcCur.results)||[];
  var q=function(v){return '"'+(''+(v==null?'':v)).replace(/"/g,'""')+'"';};
  var head=['#','시나리오','테스트 발화','출처','기대 키워드','판정 방식','봇 응답','오류','결과','참고 경고'];
  var lines=[head.map(q).join(',')];
- r.forEach(function(x){lines.push([x.n,_bcCur.scn,x.u,x.src||'정적',x.kw||'',x.mode||'-',x.reply,x.err,x.ok?'통과':'실패',x.warn?'키워드 불일치(참고)':''].map(q).join(','));});
+ r.forEach(function(x){lines.push([x.n,_bcCur.scn,x.u,x.src||'정적',x.kw||'',x.mode||'-',x.reply,x.err,x.ok?'통과':(x.unk?'확인 못 함':'실패'),x.warn?'키워드 불일치(참고)':''].map(q).join(','));});
  try{var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='batch_'+_bcCur.scn+'_'+(new Date().toISOString().slice(0,10))+'.csv';
+  a.download='batch_'+_bcCur.scn+'_'+_kstDate()+'.csv';
   document.body.appendChild(a);a.click();
   setTimeout(function(){try{URL.revokeObjectURL(a.href);a.parentNode.removeChild(a);}catch(e){}},1000);
   toast('배치 결과 CSV 내보내기, '+r.length+'건');}catch(e){toast('CSV 내보내기 실패, '+e.message);}}
 async function runBatch(){var btn=document.getElementById('batchBtn'),el=document.getElementById('batchBody');if(!el)return;var scn=(typeof curScn!=='undefined'?curScn:'refund');var cases=_batchCases(scn);_bcCur={scn:scn,cases:cases};
  if(!cases.length){toast(({ko:'테스트 케이스가 없습니다. 대본 단계에 고객 발화 예시를 추가하세요',en:'No test cases. Add customer utterance examples',ja:'テストケースがありません'})[LANG]||'테스트 케이스가 없습니다');return;}
  if(btn){btn.disabled=true;btn.textContent='실행 중…';}el.innerHTML='<tr><td colspan="5" style="color:var(--dim)">배치 실행 중…</td></tr>';
- var out=[],rows=[];for(var i=0;i<cases.length;i++){var c=cases[i],reply='',ok=false,err='';
-  var full='';
-  try{var r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:c[0]}],phone:'01012345678',scenario:scn})});var d=await r.json();full=d.reply||'';reply=full.slice(0,60);if(d.error){err=d.error;}else{ok=!!reply&&(!c[1]||full.indexOf(c[1])>=0);}}catch(e){err=e.message;}
+ /* C15: 통과 수는 rows 의 ok 로 센다(봇 답에 「통과」 글자가 있어도 실패는 실패). 답을 못 받은 건(연결 끊김, 서버 오류, 429, JSON 아닌 답, 빈 답)은 「확인 못 함」으로 실패와 나눈다 */
+ var out=[],rows=[];try{for(var i=0;i<cases.length;i++){var c=cases[i],reply='',ok=false,err='',unk=false;
+  var full='',r=null,d=null;
+  try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:c[0]}],phone:'01012345678',scenario:scn})});}catch(e){r=null;}
+  if(r){try{d=await r.json();}catch(e){d=null;}}
+  if(!r){unk=true;err='서버에 연결하지 못했습니다.';}
+  else if(!r.ok||!d||d.error){unk=true;var m=d&&d.error;if(m&&typeof m==='object')m=m.message||'';err=(typeof m==='string'&&m)?m:(r.status===429?'요청이 많아 잠시 막혔습니다.':(r.ok?'응답 형식이 올바르지 않습니다.':'응답을 받지 못했습니다(상태 '+r.status+').'));}
+  else{full=(typeof d.reply==='string')?d.reply:'';if(!full.trim()){unk=true;err='봇 답이 비어 있습니다.';full='';}else{reply=full.slice(0,60);ok=(!c[1]||full.indexOf(c[1])>=0);}}
   var soft=c[3]||'',softMiss=!!(soft&&!err&&full.indexOf(soft)<0);
-  rows.push({n:i+1,u:c[0],src:c[2]||'',kw:c[1]||soft,mode:c[1]?'엄격':(soft?'참고':''),reply:full,err:err,ok:ok,warn:!!(ok&&softMiss)});
-  out.push('<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+(c[2]?' <span class="tag" title="대본 단계에서 자동 생성">자동 '+esc(c[2])+'</span>':'')+'</td><td>'+_kwCell(i,c)+'</td><td>'+(err?'<span style=\"color:var(--red)\">'+esc(err)+'</span>':esc(reply))+'</td><td><span class="tag '+(ok?'pos':'neg')+'">'+(ok?'통과':'실패')+'</span>'+(ok&&softMiss?' <span class="tag" title="추론 키워드 «'+esc(soft)+'» 가 응답에 없습니다(참고용이며 실패는 아닙니다)">키워드</span>':'')+'</td></tr>');
-  el.innerHTML=out.join('')+'<tr><td colspan="5" style="color:var(--dim)">…'+(cases.length-i-1)+'건 남음</td></tr>';}
- var pass=out.filter(function(x){return x.indexOf('통과')>=0;}).length;el.innerHTML=out.join('');if(btn){btn.disabled=false;btn.textContent='배치 실행';}
- _batchLast={scn:scn,pass:pass,total:cases.length,at:new Date()};_bvBatchLine();try{_bcCur.results=rows;}catch(e){}
- toast('배치 완료, '+pass+'/'+cases.length+' 통과');}
+  var lab=ok?'통과':(unk?'확인 못 함':'실패');
+  rows.push({n:i+1,u:c[0],src:c[2]||'',kw:c[1]||soft,mode:c[1]?'엄격':(soft?'참고':''),reply:full,err:err,ok:ok,unk:unk,warn:!!(ok&&softMiss)});
+  out.push('<tr><td>'+(i+1)+'</td><td>'+esc(c[0])+(c[2]?' <span class="tag" title="대본 단계에서 자동 생성">자동 '+esc(c[2])+'</span>':'')+'</td><td>'+_kwCell(i,c)+'</td><td>'+(err?'<span style=\"color:var(--red)\">'+esc(err)+'</span>':esc(reply))+'</td><td><span class="tag '+(ok?'pos':(unk?'neu':'neg'))+'">'+lab+'</span>'+(ok&&softMiss?' <span class="tag" title="추론 키워드 «'+esc(soft)+'» 가 응답에 없습니다(참고용이며 실패는 아닙니다)">키워드</span>':'')+'</td></tr>');
+  el.innerHTML=out.join('')+'<tr><td colspan="5" style="color:var(--dim)">…'+(cases.length-i-1)+'건 남음</td></tr>';}}
+ finally{if(btn){btn.disabled=false;btn.textContent='배치 실행';}}
+ var pass=rows.filter(function(x){return x.ok;}).length,unkN=rows.filter(function(x){return x.unk;}).length,failN=rows.length-pass-unkN;
+ el.innerHTML=out.join('')+(unkN?'<tr><td colspan="5" style="color:var(--dim)">답을 받지 못한 '+unkN+'건은 판정하지 않았습니다. 잠시 뒤 배치를 다시 실행해 주세요.</td></tr>':'');
+ _batchLast={scn:scn,pass:pass,fail:failN,unk:unkN,total:cases.length,at:new Date()};_bvBatchLine();try{_bcCur.results=rows;}catch(e){}
+ toast(_batchMsg(_batchLast));}
+/* C15: 배치 결과 한 줄(알림·검증 패널 공용) */
+function _batchMsg(b){if(b.unk&&b.unk===b.total)return '배치 테스트, 답을 하나도 받지 못했습니다('+b.total+'건 확인 못 함). 잠시 뒤 다시 실행해 주세요.';
+ return '배치 테스트 '+b.pass+'/'+b.total+' 통과'+(b.fail?', 실패 '+b.fail+'건':'')+(b.unk?', 확인 못 함 '+b.unk+'건(답을 받지 못함, 다시 실행해 주세요)':'');}
+/* C15: 파일 이름 날짜는 한국 날짜(UTC 로 쓰면 오전 9시 전에는 어제가 된다) */
+function _kstDate(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10);}
 /* B142: 검증+배치 원클릭, 배치 요약을 검증 패널(bValid)에 병기 */
 var _batchLast=null;
 function _bvBatchLine(){try{var el=document.getElementById('bValid');if(!el||el.style.display==='none'||!_batchLast)return;
@@ -2645,7 +2658,7 @@ function _bvBatchLine(){try{var el=document.getElementById('bValid');if(!el||el.
  var allOk=_batchLast.pass===_batchLast.total;
  var div=document.createElement('div');div.id='bvBatch';
  div.style.cssText='margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);color:'+(allOk?'var(--green)':'var(--amber)');
- div.textContent=(allOk?'':'')+' 배치 테스트 '+_batchLast.pass+'/'+_batchLast.total+' 통과, '+_batchLast.at.toLocaleTimeString();
+ div.textContent=_batchMsg(_batchLast)+', '+_batchLast.at.toLocaleTimeString();
  el.appendChild(div);}catch(e){}}
 async function fullCheck(){try{bValidate();}catch(e){}
  try{await runBatch();}catch(e){}}
@@ -2684,7 +2697,7 @@ function _exportRows(view){
 async function exportAll(){try{toast(({ko:'통합문서 생성 준비…',en:'Preparing workbook…',ja:'ブックを準備中…'})[LANG]||'통합문서 생성 준비…');await ensureXLSX();}catch(e){toast(({ko:'엑셀 라이브러리 로딩 실패',en:'Excel library failed to load',ja:'Excelライブラリの読み込みに失敗'})[LANG]||'엑셀 라이브러리 로딩 실패');return;}
  var checks=document.querySelectorAll('#exportList input[data-ex]'),wb=XLSX.utils.book_new(),n=0;
  checks.forEach(function(c){if(!c.checked)return;var v=c.getAttribute('data-ex'),rows=_exportRows(v);var ws=XLSX.utils.aoa_to_sheet(rows);XLSX.utils.book_append_sheet(wb,ws,v);n++;});
- if(!n){toast(({ko:'선택된 데이터셋이 없습니다',en:'No dataset selected',ja:'選択されたデータセットがありません'})[LANG]||'선택된 데이터셋이 없습니다');return;}XLSX.writeFile(wb,'CallBot_데이터_'+new Date().toISOString().slice(0,10)+'.xlsx');toast(n+'개 시트 통합문서 다운로드');}
+ if(!n){toast(({ko:'선택된 데이터셋이 없습니다',en:'No dataset selected',ja:'選択されたデータセットがありません'})[LANG]||'선택된 데이터셋이 없습니다');return;}XLSX.writeFile(wb,'CallBot_데이터_'+_kstDate()+'.xlsx');toast(n+'개 시트 통합문서 다운로드');}
 /* ===== UX: 스켈레톤·게이지·리플·페이저 ===== */
 function skel(n){var h='';for(var i=0;i<(n||3);i++){h+='<div class="skel" style="width:'+(60+Math.random()*38).toFixed(0)+'%"></div>';}return h;}
 function _pager(id,total,page,ps,cb){var el=document.getElementById(id);if(!el){var t=document.getElementById('callsBody');if(t&&t.parentNode&&t.parentNode.parentNode){el=document.createElement('div');el.id=id;el.style.cssText='padding:10px 18px;display:flex;gap:6px;align-items:center;justify-content:flex-end;font-size:12px';t.parentNode.parentNode.appendChild(el);}else return;}
@@ -3731,7 +3744,7 @@ async function vsZip(){var files=[];for(var i=0;i<VS.rows.length;i++){var r=VS.r
   files.forEach(function(f){var crc=vsCrc(f.data);var lh=[].concat([0x50,0x4b,3,4],le(20,2),le(0x800,2),le(0,2),le(0,2),le(0,2),le(crc,4),le(f.data.length,4),le(f.data.length,4),le(f.name.length,2),le(0,2));
     chunks.push(new Uint8Array(lh),f.name,f.data);central.push({h:[].concat([0x50,0x4b,1,2],le(20,2),le(20,2),le(0x800,2),le(0,2),le(0,2),le(0,2),le(crc,4),le(f.data.length,4),le(f.data.length,4),le(f.name.length,2),le(0,2),le(0,2),le(0,2),le(0,2),le(0,4),le(off,4)),n:f.name});off+=lh.length+f.name.length+f.data.length;});
   var cs=0;central.forEach(function(c){chunks.push(new Uint8Array(c.h),c.n);cs+=c.h.length+c.n.length;});chunks.push(new Uint8Array([].concat([0x50,0x4b,5,6],le(0,2),le(0,2),le(files.length,2),le(files.length,2),le(cs,4),le(off,4),le(0,2))));
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'application/zip'}));a.download='voice-studio_'+new Date().toISOString().slice(0,10)+'.zip';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);}
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'application/zip'}));a.download='voice-studio_'+_kstDate()+'.zip';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);}
 (function(){var _s=window.show;if(typeof _s==='function'){window.show=function(v){var r=_s.apply(this,arguments);if(v==='vstudio')vsInit();return r;};}if(location.hash==='#vstudio')setTimeout(vsInit,300);})();
 </script>
 <script src="/console-theme.js?v=20261019f" defer></script>

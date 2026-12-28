@@ -1,0 +1,95 @@
+// C15 콘솔 일괄 시험(admin.html 의 runBatch, batchCsv, _bvBatchLine, _kstDate) — 가짜 응답으로 돌린다(모델 호출 없음).
+// 사용: node tests/console_batch_harness.js <admin.html 경로>  → 결과 JSON 한 줄
+'use strict';
+const fs = require('fs');
+const h = fs.readFileSync(process.argv[2], 'utf8');
+function cut(from, to) {
+  const a = h.indexOf(from);
+  const b = h.indexOf(to, a + from.length);
+  if (a < 0 || b < 0) throw new Error('찾지 못함: ' + from);
+  return h.slice(a, b) + '\n';
+}
+const code = cut('var ABATCH=', '/* ===== 고대비');
+
+const prelude = `
+const fetch=(...a)=>F.impl(...a);
+const LANG='ko',curScn='refund';
+const SCN={refund:{script:[['안내','x','배송 언제 와요']]}};
+function esc(s){return(s||'').replace(/</g,'&lt;');}
+const toasts=[];function toast(t){toasts.push(t);}
+const store={};const localStorage={getItem(k){return k in store?store[k]:null;},setItem(k,v){store[k]=String(v);}};
+const files=[];class Blob{constructor(p){this.text=p.join('');}}
+const URL={createObjectURL(b){files.push({blob:b});return 'blob:x';},revokeObjectURL(){}};
+function mk(id){return {id,value:'',innerHTML:'',textContent:'',disabled:false,style:{display:''},children:[],appendChild(c){this.children.push(c);},remove(){delete els[id];},click(){files[files.length-1].name=this.download;}};}
+const els={};
+const document={getElementById(id){if(id==='bvBatch')return els[id]||null;return els[id]=els[id]||mk(id);},
+  createElement(){return mk('');},body:{appendChild(){}}};
+function bValidate(){}
+`;
+const tail = `
+return {runBatch,batchCsv,_kstDate,el:(id)=>document.getElementById(id),toasts,files,store,get cur(){return _bcCur;}};`;
+
+function env(impl) {
+  const F = { impl, calls: 0 };
+  const e = new Function('F', prelude + code + tail)({ get impl() { return async (u, o) => { F.calls++; return impl(u, o); }; } });
+  e.F = F;
+  return e;
+}
+const okJ = (j) => ({ ok: true, status: 200, json: async () => j });
+const msgOf = (o) => JSON.parse(o.body).messages[0].content;
+
+(async () => {
+  const out = {};
+  // 섞인 실패: 「통과」가 든 실패 답, 429(JSON 아님), 500, 끊김, 빈 답
+  let e = env(async (u, o) => {
+    const m = msgOf(o);
+    if (m === '반품하고 싶어요') return okJ({ reply: '심사 통과 후 안내드립니다' });
+    if (m === '환불 언제 되나요') return { ok: false, status: 429, json: async () => { throw new SyntaxError("Unexpected token 'T'"); } };
+    if (m === '상담사 연결해주세요') return { ok: false, status: 500, json: async () => ({ error: '일시적인 오류입니다.', code: 'INTERNAL_ERROR' }) };
+    if (m === '어제 받은 상품이 불량이에요') throw new TypeError('Failed to fetch');
+    return okJ({ reply: '' });
+  });
+  e.el('bValid');
+  e.el('batchBody');
+  await e.runBatch();
+  out.mixed = {
+    toast: e.toasts[e.toasts.length - 1], body: e.el('batchBody').innerHTML, btn: { d: e.el('batchBtn').disabled, t: e.el('batchBtn').textContent },
+    panel: e.el('bValid').children.map((c) => c.textContent), rows: e.cur.results.map((r) => ({ ok: r.ok, unk: r.unk, err: r.err })),
+  };
+  e.batchCsv();
+  out.mixed.csv = e.files[0].blob.text;
+  out.mixed.csvName = e.files[0].name;
+
+  // 모두 통과, 편집한 기대 키워드(엄격) 유지
+  e = env(async (u, o) => {
+    const m = msgOf(o);
+    const kw = { '반품하고 싶어요': '반품', '환불 언제 되나요': '환불', '상담사 연결해주세요': '상담', '어제 받은 상품이 불량이에요': '확인' }[m];
+    return okJ({ reply: kw ? kw + ' 안내입니다' : '택배 출발했습니다' });
+  });
+  e.store.cb_batchkw = JSON.stringify({ refund: { '배송 언제 와요': { kw: '택배', hard: 1 } } });
+  e.el('batchBody');
+  await e.runBatch();
+  out.allok = { toast: e.toasts[e.toasts.length - 1], body: e.el('batchBody').innerHTML, store: e.store.cb_batchkw,
+    auto: e.cur.results[4] };
+
+  // 하나도 못 받음
+  e = env(async () => { throw new TypeError('Failed to fetch'); });
+  e.el('batchBody');
+  await e.runBatch();
+  out.none = { toast: e.toasts[e.toasts.length - 1], btn: e.el('batchBtn').disabled };
+
+  // 200 인데 JSON 아닌 답
+  e = env(async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('x'); } }));
+  e.el('batchBody');
+  await e.runBatch();
+  out.not_json_200 = e.cur.results.map((r) => r.err);
+
+  // 한국 날짜: UTC 2026-12-28 20:00 은 한국 12-29 05:00
+  const now = Date.now;
+  Date.now = () => Date.UTC(2026, 11, 28, 20, 0, 0);
+  out.kst_early = e._kstDate();
+  Date.now = () => Date.UTC(2026, 11, 28, 14, 59, 0);
+  out.kst_late = e._kstDate();
+  Date.now = now;
+  process.stdout.write(JSON.stringify(out));
+})().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });
