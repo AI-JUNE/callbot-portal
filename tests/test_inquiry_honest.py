@@ -94,7 +94,68 @@ def test_no_answer_is_not_called_a_failure(runs):
 
 def test_bad_phone_is_caught_before_sending(runs):
     assert runs["bad_tel"]["calls"] == 0
-    assert "8~15자리" in runs["bad_tel"]["msg"]
+    # C23: 접수 서버(home.js parseLead)는 0으로 시작하는 9~11자리만 받는다
+    assert "0으로 시작하는 9~11자리" in runs["bad_tel"]["msg"]
+
+
+# ---- C23: 접수 서버 기준과 같게 검사(말없이 잘리거나 번호가 버려지지 않게) ----
+
+def test_country_code_is_turned_into_zero(runs):
+    for k, want in (("tel_plus82", "01012345678"), ("tel_82", "01012345678"),
+                    ("tel_0082", "01012345678"), ("tel_plus82_seoul", "021234567")):
+        r = runs[k]
+        assert r["calls"] == 1, k
+        assert r["body"]["tel"] == want, k
+
+
+def test_domestic_numbers_still_go(runs):
+    assert runs["tel_seoul9"]["calls"] == 1 and runs["tel_seoul9"]["body"]["tel"] == "021234567"
+    assert runs["mail_only"]["calls"] == 1 and runs["mail_only"]["body"]["tel"] == ""
+
+
+def test_numbers_server_drops_are_stopped_even_with_mail(runs):
+    """0507 안심번호, 1588 대표번호는 서버가 버린다. 이메일이 있어도 보내지 않고 까닭을 알린다."""
+    r = runs["tel_0507_mail"]
+    assert r["calls"] == 0 and "안심번호" in r["msg"] and "이메일로만" in r["msg"]
+    r = runs["tel_1588_mail"]
+    assert r["calls"] == 0 and "대표번호" in r["msg"] and "이메일로만" in r["msg"]
+    r = runs["tel_1588"]
+    assert r["calls"] == 0 and "대표번호" in r["msg"] and "이메일로만" not in r["msg"]
+    r = runs["tel_short_mail"]
+    assert r["calls"] == 0 and "9~11자리" in r["msg"]
+
+
+@pytest.mark.parametrize("ok_key,over_key,label,limit", [
+    ("msg_1000", "msg_1001", "문의 내용", "1,000"),
+    ("name_30", "name_31", "이름", "30"),
+    ("shop_60", "shop_61", "회사명", "60"),
+    ("mail_100", "mail_101", "이메일", "100"),
+])
+def test_length_limit_same_as_server(runs, ok_key, over_key, label, limit):
+    assert runs[ok_key]["calls"] == 1, ok_key
+    r = runs[over_key]
+    assert r["calls"] == 0, over_key
+    assert r["msg"].startswith(label + "은 " + limit + "자까지"), r["msg"]
+
+
+def test_long_message_is_kept_in_the_box(runs):
+    r = runs["msg_1001"]
+    assert r["msgField"] == "가" * 1001                  # 지우거나 자르지 않는다
+    assert "1,001자" in r["msg"]
+
+
+def test_length_counts_like_server(runs):
+    """서버는 앞뒤 빈칸을 지운 뒤 센다 — 앞뒤 빈칸 때문에 1,000자 글을 막지 않는다."""
+    assert runs["msg_1000_pad"]["calls"] == 1
+
+
+def test_no_maxlength_that_cuts_pasted_text():
+    for p in PAGES:
+        sec = _form(p)
+        for name in ('name="name"', 'name="shop"', 'name="tel"', 'name="mail"', 'name="msg"'):
+            i = sec.index(name)
+            tag = sec[sec.rindex("<", 0, i):sec.index(">", i)]
+            assert "maxlength" not in tag, (p, name)
 
 
 def test_double_click_sends_once(runs):

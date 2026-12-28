@@ -62,6 +62,35 @@ const BASE = { name: '홍길동', tel: '010-1234-5678', msg: '도입 문의' };
   calls = 0;
   await caseOf('bad_tel', async () => { calls++; return { json: async () => ({ ok: true }) }; }, { name: 'a', tel: '12' });
   out.bad_tel.calls = calls;
+  // C23: 접수 서버 기준과 같은 검사. 보냈는지(calls), 보낸 번호(body.tel), 안내 글, 칸에 남은 값
+  async function probe(key, fields) {
+    let n = 0, sent = null;
+    const c = run(async (u, o) => { n++; sent = JSON.parse(o.body); return { json: async () => ({ ok: true }) }; }, fields);
+    c.submit();
+    await tick(); await tick(); await tick();
+    out[key] = { calls: n, body: sent, msg: c.el['inq-msg'].textContent, msgField: c.f.msg.value, mail: c.f.mail.value };
+  }
+  const MAIL = 'a@b.co';
+  await probe('tel_plus82', { name: 'a', tel: '+82 10-1234-5678' });
+  await probe('tel_82', { name: 'a', tel: '821012345678' });
+  await probe('tel_0082', { name: 'a', tel: '0082-10-1234-5678' });
+  await probe('tel_plus82_seoul', { name: 'a', tel: '+82 (0)2-123-4567' });
+  await probe('tel_0507_mail', { name: 'a', tel: '0507-1419-0185', mail: MAIL });
+  await probe('tel_1588_mail', { name: 'a', tel: '1588-1234', mail: MAIL });
+  await probe('tel_1588', { name: 'a', tel: '1588-1234' });
+  await probe('tel_short_mail', { name: 'a', tel: '010-123', mail: MAIL });
+  await probe('tel_seoul9', { name: 'a', tel: '02-123-4567' });
+  await probe('mail_only', { name: 'a', mail: MAIL });
+  const A = (k) => 'a'.repeat(k);
+  await probe('msg_1000', { name: 'a', tel: '01012345678', msg: '가'.repeat(1000) });
+  await probe('msg_1001', { name: 'a', tel: '01012345678', msg: '가'.repeat(1001) });
+  await probe('msg_1000_pad', { name: 'a', tel: '01012345678', msg: '  ' + '가'.repeat(1000) + '\n' });
+  await probe('name_30', { name: A(30), tel: '01012345678' });
+  await probe('name_31', { name: A(31), tel: '01012345678' });
+  await probe('shop_60', { name: 'a', shop: A(60), tel: '01012345678' });
+  await probe('shop_61', { name: 'a', shop: A(61), tel: '01012345678' });
+  await probe('mail_100', { name: 'a', mail: A(94) + '@b.com' });
+  await probe('mail_101', { name: 'a', mail: A(95) + '@b.com' });
   // 두 번 누르기 — 한 번만 보낸다
   let n = 0;
   const c = run(async () => { n++; return new Promise(() => {}); }, BASE);
