@@ -74,5 +74,29 @@ def test_render_error_is_not_called_network_failure(runs):
     assert "기분은 어떠세요?" in runs["ok_spec"]["html"]
 
 
+SLOW = "서버가 40초 안에 답하지 않아 기다리기를 멈췄습니다. 잠시 뒤 다시 시도하세요."
+
+
+@pytest.mark.parametrize("case", ["slow_run", "slow_spec", "slow_recent"])
+def test_no_reply_stops_waiting_and_unlocks_buttons(runs, case):
+    # C20 다시 봄: 답 없는 서버를 끝없이 기다려 단추가 잠긴 채 남던 것
+    h = runs[case]["html"]
+    assert SLOW in h and NET not in h
+    assert runs[case]["btn"] is False
+    assert runs[case]["busyBtn"] is True                          # 기다리는 동안은 잠겨 있었음
+
+
+def test_body_cut_is_network_not_draw(runs):
+    h = runs["body_cut"]["html"]
+    assert NET in h and "화면에 보여 주지 못했습니다" not in h
+    assert runs["body_cut"]["btn"] is False
+
+
+def test_fast_reply_is_not_timed_out(runs):
+    h = runs["ok_fast"]["html"]
+    assert SLOW not in h and "요청을 처리하지 못했습니다" not in h
+    assert "mode: sim" in h
+
+
 def test_not_json_reply(runs):
     assert "서버 응답을 해석하지 못했습니다 (HTTP 504)." in runs["not_json"]["html"]

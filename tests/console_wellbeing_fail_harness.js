@@ -20,22 +20,35 @@ const document={getElementById(id){return els[id]=els[id]||mk(id);}};
 const tail = `
 return {wbRun,wbSpec,wbRecent,el:(id)=>document.getElementById(id)};`;
 
-function env(impl) {
+function env(impl, fastTimeout) {
   const F = { impl };
-  return new Function('F', prelude + code + tail)(F);
+  // C20 다시 봄: 시간 제한 시험은 40초를 기다리지 않도록 30ms 로 줄인다
+  return new Function('F', prelude + code + (fastTimeout ? '\nWB_TIMEOUT_MS=30;' : '') + tail)(F);
 }
+// 답하지 않는 서버: signal 이 끊으면 그때 실패
+const hang = async (u, opt) => new Promise((_, rej) => {
+  if (opt && opt.signal) opt.signal.addEventListener('abort', () => rej(new Error('AbortError')));
+});
+// 머리는 오고 본문을 읽다가 끊김
+const bodyCut = async () => ({ status: 200, text: async () => { throw new TypeError('network error'); } });
 const res = (status, j) => ({ status, text: async () => (typeof j === 'string' ? j : JSON.stringify(j)) });
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 (async () => {
   const out = {};
-  const run = async (impl, fn) => {
-    const e = env(impl);
+  const run = async (impl, fn, wait) => {
+    const e = env(impl, !!wait);
     e.el('wbSenior').value = 'SR-0001';
     e.el('wbProfile').value = 'ok';
     e[fn || 'wbRun']();
+    let busyBtn = null;
+    if (wait) {
+      await settle();
+      busyBtn = e.el('wbRunBtn').disabled;                               // 기다리는 동안은 잠김
+      await new Promise((r) => setTimeout(r, wait));
+    }
     for (let i = 0; i < 5; i++) await settle();
-    return { html: e.el('wbOut').innerHTML, btn: e.el('wbRunBtn').disabled, seniorErr: e.el('wbSeniorErr').textContent };
+    return { html: e.el('wbOut').innerHTML, btn: e.el('wbRunBtn').disabled, seniorErr: e.el('wbSeniorErr').textContent, busyBtn };
   };
   out.e400 = await run(async () => res(400, { ok: false, error: '요청 형식이 올바르지 않습니다.', code: 'INVALID_REQUEST',
     details: [{ field: 'senior_id', reason: '<b>허용</b> 문자만' }] }));
@@ -49,5 +62,11 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
   // 받은 답을 그리다가 예외(문항 칸이 이상함): 연결 끊김이라고 하지 않는다
   out.draw_spec = await run(async () => res(200, { questions: [null] }), 'wbSpec');
   out.ok_spec = await run(async () => res(200, { mode: 'sim', questions: [{ key: 'mood', text: '기분은 어떠세요?' }] }), 'wbSpec');
+  out.slow_run = await run(hang, 'wbRun', 120);
+  out.slow_spec = await run(hang, 'wbSpec', 120);
+  out.slow_recent = await run(hang, 'wbRecent', 120);
+  out.body_cut = await run(bodyCut);
+  // 빠른 답은 시간 제한에 걸리지 않고 타이머도 남기지 않는다(남으면 이 프로세스가 40초 안 끝남)
+  out.ok_fast = await run(async () => res(200, { mode: 'sim', questions: [] }), 'wbSpec', 60);
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });
