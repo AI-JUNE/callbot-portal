@@ -1,0 +1,93 @@
+# -*- coding: utf-8 -*-
+"""C19 콘솔 지식 관리의 엑셀/CSV 올리기가 줄을 말없이 버리지 않고 결과를 사실대로 알리기.
+
+실행: python -m pytest tests/test_console_kb_upload.py -q
+admin.html 의 kbImport, _kbParse, _kbRows, ensureXLSX 를 노드로 가짜 파일 읽기와 가짜 XLSX 로
+돌린다(tests/console_kb_upload_harness.js). 실제 라이브러리 내려받기와 서버 호출은 없다.
+
+고치기 전에는 질문에 「질문」, 「제목」이 든 줄(「제목 바꾸는 방법」)을 머리줄로 보고 모두 버렸고,
+0건이어도 「0건 지식 업로드 완료」, 같은 파일을 다시 올리면 두 번 쌓였으며, 답이 빈 줄은
+「(내용 미입력)」으로 들어갔고, 읽기 오류는 「파일 파싱 실패: <영문>」, 라이브러리 내려받기가
+한 번 실패하면 새로고침 전까지 다시 올릴 수 없었다.
+"""
+import json
+import os
+import shutil
+import subprocess
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADMIN = os.path.join(ROOT, "public", "admin.html")
+FMT = "A열에 질문, B열에 답변을 적은 엑셀(.xlsx, .xls) 또는 CSV 파일인지 확인해 주세요."
+KEEP = "이 화면 목록에만 추가되며 새로고침하면 사라집니다."
+
+
+@pytest.fixture(scope="module")
+def runs():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 없음 — 지식 올리기 시험을 돌릴 수 없다")
+    out = subprocess.run([node, os.path.join(ROOT, "tests", "console_kb_upload_harness.js"), ADMIN],
+                         capture_output=True, timeout=60)
+    assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
+    return json.loads(out.stdout.decode("utf-8"))
+
+
+def test_rows_with_header_words_are_kept_and_file_order_is_kept(runs):
+    n = runs["normal"]
+    qs = [k[0] for k in n["kb"]]
+    assert qs[:5] == ["환불 기간", "제목 바꾸는 방법", "질문이 있으면 어디로", "123", "여러 칸 공백"]
+    assert qs[5] == "배송 안내" and len(qs) == 6               # 원래 있던 것 그대로 뒤에
+    assert n["kb"][4] == ["여러 칸 공백", "답"]
+
+
+def test_skipped_rows_are_counted_and_storage_is_stated(runs):
+    t = runs["normal"]["toast"]
+    assert t == "5건을 지식 목록에 추가했습니다(질문이나 답변이 빈 줄 2건, 이미 있는 질문 2건 건너뜀). " + KEEP
+    assert "(내용 미입력)" not in json.dumps(runs["normal"]["kb"], ensure_ascii=False)
+    assert runs["normal"]["filtered"] == 1 and runs["normal"]["inputCleared"] == ""
+
+
+def test_same_file_twice_does_not_duplicate(runs):
+    a = runs["again"]
+    assert a["kbLen"] == 6
+    assert a["toast"].startswith("새로 추가한 지식이 없습니다(")
+    assert a["toast"].endswith("이미 목록에 있는 질문은 다시 넣지 않습니다.")
+    assert FMT not in a["toast"]
+
+
+def test_header_is_only_the_first_row(runs):
+    kb = runs["noheader"]["kb"]
+    assert ["교환 방법", "마이페이지에서 신청합니다."] in kb
+    assert ["질문", "이 줄은 둘째 줄이라 머리줄이 아님"] in kb
+
+
+@pytest.mark.parametrize("case", ["headeronly", "empty", "NOSHEET"])
+def test_zero_rows_says_what_to_check(runs, case):
+    r = runs[case]
+    assert r["toast"] == "추가한 지식이 없습니다. " + FMT
+    assert len(r["kb"]) == 1 and r["filtered"] == 0
+
+
+def test_all_bad_rows(runs):
+    assert runs["allbad"]["toast"].startswith("새로 추가한 지식이 없습니다(질문이나 답변이 빈 줄 1건, 이미 있는 질문 1건 건너뜀)")
+    assert len(runs["allbad"]["kb"]) == 1
+
+
+@pytest.mark.parametrize("case", ["BROKEN", "readfail"])
+def test_unreadable_file_is_korean(runs, case):
+    t = runs[case]["toast"]
+    assert t == "파일을 읽지 못했습니다. " + FMT
+    assert "Unsupported" not in t and "파싱" not in t
+
+
+def test_no_file_selected_does_nothing(runs):
+    assert runs["nofile"]["toasts"] == 0
+
+
+def test_library_load_failure_can_be_retried(runs):
+    r = runs["libretry"]
+    assert r["failToast"] == "파일을 읽는 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 올려 주세요."
+    assert r["tries"] == 2 and r["removed"] is True           # 실패한 약속을 붙들고 있지 않다
+    assert r["kbLen"] == 6 and r["last"].startswith("5건을 지식 목록에 추가했습니다")

@@ -2541,11 +2541,24 @@ function toggleLang(){var _o=['ko','en','ja'];LANG=_o[(_o.indexOf(LANG)+1)%3];sa
 var ACCENTS=['#2563EB','#60A5FA','#7c3aed','#16a34a','#c47d12','#d23a5a'];
 function renderAccentSw(){var el=document.getElementById('accSw');if(!el)return;el.innerHTML=ACCENTS.map(function(c){return '<span onclick="setAccent(\''+c+'\')" title="'+c+'" style="width:16px;height:16px;border-radius:50%;background:'+c+';display:inline-block;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)"></span>';}).join('');}
 function setAccent(c){try{document.documentElement.style.setProperty('--accent',c);document.documentElement.style.setProperty('--warm',c);document.body.style.setProperty('--accent',c);document.body.style.setProperty('--warm',c);}catch(e){}saveSetting('accent',c);toast(({ko:'테마 색상 변경',en:'Accent color changed',ja:'テーマカラー変更'})[LANG]||'테마 색상 변경');}
-function kbImport(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;ensureXLSX().then(function(){_kbParse(f);}).catch(function(){toast(({ko:'스프레드시트 라이브러리 로딩 실패',en:'Spreadsheet library failed to load',ja:'スプレッドシートライブラリの読み込みに失敗'})[LANG]||'스프레드시트 라이브러리 로딩 실패');});ev.target.value='';}
-function _kbParse(f){var rd=new FileReader();rd.onload=function(e){try{var wb=XLSX.read(e.target.result,{type:'binary'});var ws=wb.Sheets[wb.SheetNames[0]];var rows=XLSX.utils.sheet_to_json(ws,{header:1});var n=0;
-   rows.forEach(function(r){if(!r||!r.length)return;var q=(''+(r[0]||'')).trim(),a=(''+(r[1]||'')).trim();if(!q||/질문|제목|title/i.test(q))return;KB.unshift([q,a||'(내용 미입력)']);n++;});
-   if(typeof filterKb==='function')filterKb();toast(n+'건 지식 업로드 완료');}catch(err){toast('파일 파싱 실패: '+err.message);}};
- rd.readAsBinaryString(f);}
+/* C19 지식 파일 올리기: 머리줄은 첫 줄만, 질문에 「질문·제목」이 들어도 버리지 않음, 답 없는 줄과 이미 있는 질문은 건너뛰고 수를 알림, 0건과 읽기 실패는 다음 할 일을 알림 */
+var KB_UPLOAD_FMT='A열에 질문, B열에 답변을 적은 엑셀(.xlsx, .xls) 또는 CSV 파일인지 확인해 주세요.';
+function kbImport(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return Promise.resolve();return ensureXLSX().then(function(){return _kbParse(f);},function(){toast(({ko:'파일을 읽는 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 올려 주세요.',en:'Spreadsheet library failed to load. Check the connection and try again.',ja:'スプレッドシートライブラリの読み込みに失敗しました。接続を確認して再度お試しください。'})[LANG]||'파일을 읽는 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 올려 주세요.');});}
+function _kbCell(v){return v==null?'':String(v).replace(/\s+/g,' ').trim();}
+function _kbRows(rows){var add=[],noAns=0,dup=0,seen={},first=true;KB.forEach(function(k){seen[_kbCell(k[0])]=1;});
+ (Array.isArray(rows)?rows:[]).forEach(function(r){if(!Array.isArray(r))return;var q=_kbCell(r[0]),a=_kbCell(r[1]);if(!q&&!a)return;
+  if(first){first=false;if(/^(질문|제목|title|question|faq|q)$/i.test(q)&&(!a||/^(답변|답|내용|answer|a)$/i.test(a)))return;}
+  if(!q||!a){noAns++;return;}if(seen[q]){dup++;return;}seen[q]=1;add.push([q,a]);});
+ return {add:add,noAns:noAns,dup:dup};}
+function _kbParse(f){return new Promise(function(done){var rd=new FileReader();
+ rd.onerror=function(){toast('파일을 읽지 못했습니다. '+KB_UPLOAD_FMT);done();};
+ rd.onload=function(e){try{var wb=XLSX.read(e.target.result,{type:'binary'});var nm=wb&&wb.SheetNames&&wb.SheetNames[0];var ws=nm!=null&&wb.Sheets?wb.Sheets[nm]:null;var rows=ws?XLSX.utils.sheet_to_json(ws,{header:1}):[];var r=_kbRows(rows);
+   for(var i=r.add.length-1;i>=0;i--)KB.unshift(r.add[i]);
+   var skip=[];if(r.noAns)skip.push('질문이나 답변이 빈 줄 '+r.noAns+'건');if(r.dup)skip.push('이미 있는 질문 '+r.dup+'건');
+   if(!r.add.length)toast(r.dup?'새로 추가한 지식이 없습니다('+skip.join(', ')+' 건너뜀). 이미 목록에 있는 질문은 다시 넣지 않습니다.':'추가한 지식이 없습니다'+(skip.length?'('+skip.join(', ')+' 건너뜀)':'')+'. '+KB_UPLOAD_FMT);
+   else{if(typeof filterKb==='function')filterKb();toast(r.add.length+'건을 지식 목록에 추가했습니다'+(skip.length?'('+skip.join(', ')+' 건너뜀)':'')+'. 이 화면 목록에만 추가되며 새로고침하면 사라집니다.');}
+  }catch(err){toast('파일을 읽지 못했습니다. '+KB_UPLOAD_FMT);}done();};
+ rd.readAsBinaryString(f);});}
 function initPWA(){if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}}}
 /* ===== 알림 센터 ===== */
 var NOTI_LOG=[['대기 콜 1건 발생','방금'],['봇 처리율 72%, 목표 75%','5분 전'],['신규 FAQ 검토 요청','22분 전']].map(function(x){return {msg:x[0],tm:x[1]};});
@@ -2676,7 +2689,7 @@ async function fullCheck(){try{bValidate();}catch(e){}
 function toggleHiC(){var on=document.body.classList.toggle('hicontrast');var e=document.getElementById('hicState');if(e)e.textContent=on?'ON':'OFF';saveSetting('hic',on?'1':'0');toast('고대비 모드 '+(on?'켜짐':'꺼짐'));}
 /* ===== 성능: XLSX 지연로딩, 검색 디바운스 ===== */
 var _xlsxP=null;
-function ensureXLSX(){if(typeof XLSX!=='undefined')return Promise.resolve();if(_xlsxP)return _xlsxP;_xlsxP=new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=function(){res();};sc.onerror=function(){rej();};document.head.appendChild(sc);});return _xlsxP;}
+function ensureXLSX(){if(typeof XLSX!=='undefined')return Promise.resolve();if(_xlsxP)return _xlsxP;_xlsxP=new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=function(){res();};sc.onerror=function(){_xlsxP=null;try{sc.remove();}catch(e){}rej();};document.head.appendChild(sc);});return _xlsxP;}
 /* ===== 스파크라인 ===== */
 function _spark(vals,color){var w=100,h=26,mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),rg=(mx-mn)||1;
  var pts=vals.map(function(v,i){return (i/(vals.length-1)*w).toFixed(1)+','+(h-((v-mn)/rg)*(h-4)-2).toFixed(1);});
