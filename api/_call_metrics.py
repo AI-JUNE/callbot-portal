@@ -228,6 +228,18 @@ class _Store(object):
             rec["seen"] = t
             return True
 
+    def clear_outcome(self, call_id, ts=None):
+        """미리 못 박은 사유를 푼다 — 상담사 연결이 실패했을 때(C11). 넘김 성공으로 세지 않게."""
+        ref = digest(call_id)
+        t = float(ts if ts is not None else _now())
+        with self._lock:
+            rec = self._open.get(ref)
+            if rec is None:
+                return False
+            rec["outcome"] = None
+            rec["seen"] = t
+            return True
+
     def finish(self, call_id, outcome=None, ts=None):
         if outcome is not None and outcome not in OUTCOMES:
             raise ValueError("미지의 outcome: %r" % (outcome,))
@@ -399,6 +411,10 @@ def mark_turn(call_id, ts=None):
 
 def mark_outcome(call_id, outcome, ts=None):
     return _safe(SINK.mark_outcome, call_id, outcome, ts=ts)
+
+
+def clear_outcome(call_id, ts=None):
+    return _safe(SINK.clear_outcome, call_id, ts=ts)
 
 
 def finish(call_id, outcome=None, ts=None):

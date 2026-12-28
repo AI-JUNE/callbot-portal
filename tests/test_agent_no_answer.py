@@ -1,0 +1,100 @@
+# -*- coding: utf-8 -*-
+"""C11 상담사가 안 받은 뒤 같은 연결만 되풀이되지 않는가(VoiceML 경로).
+
+실행: python -m pytest tests/test_agent_no_answer.py -q
+실제 엔진(run_turn)에 정해 둔 가짜 모델을 붙인다(네트워크·유료 호출 없음).
+"""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_first_visit_journey import Base  # noqa: E402
+
+import _call_metrics  # noqa: E402
+import ops_stats      # noqa: E402
+import voice          # noqa: E402
+
+TEXTS = {
+    "https://cdn.clawops.io/agent1.wav": "상담사 바꿔 주세요",
+    "https://cdn.clawops.io/plain.wav": "배송은 언제 오나요",
+    "https://cdn.clawops.io/agent2.wav": "그래도 상담사 연결해 주세요",
+}
+
+
+class _VML(Base):
+    def setUp(self):
+        super().setUp()
+        self._tu = voice._transcribe_url
+        voice._transcribe_url = lambda u: TEXTS.get(u, "")
+        self._agent = os.environ.get("CALLBOT_AGENT_PHONE")
+        os.environ["CALLBOT_AGENT_PHONE"] = "0299998888"
+
+    def tearDown(self):
+        voice._transcribe_url = self._tu
+        if self._agent is None:
+            os.environ.pop("CALLBOT_AGENT_PHONE", None)
+        else:
+            os.environ["CALLBOT_AGENT_PHONE"] = self._agent
+        super().tearDown()
+
+    def say(self, cid, key):
+        return voice.handle_twilio({"CallId": cid, "From": "01012345678", "To": "0212345678",
+                                    "RecordingUrl": "https://cdn.clawops.io/%s.wav" % key,
+                                    "RecordingDuration": "3"})
+
+    def dial_result(self, cid, status):
+        return voice.handle_twilio({"CallId": cid, "From": "01012345678", "DialCallStatus": status})
+
+    def begin(self, cid):
+        voice.handle_twilio({"CallId": cid, "From": "01012345678"})
+
+
+class TestNoAnswer(_VML):
+    def test_bot_answers_after_no_answer_then_one_more_try_then_ends(self):
+        self.begin("n1")
+        self.assertIn("<Dial", self.say("n1", "agent1"))
+        x = self.dial_result("n1", "no-answer")
+        self.assertIn("용건을 말씀해 주시면", x)
+        self.assertIn("<Record", x)
+        x = self.say("n1", "plain")                      # 일반 용건 — 또 걸지 않는다
+        self.assertNotIn("<Dial", x)
+        self.assertIn("도와드리겠습니다", x)
+        self.assertIn("<Dial", self.say("n1", "agent2"))  # 다시 찾으면 한 번 더 잇는다
+        x = self.dial_result("n1", "busy")
+        self.assertIn("연결하지 못했습니다", x)            # 사실대로 안내하고 마친다
+        self.assertIn("<Hangup/>", x)
+        self.assertNotIn("<Record", x)
+        self.assertEqual(len(ops_stats.get_escalations()["tickets"]), 2)
+        voice.handle_twilio({"CallId": "n1", "CallStatus": "completed"})
+        s = _call_metrics.summary()
+        self.assertEqual(s["calls"]["transferred"], 0)  # 연결 실패를 넘김 성공으로 세지 않는다
+        self.assertEqual(s["calls"]["bot_completed"], 1)
+
+    def test_redelivered_dial_callback_counts_once(self):
+        self.begin("n2")
+        self.say("n2", "agent1")
+        self.dial_result("n2", "failed")
+        x = self.dial_result("n2", "failed")              # 같은 콜백이 또 와도
+        self.assertIn("<Record", x)                        # 두 번 실패로 세어 끊지 않는다
+        self.assertEqual(voice._Session.get("n2")["agent_failed"], 1)
+
+    def test_counters_restart_after_failed_dial(self):
+        self.begin("n3")
+        self.say("n3", "agent1")
+        self.dial_result("n3", "no-answer")
+        x = self.say("n3", "silence")                      # 못 알아들음 한 번은 되묻기
+        self.assertNotIn("<Dial", x)
+        self.assertIn("<Record", x)
+
+    def test_answered_agent_is_counted_as_transfer(self):
+        self.begin("n4")
+        self.say("n4", "agent1")
+        x = self.dial_result("n4", "completed")
+        self.assertIn("상담이 종료", x)
+        voice.handle_twilio({"CallId": "n4", "CallStatus": "completed"})
+        self.assertEqual(_call_metrics.summary()["calls"]["transferred"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

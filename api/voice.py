@@ -481,11 +481,28 @@ def _say_then_hangup(text):
 
 def _say_then_dial(text, number, caller_id, cid):
     # ClawOps <Dial> 은 <Number> noun 만 지원(SIP 미지원)
+    s = _Session.get(cid)
+    if s is not None:
+        s["dialing"] = True   # 연결 결과 콜백이 이 연결 한 번에 대한 것인지 가린다(C11)
     return _vml(
         '<Say language="ko-KR">%s</Say>'
         '<Dial timeout="30" callerId="%s" action="%s"><Number>%s</Number></Dial>'
         '<Say language="ko-KR">상담원 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.</Say><Hangup/>'
         % (_xesc(text), _xattr(caller_id), _action_url(cid), _xesc(number)))
+
+
+AGENT_RETRY_LIMIT = 2   # 상담사 연결이 이만큼 실패하면 더 잇지 않고 사실대로 안내하고 마친다(C11)
+AGENT_GIVE_UP_TEXT = ("죄송합니다, 지금은 상담사가 모두 통화 중이라 연결하지 못했습니다. "
+                      "잠시 후 다시 전화해 주세요. 이용해 주셔서 감사합니다.")
+
+
+def _escalated_now(r):
+    """이번 턴에 엔진이 **새로** 상담사 전환을 했는가(엔진 로그의 escalation 줄)."""
+    try:
+        return any(isinstance(x, dict) and x.get("turn") == "escalation"
+                   for x in (r.get("log") or []))
+    except Exception:
+        return False
 
 
 def handle_twilio(p):
@@ -516,6 +533,20 @@ def handle_twilio(p):
         if dial_status == "completed":
             _Session.drop(cid)
             return _say_then_hangup("상담이 종료되었습니다. 감사합니다.")
+        # C11: 상담사가 안 받음·통화 중·실패. 넘김 상태를 풀어 다음 용건은 봇이 답하고,
+        # 손님이 다시 상담사를 찾으면 한 번 더 잇는다. 두 번째도 실패면 사실대로 안내하고 마친다.
+        sess = _Session.get(cid)
+        if sess is not None and sess.get("dialing"):
+            n = int(sess.get("agent_failed") or 0) + 1
+            sess["agent_failed"], sess["dialing"], sess["transferred"] = n, False, False
+            # 넘김 직전까지 센 횟수도 처음부터 — 그대로 두면 다음 한 번에 곧바로 또 넘긴다.
+            sess["unheard"] = sess["unclear"] = sess["model_fail"] = 0
+            _Session.put(cid, sess)
+            _metric("clear_outcome", cid)          # 연결 실패를 넘김 성공으로 세지 않는다
+            _log_call({"from": frm, "ev": "상담사연결실패", "text": dial_status})
+        n = int((sess or {}).get("agent_failed") or 0)
+        if n >= AGENT_RETRY_LIMIT:
+            return _say_then_hangup(AGENT_GIVE_UP_TEXT)
         return _say_then_record("상담원 연결이 어렵습니다. 용건을 말씀해 주시면 도와드리겠습니다.", cid)
 
     # 세션 (서버리스: best-effort, 없으면 프레시 시작)
@@ -574,10 +605,14 @@ def handle_twilio(p):
             _log_call({"from": frm, "ev": "봇응답", "text": r.get("reply", "")})
             _metric("mark_turn", cid)
             transfer = bool(r.get("transferred"))
+            if transfer and sess.get("agent_failed") and not _escalated_now(r):
+                # C11: 지난 넘김 기억(이력의 상담사 전환 기록)만 남은 것 — 상담사가 안 받은
+                # 뒤의 일반 용건이므로 봇이 답한다. 손님이 다시 찾으면 엔진이 새로 넘긴다.
+                transfer = False
             if transfer:
                 _metric("mark_outcome", cid, "transferred")
             else:
-                out = _say_then_record(r["reply"], cid)
+                out = _say_then_record(str(r.get("reply") or "").strip() or MODEL_RETRY_TEXT, cid)
         if transfer:
             if agent:
                 out = _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
