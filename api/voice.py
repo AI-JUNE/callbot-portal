@@ -560,20 +560,29 @@ def handle_twilio(p):
 
     if run_turn:
         sess["messages"].append({"role": "user", "content": user_text})
-        r = run_turn(sess["messages"], phone=frm, scenario=sess["scenario"],
-                     mem_prior=sess.get("mem"), session_ref=_session_ref(cid))
-        _store_history(sess, r["messages"])
-        _log_call({"from": frm, "ev": "봇응답", "text": r.get("reply", "")})
-        _metric("mark_turn", cid)
-        if r.get("transferred"):
-            _metric("mark_outcome", cid, "transferred")
-            agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
+        r = _model_turn(sess, phone=frm, scenario=sess["scenario"],
+                        mem_prior=sess.get("mem"), session_ref=_session_ref(cid))
+        agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
+        if r is None:
+            # 모델 오류·시간 초과·빈 답 — 200 과 정상 안내(C10). 이어지면 넘긴다.
+            kind, text = _model_failed(cid, sess)
+            transfer = kind == "transfer"
+            if not transfer:
+                out = _say_then_record(text, cid)
+        else:
+            _store_history(sess, r["messages"])
+            _log_call({"from": frm, "ev": "봇응답", "text": r.get("reply", "")})
+            _metric("mark_turn", cid)
+            transfer = bool(r.get("transferred"))
+            if transfer:
+                _metric("mark_outcome", cid, "transferred")
+            else:
+                out = _say_then_record(r["reply"], cid)
+        if transfer:
             if agent:
                 out = _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
             else:
                 out = _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
-        else:
-            out = _say_then_record(r["reply"], cid)
         sess["last_rec"] = rec_url
         sess["last_vml"] = out
         _Session.put(cid, sess)
@@ -698,6 +707,56 @@ def _unclear_reply(cid, sess):
     return _act_transfer()
 
 
+MODEL_FAIL_LIMIT = 2   # 대화 모델 실패·빈 답이 연속 이만큼이면 상담사로 넘긴다
+MODEL_RETRY_TEXT = "죄송합니다, 잠시 답을 드리지 못했어요. 다시 한번 말씀해 주시겠어요?"
+
+
+def _model_turn(sess, **kw):
+    """대화 모델 한 턴 — 예외·시간 초과·빈 답이면 None(통화를 500 으로 끊지 않는다, C10).
+
+    실패한 턴의 손님 말은 이력에서 뺀다(다시 말하면 같은 말이 두 번 쌓이지 않게).
+    """
+    try:
+        r = run_turn(sess["messages"], **kw) if run_turn else None
+    except Exception as e:                       # 모델 오류·시간 초과(urlopen timeout 등)
+        _log_call({"from": sess.get("phone", ""), "ev": "엔진오류", "text": type(e).__name__})
+        r = None
+    ok = (isinstance(r, dict) and isinstance(r.get("messages"), list)
+          and (r.get("transferred") or str(r.get("reply") or "").strip()))
+    if not ok:
+        if sess["messages"] and sess["messages"][-1].get("role") == "user":
+            sess["messages"].pop()
+        return None
+    sess["model_fail"] = 0
+    return r
+
+
+def _model_failed(cid, sess, immediate=False):
+    """모델 실패 응답 결정 → ("retry", 안내) 또는 ("transfer", None).
+
+    처음은 다시 말씀해 달라고 하고, 연속 MODEL_FAIL_LIMIT 번째(또는 엔진이 아예
+    없으면 바로)는 티켓 1건을 남기고 넘긴다. 이미 넘긴 통화는 티켓·통계를 다시 만들지 않는다.
+    """
+    n = int(sess.get("model_fail") or 0) + 1
+    sess["model_fail"] = n
+    if not immediate and n < MODEL_FAIL_LIMIT:
+        _Session.put(cid, sess)
+        return "retry", MODEL_RETRY_TEXT
+    already = bool(sess.get("transferred"))
+    sess["transferred"] = True
+    _Session.put(cid, sess)
+    if not already:
+        try:
+            import _engine
+            _engine._esc_enqueue("repeated_fallback",
+                                 "응답 엔진 점검 중" if immediate else "연속 %d회 응답 엔진 오류" % n,
+                                 sess.get("scenario") or "", _session_ref(cid))
+        except Exception:
+            pass
+        _metric("mark_outcome", cid, "transferred")
+    return "transfer", None
+
+
 def handle_event(ev):
     cid = ev.get("call_id") or "call"
     if ev["type"] == "answered":
@@ -714,6 +773,10 @@ def handle_event(ev):
             # 이미 상담사로 넘긴 통화에 말이 또 오면(재배달, 연결 전 잡음) 티켓과 통계를
             # 두 번 만들지 않고 연결 안내만 되풀이한다.
             return _act_transfer()
+        rec = (ev.get("recording_url") or "").strip() if isinstance(ev.get("recording_url"), str) else ""
+        if rec and sess.get("last_rec") == rec and sess.get("last_act"):
+            # 같은 녹음 재배달(웹훅 재시도) — 인식·모델·티켓·통계를 다시 돌리지 않는다.
+            return sess["last_act"]
         user_text = ev.get("text") or ""
         if not user_text and ev.get("audio_b64") and transcribe:
             user_text = transcribe(ev["audio_b64"], ev.get("mime", "audio/webm"))
@@ -726,22 +789,38 @@ def handle_event(ev):
             return _unclear_reply(cid, sess)   # 뜻 없는 말은 모델을 부르지 않는다
         sess["unclear"] = 0
         sess["messages"].append({"role": "user", "content": user_text})
+        r = None
         if run_turn:
-            r = run_turn(sess["messages"], phone=sess.get("phone", ""),
-                         # 세션에는 되돌린 이름만 들어가지만, 읽을 때도 한 번 더
-                         # 확인한다 — 이 값이 어느 프롬프트를 고르는지 정한다.
-                         scenario=_known_scenario(sess.get("scenario")) or default_scenario(),
-                         mem_prior=sess.get("mem"), session_ref=_session_ref(cid))
+            r = _model_turn(sess, phone=sess.get("phone", ""),
+                            # 세션에는 되돌린 이름만 들어가지만, 읽을 때도 한 번 더
+                            # 확인한다 — 이 값이 어느 프롬프트를 고르는지 정한다.
+                            scenario=_known_scenario(sess.get("scenario")) or default_scenario(),
+                            mem_prior=sess.get("mem"), session_ref=_session_ref(cid))
+        if r is None:
+            # 모델 오류·빈 답·엔진 없음 — 200 과 정상 안내(C10). 엔진이 아예 없으면
+            # 「연결해 드릴게요」라고 말한 대로 바로 넘긴다.
+            kind, text = _model_failed(cid, sess, immediate=not run_turn)
+            if kind == "retry":
+                out = _act_say_then_listen(text)
+            elif not run_turn:
+                out = {"actions": [{"action": "say", "text": "현재 응대 엔진 점검 중입니다. "
+                                    "상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요."},
+                                   {"action": "dial", "sip": AGENT_SIP}]}
+            else:
+                out = _act_transfer()
+        else:
             _store_history(sess, r["messages"])
-            _Session.put(cid, sess)
             _metric("mark_turn", cid)
             if r.get("transferred"):
                 sess["transferred"] = True
-                _Session.put(cid, sess)
                 _metric("mark_outcome", cid, "transferred")
-                return _act_transfer()
-            return _act_say_then_listen(r["reply"])
-        return _act_say_then_listen("현재 응대 엔진 점검 중입니다. 상담사에게 연결해 드릴게요.")
+                out = _act_transfer()
+            else:
+                out = _act_say_then_listen(r["reply"])
+        if rec:
+            sess["last_rec"], sess["last_act"] = rec, out
+        _Session.put(cid, sess)
+        return out
     if ev["type"] == "completed":
         sess = _Session.get(cid)
         result = None
