@@ -1750,6 +1750,8 @@ async function api(text){const gen=chatGen,req=messages.concat([{role:'user',con
   try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:req,phone:'01012345678',scenario:curDemo})});}catch(e){throw new Error(chatErrText(null,null));}
   try{st=await r.json();}catch(e){st=null;}
   if(!r.ok||!st||st.error||!Array.isArray(st.messages))throw new Error(chatErrText(r,st));
+  /* C13 다시 봄: 빈 답은 빈 말풍선과 빈 이력이 되므로 실패로 본다(이력을 바꾸지 않는다) */
+  if(typeof st.reply!=='string'||!st.reply.trim())throw new Error('봇 답이 비어 있습니다.');
   if(gen!==chatGen)return null;
   const us=st.usage||{};st.usage={input:us.input||0,output:us.output||0};
   messages=st.messages;turns++;totIn+=st.usage.input;totOut+=st.usage.output;

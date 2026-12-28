@@ -71,6 +71,13 @@ const last = (e) => e.said[e.said.length - 1];
   e = env(okRes((b) => ({ messages: b.messages.concat([{ role: 'assistant', content: '답' }]), reply: '답' })));
   e.$('#msg').value = '배송'; await e.send(); await tick();
   out.no_usage = { last: last(e), n: e.messages.length, tot: e.tot };
+  // 빈 답(공백, 칸 없음)은 실패로 보고 이력을 바꾸지 않는다
+  out.empty_reply = [];
+  for (const rep of ['   ', undefined, 7]) {
+    e = env(okRes((b) => ({ messages: b.messages.concat([{ role: 'assistant', content: '' }]), reply: rep })));
+    e.$('#msg').value = '배송'; await e.send(); await tick();
+    out.empty_reply.push({ last: last(e), n: e.messages.length, input: e.$('#msg').value });
+  }
 
   // 응답을 기다리는 동안 두 번 보내기
   let calls = 0, release;

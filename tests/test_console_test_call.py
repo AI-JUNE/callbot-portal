@@ -63,6 +63,12 @@ def test_missing_usage_does_not_break_reply(runs):
     assert runs["no_usage"] == {"last": "답", "n": 2, "tot": 0}
 
 
+def test_empty_reply_is_a_failure_not_a_blank_bubble(runs):
+    # C13 다시 봄: 공백·칸 없음·문자열 아닌 답은 빈 말풍선 대신 실패 안내, 이력 그대로, 쓴 말 되돌림
+    for o in runs["empty_reply"]:
+        assert o == {"last": "[오류] 봇 답이 비어 있습니다. " + RETRY, "n": 0, "input": "배송"}
+
+
 def test_second_send_while_waiting_is_held(runs):
     d = runs["double"]
     assert d["calls"] == 1 and d["input"] == "둘째 말" and d["n"] == 2 and not d["busy"]
