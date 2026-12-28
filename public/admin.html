@@ -963,12 +963,12 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
           <div class="twocol" style="padding:16px 18px" id="abCards"></div>
           <div class="chartbody"><canvas id="chAb"></canvas></div>
           <div class="hint" style="padding:0 18px 16px">동일 트래픽을 두 시나리오 변형에 분배하여 전환율, 상담사 연결 없이 끝난 비율, 처리 시간을 비교하고 우세안을 판정합니다.</div></div>
-        <div class="card"><h3>변형별 응답 프롬프트 편집 <span class="r"><button class="primary" onclick="abSavePrompts()">저장, 적용</button></span></h3>
+        <div class="card"><h3>변형별 응답 프롬프트 편집 <span class="r"><button class="primary" onclick="abSavePrompts()">저장</button></span></h3><div class="hint" style="padding:8px 18px 0">시연 화면입니다. 여기서 고친 프롬프트와 고른 변형은 이 브라우저에만 저장되며 테스트 통화와 실제 통화의 봇 답에는 쓰이지 않습니다.</div>
           <div class="twocol" style="padding:16px 18px">
             <div style="border-top:3px solid #2f6bff;padding-top:10px"><div style="font-weight:800;font-size:12px;color:var(--mut);margin-bottom:6px">변형 A</div><input id="abNameA" aria-label="변형 A 이름 입력" class="ta" style="margin-bottom:8px" placeholder="변형 A 이름"/><textarea id="abPromptA" aria-label="변형 A 시스템 프롬프트" class="ta" rows="5" placeholder="변형 A 시스템 프롬프트"></textarea></div>
             <div style="border-top:3px solid #be5535;padding-top:10px"><div style="font-weight:800;font-size:12px;color:var(--mut);margin-bottom:6px">변형 B</div><input id="abNameB" aria-label="변형 B 이름 입력" class="ta" style="margin-bottom:8px" placeholder="변형 B 이름"/><textarea id="abPromptB" aria-label="변형 B 시스템 프롬프트" class="ta" rows="5" placeholder="변형 B 시스템 프롬프트"></textarea></div>
           </div>
-          <div style="padding:0 18px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">적용 변형 <span class="seg"><button id="abActA" onclick="abSetActive('A')">A</button><button id="abActB" onclick="abSetActive('B')">B</button></span><span id="abActive" style="color:var(--dim);font-size:12px"></span></div></div>
+          <div style="padding:0 18px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">선택한 변형 <span class="seg"><button id="abActA" onclick="abSetActive('A')">A</button><button id="abActB" onclick="abSetActive('B')">B</button></span><span id="abActive" style="color:var(--dim);font-size:12px"></span></div></div>
       </section>
       <section id="view-envvar" class="hidden">
         <div class="card"><h3>환경 변수 <span class="r"><button onclick="downloadCsv()">CSV</button> <button class="primary" onclick="envAdd()">+ 변수 추가</button></span></h3>
@@ -2768,13 +2768,17 @@ function mkGauge(id,val,max,base){base=base||'#2563EB';destroy(id);max=max||100;
  charts[id]=new Chart(el,{type:'doughnut',data:{datasets:[{data:[val,rest],backgroundColor:[base,'rgba(140,130,120,.14)'],borderWidth:0,circumference:180,rotation:270,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'74%',animation:ANIMD,plugins:{legend:{display:false},tooltip:{enabled:false}}},plugins:[{id:'gv',afterDraw:function(c){var a=c.chartArea;if(!a)return;var ctx=c.ctx,x=(a.left+a.right)/2,y=a.bottom-4;ctx.save();ctx.textAlign='center';var ink=(getComputedStyle(document.body).getPropertyValue('--txt')||'#22201d').trim();ctx.fillStyle=ink;ctx.font="800 24px 'Pretendard',sans-serif";ctx.fillText(Math.round(val),x,y);ctx.fillStyle='#a39d95';ctx.font="600 10px 'Pretendard'";ctx.fillText('/'+max,x,y+14);ctx.restore();}}]});}
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b||b.disabled)return;var r=b.getBoundingClientRect(),sp=document.createElement('span');sp.className='ripple';var d=Math.max(r.width,r.height);sp.style.width=sp.style.height=d+'px';sp.style.left=(e.clientX-r.left-d/2)+'px';sp.style.top=(e.clientY-r.top-d/2)+'px';b.appendChild(sp);setTimeout(function(){sp.remove&&sp.remove();},560);},true);
 /* ===== A/B 프롬프트 편집 ===== */
-function abLoadPrompts(){try{var sv=JSON.parse(localStorage.getItem('cb_abtest')||'null');if(sv){ABTEST.A.name=sv.an||ABTEST.A.name;ABTEST.A.prompt=sv.ap||ABTEST.A.prompt;ABTEST.B.name=sv.bn||ABTEST.B.name;ABTEST.B.prompt=sv.bp||ABTEST.B.prompt;ABTEST.active=sv.act||ABTEST.active;}}catch(e){}
+function abLoadPrompts(){try{var sv=JSON.parse(localStorage.getItem('cb_abtest')||'null');if(sv){ABTEST.A.name=sv.an||ABTEST.A.name;ABTEST.A.prompt=sv.ap||ABTEST.A.prompt;ABTEST.B.name=sv.bn||ABTEST.B.name;ABTEST.B.prompt=sv.bp||ABTEST.B.prompt;if(sv.act==='A'||sv.act==='B')ABTEST.active=sv.act;}}catch(e){}
  var g=function(id,v){var e=document.getElementById(id);if(e)e.value=v;};g('abNameA',ABTEST.A.name);g('abPromptA',ABTEST.A.prompt);g('abNameB',ABTEST.B.name);g('abPromptB',ABTEST.B.prompt);abMarkActive();}
-function abMarkActive(){['A','B'].forEach(function(k){var b=document.getElementById('abAct'+k);if(b)b.classList.toggle('on',ABTEST.active===k);});var a=document.getElementById('abActive');if(a)a.textContent='현재 운영: 변형 '+ABTEST.active+' ('+ABTEST[ABTEST.active].name+')';}
-function abSetActive(k){ABTEST.active=k;abMarkActive();abSavePrompts(true);toast('운영 변형: '+k);}
+function abMarkActive(){['A','B'].forEach(function(k){var b=document.getElementById('abAct'+k);if(b)b.classList.toggle('on',ABTEST.active===k);});var a=document.getElementById('abActive');if(a)a.textContent='선택: 변형 '+ABTEST.active+' ('+ABTEST[ABTEST.active].name+'), 봇 답에는 쓰이지 않음';}
+/* C35: 예전에는 「운영 변형: B」, 「프롬프트 저장, 적용됨」이라고 알렸지만 이 프롬프트는 /api/chat 으로 가지 않아
+   봇 답에 쓰인 적이 없다. 사실대로 알리고, 브라우저 저장이 실패하면 그렇다고 알린다(C34 의 _lsSave) */
+function abSetActive(k){if(k!=='A'&&k!=='B')return;ABTEST.active=k;abMarkActive();var why=abSavePrompts(true);_lsToast(why,'변형 '+k+' 선택(시연, 봇 답에는 쓰이지 않음)');}
 function abSavePrompts(silent){var g=function(id){return (document.getElementById(id)||{}).value||'';};ABTEST.A.name=g('abNameA').trim()||ABTEST.A.name;ABTEST.A.prompt=g('abPromptA').trim()||ABTEST.A.prompt;ABTEST.B.name=g('abNameB').trim()||ABTEST.B.name;ABTEST.B.prompt=g('abPromptB').trim()||ABTEST.B.prompt;
- try{localStorage.setItem('cb_abtest',JSON.stringify({an:ABTEST.A.name,ap:ABTEST.A.prompt,bn:ABTEST.B.name,bp:ABTEST.B.prompt,act:ABTEST.active}));}catch(e){}
- if(typeof renderAbtest==='function')renderAbtest();abMarkActive();if(!silent)toast(({ko:'프롬프트 저장, 적용됨',en:'Prompt saved, applied',ja:'プロンプトを保存・適用'})[LANG]||'프롬프트 저장, 적용됨');}
+ var why=_lsSave('cb_abtest',JSON.stringify({an:ABTEST.A.name,ap:ABTEST.A.prompt,bn:ABTEST.B.name,bp:ABTEST.B.prompt,act:ABTEST.active}));
+ if(typeof renderAbtest==='function')renderAbtest();abMarkActive();
+ if(!silent){if(why)toast('프롬프트를 저장하지 못했습니다. '+why+'. 이 화면에는 반영했지만 새로고침하면 사라집니다');else toast(({ko:'프롬프트를 이 브라우저에 저장했습니다. 봇 답에는 쓰이지 않습니다(시연)',en:'Prompt saved in this browser only. It is not used for bot replies (demo)',ja:'プロンプトをこのブラウザに保存しました。ボットの応答には使われません(デモ)'})[LANG]||'프롬프트를 이 브라우저에 저장했습니다. 봇 답에는 쓰이지 않습니다(시연)');}
+ return why;}
 /* ===== 시스템 헬스 배너, 모니터 게이지 ===== */
 function renderHealth(){var el=document.getElementById('healthBanner');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0],sys=d.sys,err=sys[1]+sys[3]+sys[5],delay=sys[0]+sys[2]+sys[4];
  var now=(typeof monState!=='undefined'&&monState)?monState.filter(function(r){return r.st==='진행';}).length:2;
