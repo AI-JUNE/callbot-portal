@@ -617,7 +617,12 @@ def _unheard_reply(cid, sess):
     """
     n = int(sess.get("unheard") or 0) + 1
     sess["unheard"] = n
+    already = bool(sess.get("transferred"))
+    if n >= UNHEARD_LIMIT:
+        sess["transferred"] = True
     _Session.put(cid, sess)
+    if already:
+        return _act_transfer()   # 티켓·통계는 처음 넘길 때 한 번만
     if n < UNHEARD_LIMIT:
         return _act_say_then_listen("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?")
     # 넘김: 티켓을 남기고(실패는 집계로 드러남) 통계에도 넘김으로 센다.
@@ -643,6 +648,10 @@ def handle_event(ev):
         return _act_say_then_listen(greeting(ev.get("tenant")))
     if ev["type"] == "speech":
         sess = _Session.get(cid) or {"messages": [], "scenario": ev["scenario"], "phone": ev["from"]}
+        if sess.get("transferred"):
+            # 이미 상담사로 넘긴 통화에 말이 또 오면(재배달, 연결 전 잡음) 티켓과 통계를
+            # 두 번 만들지 않고 연결 안내만 되풀이한다.
+            return _act_transfer()
         user_text = ev.get("text") or ""
         if not user_text and ev.get("audio_b64") and transcribe:
             user_text = transcribe(ev["audio_b64"], ev.get("mime", "audio/webm"))
@@ -662,6 +671,8 @@ def handle_event(ev):
             _Session.put(cid, sess)
             _metric("mark_turn", cid)
             if r.get("transferred"):
+                sess["transferred"] = True
+                _Session.put(cid, sess)
                 _metric("mark_outcome", cid, "transferred")
                 return _act_transfer()
             return _act_say_then_listen(r["reply"])
