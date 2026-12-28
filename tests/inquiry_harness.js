@@ -91,6 +91,11 @@ const BASE = { name: '홍길동', tel: '010-1234-5678', msg: '도입 문의' };
   await probe('shop_61', { name: 'a', shop: A(61), tel: '01012345678' });
   await probe('mail_100', { name: 'a', mail: A(94) + '@b.com' });
   await probe('mail_101', { name: 'a', mail: A(95) + '@b.com' });
+  // C23 다시 봄: 숫자 없는 연락처, +82 뒤 0 을 붙여 쓴 꼴, 이모지가 든 이름(서버와 같은 UTF-16 단위로 셈)
+  await probe('tel_words_mail', { name: 'a', tel: '없음', mail: MAIL });
+  await probe('tel_plus82_zero', { name: 'a', tel: '+82 010-1234-5678' });
+  await probe('name_emoji_30', { name: 'a'.repeat(28) + '😀', tel: '01012345678' });
+  await probe('name_emoji_31', { name: 'a'.repeat(29) + '😀', tel: '01012345678' });
   // 두 번 누르기 — 한 번만 보낸다
   let n = 0;
   const c = run(async () => { n++; return new Promise(() => {}); }, BASE);

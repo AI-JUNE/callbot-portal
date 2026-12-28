@@ -149,6 +149,18 @@ def test_length_counts_like_server(runs):
     assert runs["msg_1000_pad"]["calls"] == 1
 
 
+def test_review_edge_cases(runs):
+    """다시 봄(C23): 숫자 없는 연락처는 이메일이 있어도 막고 이메일로만 보내는 길을 알린다.
+    「+82 010-…」처럼 0을 남겨 쓴 꼴도 01012345678 로 보낸다. 글자 수는 서버(자바스크립트
+    slice)와 같은 단위로 세어 이모지 하나를 2로 센다 — 화면이 통과시킨 이름이 서버에서 잘리지 않는다."""
+    r = runs["tel_words_mail"]
+    assert r["calls"] == 0 and "9~11자리" in r["msg"] and "이메일로만" in r["msg"]
+    r = runs["tel_plus82_zero"]
+    assert r["calls"] == 1 and r["body"]["tel"] == "01012345678"
+    assert runs["name_emoji_30"]["calls"] == 1
+    assert runs["name_emoji_31"]["calls"] == 0 and "지금 31자" in runs["name_emoji_31"]["msg"]
+
+
 def test_no_maxlength_that_cuts_pasted_text():
     for p in PAGES:
         sec = _form(p)

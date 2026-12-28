@@ -72,6 +72,23 @@ class TestQuestionsAreNotConsent(unittest.TestCase):
         self.assertEqual(bad, [])
 
 
+class TestReview(unittest.TestCase):
+    """다시 봄(C24): 동의 뒤에 물음이 붙으면 물음이 이긴다. 비슷한 낱말이 든 동의는 그대로."""
+
+    def test_consent_then_question_is_asked_again(self):
+        for s in ("네 환불해 주세요 언제 들어와요?", "네 진행해 주세요 근데 수수료는요",
+                  "네 해 주세요 그런데 얼마예요"):
+            with self.subTest(utterance=s):
+                self.assertFalse(engine._affirm_hit(s))
+
+    def test_lookalike_words_do_not_block_consent(self):
+        # 「이상 없어요」는 이의가 아니고, 「어디든」·「언제든」은 묻는 말이 아니다
+        for s in ("네 이상 없습니다 진행해 주세요", "네 어디든 괜찮아요 진행하세요",
+                  "네 그렇게 해 주세요 감사합니다", "응 그래 해줘"):
+            with self.subTest(utterance=s):
+                self.assertTrue(engine._affirm_hit(s))
+
+
 class TestGuardStaysClosedOnQuestion(unittest.TestCase):
     """판정이 `_mem` → `_guard` 의 환불 확정까지 이어지는지(금액이 맞아도 막힘)."""
 
