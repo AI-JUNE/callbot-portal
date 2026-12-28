@@ -633,6 +633,33 @@ def trim_history(messages,prior=None):
     folded=_mem(msgs[:dropped],prior=prior) if dropped else _mem_prior(prior)
     return list(win),folded,dropped
 
+_WRITE_DONE_TEXT={"confirm_refund":"환불","request_redelivery":"재배달"}
+
+def _after_write_failure(committed,msgs,log,audit,usage,mem,scenario,session_ref,err):
+    """C36 접수(환불·재배달) 뒤 모델이 실패했을 때의 턴 결과.
+
+    이력(`msgs`)에는 접수 툴 결과가 이미 들어 있으므로 그대로 돌려주면 다음 턴의
+    가드가 접수를 안다. 답은 엔진이 사실대로 만든다: 접수를 받았다고 확인된 것
+    (`status == "accepted"`)만 「접수를 마쳤습니다」라고 말하고, 결과를 확인할 수
+    없으면(시험 모드 dry_run, 연동 오류) 접수했다고 말하지 않고 상담사로 넘긴다.
+    """
+    log.append({"turn":"engine_error_after_write","error":type(err).__name__,
+                "tools":[n for n,_o in committed]})
+    ok=all(isinstance(o,dict) and o.get("status")=="accepted" for _n,o in committed)
+    if ok:
+        what="·".join(dict.fromkeys(_WRITE_DONE_TEXT.get(n,"요청") for n,_o in committed))
+        text=f"말씀하신 {what} 접수를 마쳤습니다. 더 도와드릴 일이 있으신가요?"
+        msgs.append({"role":"assistant","content":text}); log.append({"turn":"bot","text":text})
+        return {"reply":text,"messages":msgs,"log":log,"audit":audit,"usage":usage,
+                "transferred":mem["transferred"]}
+    reason="접수 요청 뒤 응답 엔진 오류(접수 결과 확인 필요)"
+    if not mem["transferred"]:
+        tk=_esc_enqueue("engine_error_after_write",reason,scenario,session_ref)
+        log.append(_esc_log(tk,reason)); mem["transferred"]=True
+    text="접수 결과를 바로 확인하지 못했습니다. 상담사에게 연결해 확인해 드리겠습니다."
+    msgs.append({"role":"assistant","content":text}); log.append({"turn":"bot","text":text})
+    return {"reply":text,"messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":True}
+
 def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
              mem_prior=None,session_ref=None):
     model=os.environ.get("CALLBOT_GEMINI_MODEL","gemini-2.5-flash")
@@ -640,7 +667,7 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
     # 갈림은 `SCENARIO_PROMPTS` 등록부 한 곳이 갖는다(44차) — if/elif 였을 때는
     # 대본 이름을 아는 자리가 코드에 세 벌이었고 `voice` 는 한 벌도 없었다.
     sysp,use_tools=scenario_prompt(scenario,phone)
-    noted=False
+    noted=False; committed=[]
     for _ in range(max_hops):
         win,dropped=_window(msgs)
         if dropped and not noted:
@@ -649,7 +676,15 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
         payload={"systemInstruction":{"parts":[{"text":sysp}]},"contents":_to_contents(win),
                  "generationConfig":{"maxOutputTokens":1024}}
         if use_tools: payload["tools"]=[{"functionDeclarations":TOOLS}]
-        resp=_call(model,payload); text,calls,(pi,po)=_parse(resp); usage["input"]+=pi; usage["output"]+=po
+        try:
+            resp=_call(model,payload); text,calls,(pi,po)=_parse(resp)
+        except Exception as e:
+            # C36 이 턴에 환불·재배달을 이미 접수했다면 예외를 그대로 올리지 않는다.
+            # 올리면 호출부(voice._model_turn)가 이 턴의 이력을 버려 접수 사실을 잊고,
+            # 손님이 다시 「네」 하면 같은 환불이 또 접수됐다. 접수 전 실패는 지금처럼 올린다.
+            if not committed: raise
+            return _after_write_failure(committed,msgs,log,audit,usage,mem,scenario,session_ref,e)
+        usage["input"]+=pi; usage["output"]+=po
         if not calls:
             msgs.append({"role":"assistant","content":text}); log.append({"turn":"bot","text":text})
             return {"reply":text,"messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":mem["transferred"]}
@@ -693,5 +728,6 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                     # 예전에는 awaiting 이 그대로라 2건 접수됐다. `_mem` 이 이력에서 하는 것과 같다.
                     mem["awaiting"]=False
                     if c["name"]=="confirm_refund": mem["refund_done"]=True
+                    committed.append((c["name"],out))
             msgs.append({"role":"tool","tool_call_id":c["name"],"name":c["name"],"content":json.dumps(out,ensure_ascii=False)})
     return {"reply":"처리가 길어집니다. 상담사 연결할게요.","messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":True}
