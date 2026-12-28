@@ -86,6 +86,16 @@ def test_no_file_selected_does_nothing(runs):
     assert runs["nofile"]["toasts"] == 0
 
 
+def test_list_escapes_uploaded_text(runs):
+    h = runs["draw"]["evil"]
+    assert "<img" not in h
+    assert "&lt;img src=x onerror=alert(1)&gt;" in h
+    assert "가격 &lt;10만원 &amp; &quot;할인&quot;" in h
+    assert "<b>123</b>" in h                                 # 숫자 칸도 깨지지 않는다
+    assert "검색 결과 없음. 검색어를 줄이거나 지워 보세요." in runs["draw"]["none"]
+    assert "등록된 지식이 없습니다." in runs["draw"]["empty"]
+
+
 def test_library_load_failure_can_be_retried(runs):
     r = runs["libretry"]
     assert r["failToast"] == "파일을 읽는 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 올려 주세요."

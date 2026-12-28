@@ -80,5 +80,13 @@ const ev = (f) => ({ target: { files: f ? [f] : [], value: 'C:\\fakepath\\x.xlsx
   e.scripts[1].onload();
   await p2;
   out.libretry = { failToast, tries, removed: !!e.scripts[0].removed, kbLen: e.KB.length, last: e.toasts[e.toasts.length - 1] };
+  // 다시 봄: 목록 그리기(filterKb)는 올린 글을 이스케이프한다
+  const fk = cut('/* C19 다시 봄', "$('#msg')");
+  const draw = (kb, q) => new Function('KB', 'Q', `const box={innerHTML:''};const $=(s)=>s==='#kbq'?{value:Q}:box;${fk};filterKb();return box.innerHTML;`)(kb, q);
+  out.draw = {
+    evil: draw([['<img src=x onerror=alert(1)>', '가격 <10만원 & "할인"'], [123, null]], ''),
+    none: draw([['배송', '안내']], '없는말'),
+    empty: draw([], ''),
+  };
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });
