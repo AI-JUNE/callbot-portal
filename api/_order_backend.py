@@ -168,6 +168,10 @@ class DemoOrderBackend(OrderBackend):
             if not isinstance(name, str) or name not in bought:
                 not_found.append(name if isinstance(name, str) else str(name)); continue
             q = it.get("qty", 1)
+            # C32 다시 봄: 모델 인자의 숫자는 2.0 처럼 소수꼴로 올 수 있다. 딱 떨어지는 값만 정수로 받는다
+            # (2.5, nan, inf 는 그대로 invalid_qty).
+            if isinstance(q, float) and q == q and q not in (float("inf"), float("-inf")) and q == int(q):
+                q = int(q)
             if isinstance(q, bool) or not isinstance(q, int) or q < 1:
                 bad_qty.append(name); continue
             asked[name] = asked.get(name, 0) + q

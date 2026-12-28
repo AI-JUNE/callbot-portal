@@ -154,7 +154,10 @@ class TestDemo(Base):
 
     def test_c32_quote_qty_must_be_between_one_and_bought(self):
         name = "[생방송] 한우 1++ 선물세트 1.6kg"
-        for q in (3, 0, -1, "1", 1.5, True, None):
+        # C32 다시 봄: 소수꼴 정수(1.0)는 받되 2.0(산 수량 초과), 0.0, nan, inf 는 그대로 막는다
+        self.assertEqual(self.b.quote_refund({"missing_items": [{"name": name, "qty": 1.0}]}).get("refund_amount"),
+                         self.b.quote_refund({"missing_items": [{"name": name, "qty": 1}]}).get("refund_amount"))
+        for q in (3, 0, -1, "1", 1.5, True, None, 2.0, 0.0, float("nan"), float("inf"), float("-inf")):
             r = self.b.quote_refund({"missing_items": [{"name": name, "qty": q}]})
             self.assertEqual(r.get("error"), "invalid_qty", q)
             self.assertNotIn("refund_amount", r)

@@ -255,12 +255,13 @@ def normalize_scenario(value, default=None):
 # 고치기 전에는 첫마디 한 번에 견적과 확정이 같은 턴에 이어져 환불이 접수됐다.
 # C32 `policy`: 환불 정책 조회 결과(None=보지 않음, True=가능, False=불가).
 #     `quoted_order`: 견적을 낸 주문번호 — 확정의 주문번호가 이것과 같아야 한다.
+#     `policy_order`(C32 다시 봄): 정책을 본 주문번호. 다른 주문의 정책으로 확정이 열리지 않게 한다.
 _MEM_KEYS=("order_id","max_refund","quoted_amount","awaiting","affirm","transferred","quote_unheard",
-           "policy","quoted_order")
+           "policy","quoted_order","policy_order")
 
 def _mem_blank():
     return {"order_id":None,"max_refund":None,"quoted_amount":None,"awaiting":False,"affirm":False,"transferred":False,
-            "quote_unheard":False,"policy":None,"quoted_order":None}
+            "quote_unheard":False,"policy":None,"quoted_order":None,"policy_order":None}
 
 def _note_policy(m,o):
     """정책 결과를 기억에 적는다. `eligible` 칸이 없는 응답(연동 오류 등)은 아무것도 바꾸지 않는다."""
@@ -268,6 +269,8 @@ def _note_policy(m,o):
     ok=o.get("eligible") is True
     m["policy"]=ok
     m["max_refund"]=o.get("max_refund") if ok else None
+    oid=o.get("order_id")
+    m["policy_order"]=oid.strip() if isinstance(oid,str) and oid.strip() else None
 
 def _note_quote(m,o):
     """견적 결과를 기억에 적는다. 금액이 없는 견적(못 찾은 상품, 연동 오류)은 앞 견적 금액을
@@ -397,6 +400,12 @@ def _guard(name,inp,m):
         # 정책이 불가라고 했으면 막고 상담사로 넘긴다.
         if m.get("policy") is None: return False,"환불 정책 미확인(get_refund_policy 먼저)",False
         if m.get("policy") is not True: return False,"환불 정책상 불가",True
+        # C32 다시 봄: 주문 A 의 정책(가능)을 본 뒤 주문 B 를 견적·확정하면 예전에는 통과했다.
+        # 정책을 본 주문번호를 알면 견적 주문과 같아야 한다. 모르면(예전 이력, 손으로 만든 기억)
+        # 지금까지처럼 본다 — 새 칸을 요구해 정상 확정을 막지 않는다.
+        po=m.get("policy_order")
+        if isinstance(po,str) and po.strip() and po.strip()!=qo.strip():
+            return False,"정책을 본 주문과 견적 주문이 다름",True
         # 정책 한도 초과 → 상담사 전환
         # C32 정책이 가능이라면서 한도가 없거나 읽을 수 없으면 확정하지 않는다(예전에는 없으면 건너뜀).
         mxa=_amount(m.get("max_refund"))
@@ -667,7 +676,11 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                     tk=_esc_enqueue(_r,c["args"].get("summary",""),scenario,session_ref)
                     log.append(_esc_log(tk,(tk or {}).get("reason") or _r))
                 if c["name"]=="lookup_recent_order" and out.get("found"): mem["order_id"]=out.get("order_id")
-                if c["name"]=="get_refund_policy" and isinstance(out,dict): _note_policy(mem,out)
+                if c["name"]=="get_refund_policy" and isinstance(out,dict):
+                    # C32 다시 봄: 견적처럼 정책 결과에도 부른 주문번호를 붙여 이력에 남긴다.
+                    if "order_id" not in out and isinstance(c["args"],dict):
+                        out=dict(out,order_id=c["args"].get("order_id"))
+                    _note_policy(mem,out)
                 if c["name"]=="quote_refund" and isinstance(out,dict):
                     # 견적 결과에 주문번호가 없으면 견적을 부른 주문번호를 붙여 둔다(C32) —
                     # 이력만으로 다음 턴의 가드가 「견적 낸 주문」을 알 수 있게(`_mem` 이 같은 칸을 읽는다).

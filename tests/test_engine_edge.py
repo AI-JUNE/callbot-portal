@@ -615,6 +615,65 @@ class TestRunTurnQuote(NoNetwork):
         self.assertEqual([a["decision"] for a in r["audit"]], ["block"])
         self.assertIn("주문번호", r["audit"][0]["reason"])
 
+    def test_c32_review_policy_of_other_order_blocks(self):
+        """C32 다시 봄 재현: 주문 SSG-1 의 정책(가능)을 본 뒤 SSG-2 를 견적·확정하면 allow 였다."""
+        items = [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 1}]
+        self.responses = [
+            POLICY,
+            call_tool("quote_refund", {"order_id": "SSG-2", "missing_items": items}),
+            say("환불 금액은 159,000원입니다. 진행할까요?"),
+        ]
+        r1 = engine.run_turn([{"role": "user", "content": "환불해 주세요"}], scenario="refund")
+        pol = [json.loads(m["content"]) for m in r1["messages"]
+               if m.get("role") == "tool" and m["name"] == "get_refund_policy"][0]
+        self.assertEqual(pol["order_id"], "SSG-1")          # 정책을 본 주문번호를 붙여 둠
+        self.responses = [
+            call_tool("confirm_refund", {"order_id": "SSG-2", "refund_amount": 159000,
+                                         "user_confirmed": True}),
+            say("상담사에게 연결하겠습니다."),
+        ]
+        r2 = engine.run_turn(r1["messages"] + [{"role": "user", "content": "네 진행해 주세요"}],
+                             scenario="refund")
+        self.assertEqual([a["decision"] for a in r2["audit"]], ["block"])
+        self.assertIn("정책을 본 주문", r2["audit"][0]["reason"])
+        self.assertTrue(r2["transferred"])
+        # 접은 기억에도 정책 주문번호가 남아 창이 잘려도 같은 판정
+        m = engine._mem(r1["messages"])
+        self.assertEqual(m["policy_order"], "SSG-1")
+        self.assertEqual(engine._mem(r1["messages"][2:], prior=engine._mem(r1["messages"][:2])), m)
+
+    def test_c32_review_same_order_policy_still_allows(self):
+        """같은 주문이면 그대로 1건 접수(정상 길이 막히지 않음), 정책 주문을 모르는 옛 기억도 그대로."""
+        msgs = self._quoted_history()
+        self.responses = [
+            call_tool("confirm_refund", {"order_id": "SSG-1", "refund_amount": 159000,
+                                         "user_confirmed": True}),
+            say("환불 접수했습니다."),
+        ]
+        r = engine.run_turn(msgs, scenario="refund")
+        self.assertEqual([a["decision"] for a in r["audit"]], ["allow"])
+        ok, _r, _e = engine._guard("confirm_refund", CONFIRM,
+                                   mem(awaiting=True, quoted_amount=159000, max_refund=159000,
+                                       policy_order=None))
+        self.assertTrue(ok)
+        ok, reason, esc = engine._guard("confirm_refund", CONFIRM,
+                                        mem(awaiting=True, quoted_amount=159000, max_refund=159000,
+                                            policy_order="SSG-9"))
+        self.assertFalse(ok); self.assertTrue(esc)
+
+    def test_c32_review_whole_number_float_qty_is_quoted(self):
+        """모델 인자의 수량이 1.0 처럼 오면 예전에는 invalid_qty 로 정상 환불이 막혔다."""
+        items = [{"name": "[생방송] 한우 1++ 선물세트 1.6kg", "qty": 1.0}]
+        self.responses = [
+            POLICY,
+            call_tool("quote_refund", {"order_id": "SSG-1", "missing_items": items}),
+            say("환불 금액은 159,000원입니다. 진행할까요?"),
+        ]
+        r = engine.run_turn([{"role": "user", "content": "환불해 주세요"}], scenario="refund")
+        quote = [json.loads(m["content"]) for m in r["messages"]
+                 if m.get("role") == "tool" and m["name"] == "quote_refund"][0]
+        self.assertEqual(quote.get("refund_amount"), 159000)
+
     def test_audit_keeps_no_caller_number(self):
         phone = "01099998888"
         self.responses = [
