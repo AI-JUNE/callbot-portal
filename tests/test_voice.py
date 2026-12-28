@@ -487,8 +487,9 @@ class TestVoiceML(VoiceBase):
 
     def test_zero_length_recording_reprompts(self):
         self.stub_engine()
-        for dur in ("", "0", "0.0"):
-            out = voice.handle_twilio({"CallId": "c1", "From": "010",
+        # 통화마다 첫 무음이다(연속 두 번째부터는 상담사 연결 — test_misheard_flow)
+        for i, dur in enumerate(("", "0", "0.0")):
+            out = voice.handle_twilio({"CallId": "c1-%d" % i, "From": "010",
                                        "RecordingUrl": "https://cdn/x.wav",
                                        "RecordingDuration": dur})
             self.assertIn("다시 말씀해", out)

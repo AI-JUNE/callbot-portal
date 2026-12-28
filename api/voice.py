@@ -513,11 +513,16 @@ def handle_twilio(p):
         return sess["last_vml"]
 
     # 녹음 있음 -> STT
-    if rec_dur in ("", "0", "0.0"):
-        return _say_then_record("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?", cid)
-    user_text = _transcribe_url(rec_url)
+    user_text = "" if rec_dur in ("", "0", "0.0") else _transcribe_url(rec_url)
     if not user_text:
-        return _say_then_record("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?", cid)
+        r = _unheard_reply(cid, sess)
+        if r["actions"][-1]["action"] != "dial":
+            return _say_then_record("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?", cid)
+        agent = (os.environ.get("CALLBOT_AGENT_PHONE", "") or "").strip()
+        if agent:
+            return _say_then_dial("상담사에게 연결해 드리겠습니다. 잠시만 기다려 주세요.", agent, to, cid)
+        return _say_then_hangup("죄송합니다, 지금은 상담사 연결이 어렵습니다. 잠시 후 다시 이용해 주세요.")
+    sess["unheard"] = 0
     _log_call({"from": frm, "ev": "고객발화", "text": user_text})
 
     if run_turn:
@@ -580,6 +585,31 @@ def _act_transfer():
                         {"action": "dial", "sip": AGENT_SIP}]}
 
 
+UNHEARD_LIMIT = 2   # 연속으로 못 알아들은 횟수가 이만큼이면 상담사로 넘긴다
+
+
+def _unheard_reply(cid, sess):
+    """무음·인식 실패 응답. 연속 UNHEARD_LIMIT 번째에는 다시 묻지 않고 넘긴다.
+
+    예전에는 몇 번을 못 알아들어도 같은 말을 되묻기만 해 고객이 끝없이
+    갇혔다(`_escalation.FALLBACK_LIMIT` 은 있었으나 연결되지 않았다).
+    """
+    n = int(sess.get("unheard") or 0) + 1
+    sess["unheard"] = n
+    _Session.put(cid, sess)
+    if n < UNHEARD_LIMIT:
+        return _act_say_then_listen("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?")
+    # 넘김: 티켓을 남기고(실패는 집계로 드러남) 통계에도 넘김으로 센다.
+    try:
+        import _engine
+        _engine._esc_enqueue("repeated_fallback", "연속 %d회 음성 인식 실패" % n,
+                             sess.get("scenario") or "", _session_ref(cid))
+    except Exception:
+        pass
+    _metric("mark_outcome", cid, "transferred")
+    return _act_transfer()
+
+
 def handle_event(ev):
     cid = ev.get("call_id") or "call"
     if ev["type"] == "answered":
@@ -598,7 +628,8 @@ def handle_event(ev):
         elif not user_text and ev.get("recording_url"):
             user_text = _transcribe_url(ev["recording_url"])
         if not user_text:
-            return _act_say_then_listen("죄송합니다, 잘 못 들었어요. 다시 말씀해 주시겠어요?")
+            return _unheard_reply(cid, sess)
+        sess["unheard"] = 0   # 알아들었으면 연속 횟수를 처음부터 센다
         sess["messages"].append({"role": "user", "content": user_text})
         if run_turn:
             r = run_turn(sess["messages"], phone=sess.get("phone", ""),
