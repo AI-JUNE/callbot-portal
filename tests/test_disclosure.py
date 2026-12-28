@@ -253,7 +253,10 @@ class TestVoiceWiring(Base):
 
     def test_env_greeting_kept_for_compat(self):
         os.environ["CALLBOT_GREETING"] = "안녕하세요 운영자 문구입니다"
-        self.assertEqual(voice.greeting(None), "안녕하세요 운영자 문구입니다")
+        g = voice.greeting(None)
+        self.assertTrue(g.startswith("안녕하세요 운영자 문구입니다"))   # 운영자 문구는 지우지 않는다
+        self.assertIn("인공지능", g)                                  # 빠진 AI 안내는 덧붙인다
+        self.assertIn("상담사", g)                                    # 빠진 사람 연결 안내도
         disclosure.set_text("shop", GOOD)
         self.assertEqual(voice.greeting("shop"), GOOD.replace("{brand}", "AICC Portal"))   # 테넌트가 env 보다 우선
 
@@ -268,6 +271,23 @@ class TestVoiceWiring(Base):
         self.assertIsNone(ev["tenant"])
         ev = voice._parse_event({"type": "answered", "call_id": "x"})
         self.assertIsNone(ev["tenant"])
+
+    def test_env_greeting_complete_is_untouched(self):
+        full = "AICC 인공지능 상담원입니다. 상담사 연결도 가능합니다."
+        os.environ["CALLBOT_GREETING"] = full
+        self.assertEqual(voice.greeting(None), full)
+        # AICC 의 AI 는 고지로 치지 않는다
+        os.environ["CALLBOT_GREETING"] = "AICC 상담원입니다."
+        self.assertIn("인공지능", voice.greeting(None))
+
+    def test_env_greeting_notice_on_both_start_flows(self):
+        os.environ["CALLBOT_GREETING"] = "안녕하세요 콜센터입니다"
+        out = voice.handle_event({"type": "answered", "call_id": "n1", "from": "010", "scenario": "care"})
+        self.assertIn("인공지능", out["actions"][0]["text"])
+        self.assertIn("상담사", out["actions"][0]["text"])
+        xml = voice.handle_twilio({"CallId": "n2", "From": "01011112222", "CallStatus": "in-progress"})
+        self.assertIn("인공지능", xml)
+        self.assertIn("상담사", xml)
 
     def test_greeting_never_empty(self):
         os.environ["CALLBOT_GREETING"] = "   "

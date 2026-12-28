@@ -6,7 +6,7 @@
 - 과금은 CPAAS_LIVE=1 + 실제 통화 발생 시에만.
 """
 from __future__ import annotations
-import os, sys, json, time, base64
+import os, sys, json, time, base64, re
 import urllib.request
 from urllib.parse import parse_qs, urlparse, quote
 from http.server import BaseHTTPRequestHandler
@@ -129,6 +129,27 @@ except Exception:
 GREETING = os.environ.get("CALLBOT_GREETING", "")
 
 
+_NOTICE_AI = "이 통화는 인공지능이 응대합니다."
+_NOTICE_HUMAN = "언제든 상담사 연결을 요청하실 수 있습니다."
+
+
+def _ensure_notice(text):
+    """운영자가 환경변수로 넣은 인사말에 AI 응대 안내와 사람 연결 안내가 없으면 뒤에 붙인다.
+
+    환경변수 문구는 테넌트 저장 때 거치는 요건 검사를 지나지 않는다. 그대로 두면
+    고지 없이 통화가 시작될 수 있어, 빠진 안내만 덧붙인다(문구는 지우지 않는다).
+    """
+    t = text or ""
+    ai = any(w in t for w in ("인공지능", "자동응답", "자동 응답", "콜봇", "챗봇", "가상 상담원")) \
+        or re.search(r"(?<![A-Za-z])AI(?![A-Za-z])", t) is not None
+    human = any(w in t for w in ("상담사", "상담원", "직원"))
+    if not ai:
+        t = t.rstrip() + " " + _NOTICE_AI
+    if not human:
+        t = t.rstrip() + " " + _NOTICE_HUMAN
+    return t
+
+
 def greeting(tenant_id=None):
     """통화 첫 발화 = AI 고지 문구.
 
@@ -144,7 +165,7 @@ def greeting(tenant_id=None):
             pass
     env = (os.environ.get("CALLBOT_GREETING") or "").strip()
     if env:
-        return env
+        return _ensure_notice(env)
     if _disclosure is not None:
         try:
             return _disclosure.greeting(None)

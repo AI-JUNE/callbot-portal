@@ -417,7 +417,9 @@ class TestDefensiveBranches(GuardBase):
         self.addCleanup(lambda d=voice._disclosure: setattr(voice, "_disclosure", d))
         voice._disclosure = Broken()
         os.environ["CALLBOT_GREETING"] = "AI 상담원입니다(운영자 설정)"
-        self.assertEqual(voice.greeting(None), "AI 상담원입니다(운영자 설정)")
+        g = voice.greeting(None)
+        self.assertTrue(g.startswith("AI 상담원입니다(운영자 설정)"))
+        self.assertIn("AI", g)
 
     def test_감사모듈이_없어도_웹훅이_200(self):
         self.addCleanup(lambda a=voice._audit: setattr(voice, "_audit", a))
