@@ -564,7 +564,7 @@ ul,ol{list-style:none}
         <p class="eyebrow">CONTACT</p>
         <h2 class="h2" id="con-t">도입 문의</h2>
         <p class="lead">상담 업무 현황과 검토 솔루션을 확인한 뒤 도입 방식과 일정을 안내합니다.</p>
-        <form class="inq" id="inq" novalidate>
+        <form class="inq" id="inq" method="post" novalidate>
           <div class="inq-row">
             <label>이름<input name="name" autocomplete="name" required maxlength="60"></label>
             <label>회사명<input name="shop" autocomplete="organization" maxlength="80"></label>
@@ -582,7 +582,8 @@ ul,ol{list-style:none}
           </label>
           <label>문의 내용<textarea name="msg" rows="3" maxlength="1500"></textarea></label>
           <input type="text" name="website" class="inq-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <label class="inq-chk"><input type="checkbox" name="consent" required> <span>개인정보 수집과 이용에 동의합니다. <a href="https://www.gowon.co.kr/privacy/" target="_blank" rel="noopener">처리방침 보기</a></span></label>
+          <p class="inq-hint" id="inq-consent-d">받는 항목: 이름, 회사명, 연락처, 이메일, 관심 솔루션, 문의 내용. 쓰는 곳: 도입 문의 답변과 상담 안내. 보관 기간: 접수 후 6개월이 지나면 지웁니다. 동의하지 않을 수 있으며, 이때는 양식으로 접수할 수 없고 메일이나 전화로 문의하실 수 있습니다.</p>
+          <label class="inq-chk"><input type="checkbox" name="consent" required aria-describedby="inq-consent-d"> <span>위 내용으로 개인정보를 받고 쓰는 데 동의합니다(필수). <a href="https://www.gowon.co.kr/privacy/" target="_blank" rel="noopener">처리방침 보기</a></span></label>
           <div class="contact-act">
             <button class="btn btn-white" type="submit" id="inq-go">문의 접수</button>
             <a class="btn btn-line" href="mailto:info@gowon.co.kr?subject=GOWON%20AICC%20%EB%8F%84%EC%9E%85%20%EB%AC%B8%EC%9D%98">메일 문의</a>
@@ -638,7 +639,11 @@ ul,ol{list-style:none}
   document.addEventListener('keydown', function(e){ if(e.key==='Escape' && bt.getAttribute('aria-expanded')==='true'){ setMenu(false); bt.focus(); } });
   window.addEventListener('resize', function(){ if(window.innerWidth>900) setMenu(false); });
   var fm=document.getElementById('inq'), fmsg=document.getElementById('inq-msg'), fgo=document.getElementById('inq-go');
-  var FALLBACK='접수되지 않았습니다. info@gowon.co.kr 로 메일을 보내 주시거나 0507-1419-0185 로 전화해 주세요.';
+  var ALT=' info@gowon.co.kr 로 메일을 보내 주시거나 0507-1419-0185 로 전화해 주세요.';
+  /* 서버가 답한 거절(ok:false)은 접수되지 않은 것이고, 답을 못 받은 경우(8초 초과, 끊김)는 접수됐을 수도 있다. 둘을 다르게 말한다. */
+  var NOT_SENT='접수되지 않았습니다.'+ALT;
+  var UNKNOWN='접수 여부를 확인하지 못했습니다. 이미 접수됐을 수 있습니다. 확인이 필요하시면'+ALT;
+  var WHY={tel:'연락처 형식을 확인해 주세요. 숫자 8~15자리로 적어 주세요.',mail:'이메일 형식을 확인해 주세요.',rate:'짧은 시간에 여러 번 보내셨습니다. 잠시 뒤 다시 보내 주세요. 급하시면'+ALT};
   function say(t){ fmsg.textContent=t; }
   fm.addEventListener('submit', function(e){
     e.preventDefault();
@@ -646,16 +651,24 @@ ul,ol{list-style:none}
     var f=fm.elements, v=function(n){ return (f[n].value||'').trim(); };
     if(!v('name')){ say('이름을 적어 주세요.'); f.name.focus(); return; }
     if(!v('tel') && !v('mail')){ say('연락처나 이메일 중 하나를 적어 주세요.'); f.tel.focus(); return; }
-    if(v('mail') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('mail'))){ say('이메일 형식을 확인해 주세요.'); f.mail.focus(); return; }
+    if(v('tel') && !/^\d{8,15}$/.test(v('tel').replace(/[\s\-().+]/g,''))){ say(WHY.tel); f.tel.focus(); return; }
+    if(v('mail') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('mail'))){ say(WHY.mail); f.mail.focus(); return; }
     if(!f.consent.checked){ say('개인정보 수집과 이용에 동의해 주세요.'); f.consent.focus(); return; }
     fgo.disabled=true; say('접수하는 중입니다.');
-    var ctl=('AbortController' in window)?new AbortController():null, to=setTimeout(function(){ if(ctl) ctl.abort(); },8000), done=false;
-    function fail(){ if(done) return; done=true; clearTimeout(to); fgo.disabled=false; say(FALLBACK); }
+    var ctl=('AbortController' in window)?new AbortController():null, done=false;
+    /* 쓴 내용은 실패해도 지우지 않는다(성공했을 때만 비운다). */
+    function end(t){ if(done) return; done=true; clearTimeout(to); fgo.disabled=false; say(t); }
+    var to=setTimeout(function(){ end(UNKNOWN); if(ctl) ctl.abort(); },8000);
     fetch('https://www.gowon.co.kr/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl?ctl.signal:undefined,
       body:JSON.stringify({service:'aicc',consent:true,website:v('website'),name:v('name'),shop:v('shop'),tel:v('tel'),mail:v('mail'),plan:v('plan'),msg:v('msg'),src:'aicc.gowon.co.kr',page:location.pathname+location.hash})})
-      .then(function(r){ return r.json(); })
-      .then(function(j){ if(done) return; if(j && j.ok===true){ done=true; clearTimeout(to); fm.reset(); fgo.disabled=false; say('문의가 접수되었습니다. 확인 후 연락드리겠습니다.'); } else fail(); })
-      .catch(fail);
+      .then(function(r){ return r.json().then(function(j){ return j; },function(){ return null; }); })
+      .then(function(j){
+        if(done) return;
+        if(j && j.ok===true){ end('문의가 접수되었습니다. 확인 후 연락드리겠습니다.'); fm.reset(); return; }
+        if(!j || typeof j!=='object'){ end(UNKNOWN); return; }
+        var why=String(j.error||j.reason||j.code||'');
+        end(WHY[why]||NOT_SENT);
+      },function(){ end(UNKNOWN); });
   });
   var rv=[].slice.call(document.querySelectorAll('.rv'));
   if(reduce || !('IntersectionObserver' in window)){ rv.forEach(function(x){x.classList.add('in');}); }
