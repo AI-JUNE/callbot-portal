@@ -193,6 +193,23 @@ class TestLocked(Base):
         self.assertEqual(r["deleted"], 2)
         self.assertIn("d30", self.refs())
 
+    def test_open_failure_returns_error_not_exception(self):
+        # C26 다시 봄: 파일 열기(_ensure)가 실패해도 예외 대신 skipped="error" 로 돌려준다
+        self.fill()
+        self.on()
+        orig = self.S._ensure
+
+        def boom():
+            raise sqlite3.OperationalError("unable to open database file")
+        self.S._ensure = boom
+        try:
+            r = self.S.calls_purge(NOW)
+        finally:
+            self.S._ensure = orig
+        self.assertEqual((r["enabled"], r["deleted"], r["skipped"], r["at"]), (True, 0, "error", None))
+        self.assertIn("d31", self.refs())                          # 아무것도 지우지 않음
+        self.assertEqual(self.S.calls_purge(NOW)["deleted"], 2)    # 다음에 다시 하면 된다
+
 
 if __name__ == "__main__":
     unittest.main()

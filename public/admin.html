@@ -2547,7 +2547,8 @@ function setAccent(c){try{document.documentElement.style.setProperty('--accent',
 var KB_UPLOAD_FMT='A열에 질문, B열에 답변을 적은 엑셀(.xlsx, .xls) 또는 CSV 파일인지 확인해 주세요.';
 function kbImport(ev){var f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return Promise.resolve();return ensureXLSX().then(function(){return _kbParse(f);},function(){toast(({ko:'파일을 읽는 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 올려 주세요.',en:'Spreadsheet library failed to load. Check the connection and try again.',ja:'スプレッドシートライブラリの読み込みに失敗しました。接続を確認して再度お試しください。'})[LANG]||'파일을 읽는 프로그램을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 올려 주세요.');});}
 function _kbCell(v){return v==null?'':String(v).replace(/\s+/g,' ').trim();}
-function _kbRows(rows){var add=[],noAns=0,dup=0,seen={},first=true;KB.forEach(function(k){seen[_kbCell(k[0])]=1;});
+/* C22 다시 봄: seen 을 빈 객체({})로 두면 「constructor」, 「toString」 같은 질문을 이미 있는 질문으로 보아 빠뜨렸다 */
+function _kbRows(rows){var add=[],noAns=0,dup=0,seen=Object.create(null),first=true;KB.forEach(function(k){seen[_kbCell(k[0])]=1;});
  (Array.isArray(rows)?rows:[]).forEach(function(r){if(!Array.isArray(r))return;var q=_kbCell(r[0]),a=_kbCell(r[1]);if(!q&&!a)return;
   if(first){first=false;if(/^(질문|제목|title|question|faq|q)$/i.test(q)&&(!a||/^(답변|답|내용|answer|a)$/i.test(a)))return;}
   if(!q||!a){noAns++;return;}if(seen[q]){dup++;return;}seen[q]=1;add.push([q,a]);});

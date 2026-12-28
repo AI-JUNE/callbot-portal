@@ -57,6 +57,15 @@ def test_same_file_twice_does_not_duplicate(runs):
     assert FMT not in a["toast"]
 
 
+def test_object_builtin_names_are_not_duplicates(runs):
+    # C22 다시 봄: 「constructor」 같은 질문을 이미 있는 질문으로 잘못 보아 빠뜨리지 않는다
+    p = runs["protoq"]
+    qs = [k[0] for k in p["kb"]]
+    for q in ("constructor", "toString", "__proto__", "hasOwnProperty"):
+        assert q in qs
+    assert p["toast"].startswith("4건을 지식 목록에 추가했습니다")
+
+
 def test_header_is_only_the_first_row(runs):
     kb = runs["noheader"]["kb"]
     assert ["교환 방법", "마이페이지에서 신청합니다."] in kb

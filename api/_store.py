@@ -331,9 +331,10 @@ class Store(object):
             return {"enabled": False, "deleted": 0, "skipped": "off", "at": None}
         t = float(now if now is not None else time.time())
         with self._lock:
-            self._ensure()
-            c = self._conn
             try:
+                # C26 다시 봄: 파일 열기 실패도 아래 except 로(예전엔 try 밖이라 예외가 그대로 나갔다)
+                self._ensure()
+                c = self._conn
                 last = c.execute("SELECT v FROM meta WHERE k='purge_at'").fetchone()
                 if last:
                     try:

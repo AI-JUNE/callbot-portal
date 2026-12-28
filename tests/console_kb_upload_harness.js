@@ -48,6 +48,8 @@ const ev = (f) => ({ target: { files: f ? [f] : [], value: 'C:\\fakepath\\x.xlsx
     headeronly: [['질문', '답변']],
     empty: [],
     allbad: [['질문', '답변'], ['배송 안내', '이미 있음'], ['빈 답', null]],
+    // C22 다시 봄: 객체 기본 이름과 같은 질문도 빠지지 않는다
+    protoq: [['constructor', '답1'], ['toString', '답2'], ['__proto__', '답3'], ['hasOwnProperty', '답4']],
   };
   let e = env(rows);
   e.setX(e.X);
@@ -57,7 +59,7 @@ const ev = (f) => ({ target: { files: f ? [f] : [], value: 'C:\\fakepath\\x.xlsx
   await e.kbImport(ev({ data: 'normal' }));
   out.again = { kbLen: e.KB.length, toast: e.toasts[e.toasts.length - 1] };
 
-  for (const k of ['noheader', 'headeronly', 'empty', 'allbad', 'BROKEN', 'NOSHEET']) {
+  for (const k of ['noheader', 'headeronly', 'empty', 'allbad', 'BROKEN', 'NOSHEET', 'protoq']) {
     e = env(rows);
     e.setX(e.X);
     await e.kbImport(ev({ data: k }));
