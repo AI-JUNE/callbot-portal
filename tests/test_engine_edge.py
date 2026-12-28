@@ -243,7 +243,11 @@ class TestGuardAllow(NoNetwork):
         self.assertTrue(esc)
 
     def test_redelivery_allowed_with_consent(self):
-        ok, reason, esc = engine._guard("request_redelivery", {"order_id": "SSG-1"}, mem())
+        # C37(12-29): 예전에는 조회하지 않은 주문, 상품 없는 재배달도 동의만으로 통과했다.
+        # 이제 조회한 주문(`orders`)과 그 주문의 상품이 있어야 하므로 그 두 칸을 채워 둔다.
+        ok, reason, esc = engine._guard("request_redelivery",
+                                        {"order_id": "SSG-1", "items": [{"name": "상품", "qty": 1}]},
+                                        mem(orders={"SSG-1": {"상품": 1}}))
         self.assertTrue(ok)
         self.assertFalse(esc)
 

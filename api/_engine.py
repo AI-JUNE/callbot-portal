@@ -256,12 +256,62 @@ def normalize_scenario(value, default=None):
 # C32 `policy`: 환불 정책 조회 결과(None=보지 않음, True=가능, False=불가).
 #     `quoted_order`: 견적을 낸 주문번호 — 확정의 주문번호가 이것과 같아야 한다.
 #     `policy_order`(C32 다시 봄): 정책을 본 주문번호. 다른 주문의 정책으로 확정이 열리지 않게 한다.
+# C37 `refunded`: 이 통화에서 접수한 환불 금액 합(주문번호 → 원). 한도를 넘는 재환불을 막는다.
+#     `redelivered`: 이 통화에서 재배달을 접수한 주문번호 목록(같은 주문 두 번 금지).
+#     `orders`: 조회(lookup_recent_order)로 찾은 주문 → {상품 이름: 산 수량}(상품을 모르면 None).
+#     조회하지 않은 주문이나 그 주문에 없는 상품의 재배달을 막는다.
 _MEM_KEYS=("order_id","max_refund","quoted_amount","awaiting","affirm","transferred","quote_unheard",
-           "policy","quoted_order","policy_order")
+           "policy","quoted_order","policy_order","refunded","redelivered","orders")
+_ORDERS_MAX=20   # 한 통화에서 기억하는 주문 수 상한
 
 def _mem_blank():
     return {"order_id":None,"max_refund":None,"quoted_amount":None,"awaiting":False,"affirm":False,"transferred":False,
-            "quote_unheard":False,"policy":None,"quoted_order":None,"policy_order":None}
+            "quote_unheard":False,"policy":None,"quoted_order":None,"policy_order":None,
+            "refunded":{},"redelivered":[],"orders":{}}
+
+def _oid(v):
+    """주문번호 → 앞뒤 공백을 뺀 문자열. 문자열이 아니거나 비면 None."""
+    return v.strip() if isinstance(v,str) and v.strip() else None
+
+def _qty(q):
+    """상품 수량 → 1 이상 정수. 2.0 처럼 딱 떨어지는 소수꼴은 받고, 그 밖은 None."""
+    if isinstance(q,bool): return None
+    if isinstance(q,float) and q==q and q not in (float("inf"),float("-inf")) and q==int(q): q=int(q)
+    return q if isinstance(q,int) and q>=1 else None
+
+def _items_of(items):
+    """조회 결과의 상품 목록 → {이름: 산 수량}. 읽을 수 없으면 None(상품을 모름)."""
+    if not isinstance(items,list) or not items: return None
+    out={}
+    for it in items:
+        if not isinstance(it,dict) or not isinstance(it.get("name"),str): return None
+        q=_qty(it.get("qty",1))
+        if q is None: return None
+        out[it["name"]]=out.get(it["name"],0)+q
+    return out
+
+def _note_order(m,o):
+    """조회로 찾은 주문을 기억한다(C37)."""
+    oid=_oid(o.get("order_id"))
+    if not oid: return
+    if oid not in m["orders"] and len(m["orders"])>=_ORDERS_MAX: return
+    m["orders"][oid]=_items_of(o.get("items"))
+
+def _write_ok(o):
+    """접수 툴 결과가 실제 접수로 보이는가 — 막힘, 오류, 시험 모드(accepted:false), 상담사 전환 결과는 아니다."""
+    return (isinstance(o,dict) and not o.get("blocked") and not o.get("error")
+            and o.get("accepted") is not False and not o.get("transferred"))
+
+def _note_write(m,name,o):
+    """C37 접수한 환불 금액과 재배달 주문을 기억한다(이력과 같은 턴 모두 이 함수로)."""
+    if not _write_ok(o): return
+    oid=_oid(o.get("order_id"))
+    if not oid: return
+    if name=="confirm_refund":
+        a=_amount(o.get("refund_amount"))
+        if a is not None and a>0: m["refunded"][oid]=m["refunded"].get(oid,0)+a
+    elif name=="request_redelivery" and oid not in m["redelivered"]:
+        m["redelivered"].append(oid)
 
 def _note_policy(m,o):
     """정책 결과를 기억에 적는다. `eligible` 칸이 없는 응답(연동 오류 등)은 아무것도 바꾸지 않는다."""
@@ -300,6 +350,16 @@ def _mem_prior(prior):
     for k in _MEM_KEYS:
         if k in prior: m[k]=prior[k]
     for k in ("awaiting","affirm","transferred","quote_unheard"): m[k]=bool(m[k])
+    # C37 접혀 온 접수 기억은 **복사**한다(넘겨준 사전을 고치지 않게). 읽을 수 없으면 유실로 본다 —
+    # 접수한 환불을 잊으면 같은 환불이 또 열린다(fail-open).
+    rf,rd,od=m["refunded"],m["redelivered"],m["orders"]
+    if (isinstance(rf,dict) and all(isinstance(k,str) and isinstance(v,int) and not isinstance(v,bool) for k,v in rf.items())
+            and isinstance(rd,list) and all(isinstance(x,str) for x in rd)):
+        m["refunded"]=dict(rf); m["redelivered"]=list(rd)
+    else:
+        m["refunded"],m["redelivered"],m["lost"]={},[],True
+    m["orders"]=({k:(dict(v) if isinstance(v,dict) else None) for k,v in od.items() if isinstance(k,str)}
+                 if isinstance(od,dict) else {})
     if prior.get("lost"): m["lost"]=True
     return m
 
@@ -317,9 +377,10 @@ def _mem(messages,prior=None):
             except: o={}
             if not isinstance(o,dict): o={}
             n=x.get("name")
-            if n=="lookup_recent_order" and o.get("found"): m["order_id"]=o.get("order_id")
+            if n=="lookup_recent_order" and o.get("found"): m["order_id"]=o.get("order_id"); _note_order(m,o)
             if n=="get_refund_policy": _note_policy(m,o)
             if n=="quote_refund": _note_quote(m,o)
+            if n in ("confirm_refund","request_redelivery"): _note_write(m,n,o)
             # 가드가 **막은** 확정(`{"blocked":...}`)은 접수가 아니므로 견적을 지우지 않는다(C31).
             # 지우면 「견적 → 같은 턴 확정 막힘 → 다음 턴 손님 「네」」라는 정상 흐름이
             # 견적 없는 확정으로 읽혀 상담사로 넘어간다.
@@ -380,6 +441,10 @@ def _guard(name,inp,m):
         # 금액 유효성 — 숫자로 읽히지 않으면 금액을 '모르는' 상태이므로 확정하지 않는다
         if a is None: return False,"환불 금액 형식 오류",False
         if a<=0: return False,"금액 0 이하",False
+        # C37 이 통화에서 이미 환불을 접수한 주문 — 새 견적 없이 또 확정하면 상담사로 넘기지 않고
+        # 이미 접수됐다고 알린다(예전에는 「견적 없음」으로 상담사에게 넘어갔다).
+        prior=m.get("refunded",{}).get(_oid(inp.get("order_id")) or "",0)
+        if prior and not m.get("awaiting"): return False,f"이 주문은 이 통화에서 이미 {prior}원 환불 접수됨(중복 확정)",False
         # 2단계 확인: 사전 견적(quote_refund) 없이는 확정 불가 → 상담사 전환
         if not m.get("awaiting"): return False,"사전 견적(quote_refund) 없이 환불 확정 불가",True
         # 금액 재확인: 고객에게 안내한 견적 금액과 확정 금액이 일치해야 함 → 불일치 시 상담사 전환
@@ -411,8 +476,45 @@ def _guard(name,inp,m):
         mxa=_amount(m.get("max_refund"))
         if mxa is None: return False,"정책 한도 확인 불가",True
         if a>mxa: return False,f"한도 초과({a}>{mxa})",True
+        # C37 같은 통화에서 앞서 접수한 환불과 합쳐 한도를 넘으면 막고 까닭을 말한다(나눠 환불은 합이 한도 안이면 된다).
+        if prior and prior+a>mxa: return False,f"이 주문은 이미 {prior}원 환불 접수됨(합계 {prior+a}원이 한도 {mxa}원 초과)",False
         return True,"",False
-    if name=="request_redelivery" and not m["affirm"]: return False,"재배달도 동의 후",False
+    if name=="request_redelivery":
+        if not m["affirm"]: return False,"재배달도 동의 후",False
+        return _guard_redelivery(inp,m)
+    return True,"",False
+
+def _guard_redelivery(inp,m):
+    """C37 재배달 접수 조건. 막을 때는 손님에게 말할 까닭을 돌려준다.
+
+    예전에는 동의만 보았다 — 전액 환불한 주문의 재배달, 같은 주문 두 번(같은 턴 포함),
+    조회하지 않은 주문번호의 없는 상품 99개가 모두 접수됐다.
+    """
+    oid=_oid(inp.get("order_id"))
+    if not oid: return False,"재배달 주문번호 형식 오류",False
+    if oid in m.get("redelivered",[]): return False,"이 주문은 이 통화에서 이미 재배달 접수됨(중복)",False
+    done=m.get("refunded",{}).get(oid,0)
+    if done:
+        mx=_amount(m.get("max_refund"))
+        if m.get("policy_order")==oid and mx is not None and done>=mx:
+            return False,f"이 주문은 이 통화에서 전액({done}원) 환불 접수됨 — 재배달 불가",False
+        # 일부만 환불한 주문의 재배달은 어느 상품인지 사람이 확인한다.
+        return False,f"이 주문은 이 통화에서 {done}원 환불 접수됨 — 재배달은 상담사 확인 필요",True
+    orders=m.get("orders",{})
+    if oid not in orders: return False,"조회하지 않은 주문의 재배달 불가(lookup_recent_order 먼저)",False
+    items=inp.get("items")
+    if not isinstance(items,list) or not items: return False,"재배달할 상품이 없음",False
+    bought=orders[oid]
+    if isinstance(bought,dict):
+        asked={}
+        for it in items:
+            name=it.get("name") if isinstance(it,dict) else None
+            q=_qty(it.get("qty",1)) if isinstance(it,dict) else None
+            if not isinstance(name,str) or name not in bought or q is None:
+                return False,"주문에 없는 상품이거나 수량이 맞지 않음",False
+            asked[name]=asked.get(name,0)+q
+        if any(q>bought[n] for n,q in asked.items()):
+            return False,"재배달 수량이 주문한 수량보다 많음",False
     return True,"",False
 
 # 위험(되돌리기 어려운) 쓰기 툴 — 감사로그 대상
@@ -710,7 +812,8 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                     _r=c["args"].get("reason","request")
                     tk=_esc_enqueue(_r,c["args"].get("summary",""),scenario,session_ref)
                     log.append(_esc_log(tk,(tk or {}).get("reason") or _r))
-                if c["name"]=="lookup_recent_order" and out.get("found"): mem["order_id"]=out.get("order_id")
+                if c["name"]=="lookup_recent_order" and isinstance(out,dict) and out.get("found"):
+                    mem["order_id"]=out.get("order_id"); _note_order(mem,out)
                 if c["name"]=="get_refund_policy" and isinstance(out,dict):
                     # C32 다시 봄: 견적처럼 정책 결과에도 부른 주문번호를 붙여 이력에 남긴다.
                     if "order_id" not in out and isinstance(c["args"],dict):
@@ -728,6 +831,13 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                     # 예전에는 awaiting 이 그대로라 2건 접수됐다. `_mem` 이 이력에서 하는 것과 같다.
                     mem["awaiting"]=False
                     if c["name"]=="confirm_refund": mem["refund_done"]=True
+                    # C37 접수 결과에 주문번호와 금액이 없으면 부른 값을 붙여 이력에 남긴다 —
+                    # 다음 턴의 가드가 이력만으로 「이 주문은 이미 접수됨」을 알 수 있게.
+                    if isinstance(out,dict) and isinstance(c["args"],dict):
+                        add={k:c["args"].get(k) for k in ("order_id","refund_amount")
+                             if k not in out and (k=="order_id" or c["name"]=="confirm_refund")}
+                        if add: out=dict(out,**add)
+                    _note_write(mem,c["name"],out)
                     committed.append((c["name"],out))
             msgs.append({"role":"tool","tool_call_id":c["name"],"name":c["name"],"content":json.dumps(out,ensure_ascii=False)})
     return {"reply":"처리가 길어집니다. 상담사 연결할게요.","messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":True}

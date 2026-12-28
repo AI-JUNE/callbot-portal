@@ -145,9 +145,13 @@ class TestMemoryAndGuard(unittest.TestCase):
         for utterance, want in (("재배달 해 주세요", True),
                                 ("재배달은 안 할게요", False)):
             with self.subTest(utterance=utterance):
+                # C37(12-29): 빈 상품, 조회하지 않은 주문의 재배달은 이제 막히므로 조회한 주문과
+                # 상품 1개를 채워 둔다. 이 시험이 보려는 것은 동의 판정이다.
+                m = self.last(utterance)
+                m["orders"] = {"A-1": None}
                 ok, _r, _e = engine._guard("request_redelivery",
-                                           {"order_id": "A-1", "items": []},
-                                           self.last(utterance))
+                                           {"order_id": "A-1", "items": [{"name": "상품", "qty": 1}]},
+                                           m)
                 self.assertEqual(ok, want)
 
     def test_the_llm_flag_alone_is_not_enough(self):
