@@ -84,5 +84,5 @@ def test_start_call_resets_and_recording_uses_post():
     start = h[h.index("function startCall()"):h.index("function endCall()")]
     assert "sttFails=0;sttOff=false;" in start
     rec = h[h.index("async function recordUtterance"):h.index("/* ===== SLA 준수 모니터")]
-    assert "_sttPost(b64,blob.type)" in rec
+    assert "_sttPost(b64,blob.type,lsn)" in rec      # 빠른 답변으로 끊은 듣기면 버리도록 듣기 번호를 함께 넘김
     assert "fetch('/api/stt'" not in rec

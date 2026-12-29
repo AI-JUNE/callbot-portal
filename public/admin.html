@@ -1862,15 +1862,15 @@ function _srErrStop(){if(!callActive)return;srErrRun=0;voiceFails=0;endCall();
  addTr('bot','[오류] 음성 인식에 연결하지 못해 통화를 마칩니다. 인터넷 연결을 확인한 뒤 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','음성 인식 연결 실패','');}
 /* C46: 브라우저 음성 인식이 없을 때 예전에는 nextListen 으로 넘겼는데, 정밀 실시간 인식이 꺼져 있으면 nextListen 이
    다시 listen 을 불러 서로 끝없이 불렀다(스택 넘침). 녹음 인식이 되면 그쪽으로, 안 되면 알리고 마친다. */
-function listen(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(callActive){if(navigator.mediaDevices&&window.MediaRecorder)recordUtterance();else _micStop();}return;}recog=new SR();recog.lang='ko-KR';recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=6;finalText='';lastInterim='';var captured=false,seq=callSeq;
+function listen(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(callActive){if(navigator.mediaDevices&&window.MediaRecorder)recordUtterance();else _micStop();}return;}recog=new SR();recog.lang='ko-KR';recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=6;finalText='';lastInterim='';var captured=false,seq=callSeq,lsn=lsnSeq;
   recog.onstart=()=>{setOrb('listening','듣고 있어요','짧게 “네 / 아니요”도 인식됩니다','');animBars();};
   recog.onresult=e=>{srErrRun=0;if(captured)return;let im='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){var best=r[0].transcript;for(var a=0;a<r.length;a++){var alt=normSTT(r[a].transcript);if(alt==='네'||alt==='아니요'){best=alt;break;}}fin+=best;}else{im+=r[0].transcript;}}
    if(im){lastInterim=im;addTr('me',im,true);var ni=normSTT(im);if((ni==='네'||ni==='아니요')&&!captured){captured=true;finalText=ni;try{recog.stop();}catch(e){}return;}}
    if(fin&&!captured){finalText=normSTT(fin);}};
   recog.onerror=ev=>{if(_micFatal(ev.error)){_micStop();return;}if(ev.error!=='no-speech'&&ev.error!=='aborted'){srErrRun++;setOrb('','마이크 오류','('+ev.error+')','');}};
-  recog.onend=()=>{clearInterval(barsId);setBars(0);if(!callActive||seq!==callSeq)return;var t=(finalText.trim()||normSTT(lastInterim).trim());if(t){srErrRun=0;voiceTurn(t);}else if(callActive){if(srErrRun>=SR_ERR_MAX)_srErrStop();else listen();}};
+  recog.onend=()=>{clearInterval(barsId);setBars(0);if(!callActive||seq!==callSeq||lsn!==lsnSeq)return;var t=(finalText.trim()||normSTT(lastInterim).trim());if(t){srErrRun=0;voiceTurn(t);}else if(callActive){if(srErrRun>=SR_ERR_MAX)_srErrStop();else listen();}};
   try{recog.start();}catch(e){}}
-function quickSay(t){var i=$('#trInterim');if(i)i.remove();if(callActive){try{recog&&recog.stop();}catch(e){}}voiceTurn(t);}
+function quickSay(t){var i=$('#trInterim');if(i)i.remove();if(callActive)_listenCut();voiceTurn(t);}
 var mediaRec=null,mediaChunks=[];
 function _blobB64(b){return new Promise(function(res){var r=new FileReader();r.onloadend=function(){res((''+r.result).split(',')[1]||'');};r.readAsDataURL(b);});}
 async function precisionSTT(){var btn=document.getElementById('precBtn');
@@ -1912,6 +1912,11 @@ async function voiceTurn(text){if(chatBusy){_turnDrop(text);return;}chatBusy=tru
    callSeq 는 통화마다 1씩 늘고, 시작한 통화와 지금 통화가 다르면 그 결과는 버린다(답은 이력에 들었으니 글만 남기고 읽지 않음).
    turnWait 는 앞 답을 기다리느라 버려진 말이 있다는 표시로, 앞 답이 오면 지금 통화를 다시 듣는다. */
 var callSeq=0,turnWait=false;
+/* 통화 중 빠른 답변: 예전에는 기본 인식만 멈춰, 실시간 정밀 인식(기본 켜짐)의 녹음은 그대로 돌다가 답 뒤 새 녹음과 둘이 함께 돌았다
+   (손님이 한 번 말해도 서버 인식이 두 번 나가고 같은 말이 두 번 봇에게 감). 기본 인식이 반쯤 들은 말도 봇에게 한 번 더 갔다.
+   lsnSeq 를 늘려 지금 듣던 것(녹음, 인식 중인 서버 답, 기본 인식)을 모두 버리고 멈춘다. */
+var lsnSeq=0;
+function _listenCut(){lsnSeq++;try{recog&&recog.stop();}catch(e){}try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}}
 function _turnStale(inCall,seq){return inCall&&(!callActive||seq!==callSeq);}
 function _turnResume(){if(callActive&&turnWait){turnWait=false;nextListen();}}
 /* C52 다시 봄: 앞 답을 기다리는 사이 한 말은 아무 표시 없이 사라지고 화면은 「듣고 있어요」로 남았다(실제로는 듣지 않음).
@@ -2957,30 +2962,30 @@ function _sttFail(why){
  if(_srAvail()){sttOff=true;addTr('bot','[안내] 정밀 인식이 이어서 실패해 이 통화는 브라우저 기본 인식으로 듣습니다. 까닭: '+why);listen();return;}
  voiceFails=0;endCall();addTr('bot','[오류] 음성 인식이 이어서 실패해 통화를 마칩니다. 까닭: '+why+' 잠시 뒤 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','음성 인식 실패','');}
 /* C51: 녹음 한 건을 /api/stt 로 보내고 답을 _sttLoopDone 에 넘긴다. JSON 아닌 답과 연결 끊김도 까닭을 붙여 _sttFail 로 */
-function _sttPost(b64,mime){var seq=callSeq;
+function _sttPost(b64,mime,lsn){var seq=callSeq;if(lsn===undefined)lsn=lsnSeq;
  return fetch('/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:mime})})
   .then(function(r){return r.json().catch(function(){return {error:'음성 인식 서버의 답을 읽지 못했습니다(응답 '+r.status+').'};});},
         function(){return {error:'음성 인식 서버에 연결하지 못했습니다.'};})
-  .then(function(d){if(!callActive||seq!==callSeq)return;_sttLoopDone(d);});}
+  .then(function(d){if(!callActive||seq!==callSeq||lsn!==lsnSeq)return;_sttLoopDone(d);});}
 async function recordUtterance(){try{
  if(!vadStream)vadStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  if(!vadCtx)vadCtx=new (window.AudioContext||window.webkitAudioContext)();if(vadCtx.state==='suspended'){try{await vadCtx.resume();}catch(e){}}
  var src=vadCtx.createMediaStreamSource(vadStream),an=vadCtx.createAnalyser();an.fftSize=512;src.connect(an);var buf=new Uint8Array(an.fftSize);
  var opt=_mrMime();vadRec=new MediaRecorder(vadStream,opt?{mimeType:opt}:undefined);var rec=vadRec,chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
- var t0=performance.now(),lastVoice=t0,firstVoice=t0,heard=false,seq=callSeq;
+ var t0=performance.now(),lastVoice=t0,firstVoice=t0,heard=false,seq=callSeq,lsn=lsnSeq;
  setOrb('listening','듣고 있어요','말씀하세요, 짧은 답변도 즉시 인식','');animBars();
  try{rec.start();}catch(e){if(window.SpeechRecognition||window.webkitSpeechRecognition)listen();else _micStop();return;}
- function tick(){if(!callActive){try{if(rec.state!=='inactive')rec.stop();}catch(e){}try{src.disconnect();}catch(e){}return;}
+ function tick(){if(!callActive||lsn!==lsnSeq){try{if(rec.state!=='inactive')rec.stop();}catch(e){}try{src.disconnect();}catch(e){}return;}
   an.getByteTimeDomainData(buf);var s=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;s+=v*v;}var rms=Math.sqrt(s/buf.length);var now=performance.now();
   if(rms>0.03){if(!heard)firstVoice=now;heard=true;lastVoice=now;}var sil=now-lastVoice,elp=now-t0,dur=heard?(lastVoice-firstVoice):0,needSil=dur<900?380:600;
   if((heard&&sil>needSil)||elp>8000||(!heard&&elp>3800)){try{src.disconnect();}catch(e){}try{if(rec.state!=='inactive')rec.stop();}catch(e){}return;}
   vadRAF=requestAnimationFrame(tick);}
  rec.onstop=function(){clearInterval(barsId);setBars(0);
-  if(!callActive||seq!==callSeq)return;
+  if(!callActive||seq!==callSeq||lsn!==lsnSeq)return;
   if(!heard){if(callActive)recordUtterance();return;}
   var blob=new Blob(chunks,{type:rec.mimeType||opt||'audio/webm'});setOrb('processing','인식 중…','Gemini STT 전사','');
   sttUnmeasured();
-  _blobB64(blob).then(function(b64){return _sttPost(b64,blob.type);});};
+  _blobB64(blob).then(function(b64){if(lsn!==lsnSeq)return;return _sttPost(b64,blob.type,lsn);});};
  vadRAF=requestAnimationFrame(tick);
 }catch(e){
  /* C46: 마이크를 못 쓰거나 기본 인식이 없으면 기본 인식으로 넘겨도 다시 여기로 돌아와 끝없이 되풀이된다 */
