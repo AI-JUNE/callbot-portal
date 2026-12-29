@@ -804,7 +804,14 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                 else: out={"blocked":True,"reason":reason}
                 log.append({"turn":"guard","tool":c["name"],"blocked":reason})
             else:
-                out=_dispatch(c["name"],c["args"]); log.append({"turn":"tool","tool":c["name"],"out":out})
+                try:
+                    out=_dispatch(c["name"],c["args"])
+                except Exception as e:
+                    # C36 다시 봄: 접수 뒤 같은 턴의 다른 도구가 예외를 내도 이력을 버리면 접수를 잊는다.
+                    # 접수가 있은 뒤에만 오류 결과로 바꿔 이어 간다(접수 전 예외는 예전처럼 올린다).
+                    if not committed: raise
+                    out={"error":"tool_exception","detail":type(e).__name__}
+                log.append({"turn":"tool","tool":c["name"],"out":out})
                 if c["name"]=="escalate_to_agent":
                     # 전환은 이 턴에서 즉시 확정한다. (과거엔 mem 이 갱신되지 않아
                     # transferred 가 다음 턴에야 True 가 되어 봇이 한 턴 더 응대했다)

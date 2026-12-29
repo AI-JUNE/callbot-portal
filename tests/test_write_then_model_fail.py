@@ -135,6 +135,33 @@ class TestEngine(_Count):
         self.assertEqual(len(self.tickets()), 1)
         self.assertEqual(self.n["refund"], 1)
 
+    def test_tool_exception_after_refund_keeps_the_refund(self):
+        """C36 다시 봄: 접수 뒤 같은 턴의 다른 도구가 예외를 내도 이력을 버리지 않는다."""
+        msgs = self.quoted()
+        b = _engine.get_backend()
+
+        def boom(i):
+            raise RuntimeError("주문 서버 끊김")
+
+        b.lookup_recent_order = boom
+        self.script(_fc(CON), _fc(("lookup_recent_order", {"phone": "01012345678"})), _say("환불 접수했습니다."))
+        r = _engine.run_turn(msgs, scenario="refund")
+        self.assertEqual(self.n["refund"], 1)
+        self.assertEqual(r["reply"], "환불 접수했습니다.")
+        self.assertTrue(any(m.get("name") == "confirm_refund" for m in r["messages"] if m.get("role") == "tool"))
+        self.assertEqual(_engine._mem(r["messages"])["refunded"], {O: 159000})
+
+    def test_tool_exception_before_any_write_still_raises(self):
+        b = _engine.get_backend()
+
+        def boom(i):
+            raise RuntimeError("주문 서버 끊김")
+
+        b.lookup_recent_order = boom
+        self.script(_fc(("lookup_recent_order", {"phone": "01012345678"})))
+        with self.assertRaises(RuntimeError):
+            _engine.run_turn([{"role": "user", "content": "주문 확인해 주세요"}], scenario="refund")
+
     def test_redelivery_then_failure(self):
         self.script(_fc(("lookup_recent_order", {"phone": "01012345678"})), _say("주문을 찾았습니다."))
         r0 = _engine.run_turn([{"role": "user", "content": "배달이 안 왔어요"}], scenario="refund")
