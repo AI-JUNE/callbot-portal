@@ -2081,7 +2081,7 @@ function cmLoad(force,quiet){
    요약이 비어 있으면 그 이유(가릴 수 없어 버림)를 구별해 보여준다. */
 var _etLoaded=false;
 var ET_STATE={queued:['대기','neu'],assigned:['배정','pos'],resolved:['완료','pos'],abandoned:['이탈','neg']};
-var ET_REASON={request:'상담사 요청',sensitive:'민감 주제',low_confidence:'낮은 신뢰도',repeated_fallback:'연속 폴백',guard:'가드 차단'};
+var ET_REASON={request:'상담사 요청',sensitive:'민감 주제',low_confidence:'낮은 신뢰도',repeated_fallback:'연속 폴백',guard:'가드 차단',max_hops:'처리 지연(도구 반복 한도)',engine_error_after_write:'접수 뒤 응답 오류(접수 결과 확인 필요)'};
 function _etAge(sec){
  if(typeof sec!=='number'||!isFinite(sec)||sec<0)return '-';
  if(sec<60)return sec+'초';

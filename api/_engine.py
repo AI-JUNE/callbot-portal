@@ -840,4 +840,11 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
                     _note_write(mem,c["name"],out)
                     committed.append((c["name"],out))
             msgs.append({"role":"tool","tool_call_id":c["name"],"name":c["name"],"content":json.dumps(out,ensure_ascii=False)})
+    # C39 도구 반복 한도. 예전에는 상담사로 넘긴다고 말하고 전화는 돌리면서 티켓을 만들지 않아
+    # 상담사가 받을 기록이 없었다(모델이 연결 도구를 부른 때만 1건). 이 턴에 이미 만들었으면 더 만들지 않는다.
+    if not any(isinstance(x,dict) and x.get("turn")=="escalation" for x in log):
+        reason="도구 반복 한도(%d회) 초과"%max_hops
+        tk=_esc_enqueue("max_hops",reason,scenario,session_ref)
+        log.append(_esc_log(tk,reason))
+    mem["transferred"]=True
     return {"reply":"처리가 길어집니다. 상담사 연결할게요.","messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":True}
