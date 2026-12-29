@@ -14,15 +14,15 @@ const code = cut('function _brSpeak', 'let recog=null');
 const prelude = `
 const chk={checked:S.checked};function $(s){return s==='#speak'?chk:null;}
 function _koVoice(){return null;}
-class Audio{constructor(src){this.src=src;S.audios.push(this);}play(){S.plays++;if(S.playThrows)throw new Error('x');return S.play(this);}}
+class Audio{constructor(src){this.src=src;S.audios.push(this);}play(){S.plays++;if(S.playThrows)throw new Error('x');return S.play(this);}pause(){S.paused++;}}
 class SpeechSynthesisUtterance{constructor(t){this.text=t;}}
 const speechSynthesis={cancel(){S.cancels++;const c=S.speaking;S.speaking=null;if(c&&c.onerror)c.onerror({error:'interrupted'});},
   speak(u){S.spoken.push(u.text);S.speaking=u;S.onSpeak(u);}};
 `;
 function env(opt) {
-  const S = Object.assign({ checked: true, audios: [], plays: 0, cancels: 0, spoken: [], speaking: null, cbs: 0,
+  const S = Object.assign({ checked: true, audios: [], plays: 0, cancels: 0, spoken: [], speaking: null, cbs: 0, paused: 0,
     play: () => Promise.resolve(), onSpeak: () => {} }, opt);
-  const f = new Function('S', prelude + code + '\nreturn {speak,_brSpeak};')(S);
+  const f = new Function('S', prelude + code + '\nreturn {speak,_brSpeak,_ttsStop};')(S);
   S.cb = () => { S.cbs++; };
   return { S, f };
 }
@@ -62,5 +62,12 @@ const pick = (S) => ({ cbs: S.cbs, spoken: S.spoken.length, plays: S.plays, audi
   // 8) cb 없이 불러도 예외 없음
   e = env({ play: () => Promise.reject(new Error('x')), onSpeak: (x) => x.onerror({ error: 'synthesis-failed' }) });
   e.f.speak('안녕'); await flush(); out.no_cb = pick(e.S);
+  // 9) C45 다시 봄: 통화 종료(_ttsStop)는 틀고 있는 서버 음성을 멈추고, 그 뒤 끝·오류가 와도 cb·대체 음성 없음
+  e = env(); e.f.speak('안녕하세요', e.S.cb); await flush();
+  const a9 = e.S.audios[0]; e.f._ttsStop(); e.f._ttsStop();
+  out.stopped = { ...pick(e.S), paused: e.S.paused, onended: a9.onended, onerror: a9.onerror };
+  // 10) 멈출 것이 없을 때(소리 끔, 처음)도 예외 없음
+  e = env({ checked: false }); e.f._ttsStop(); e.f.speak('안녕', e.S.cb); e.f._ttsStop();
+  out.stop_nothing = { ...pick(e.S), paused: e.S.paused };
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });

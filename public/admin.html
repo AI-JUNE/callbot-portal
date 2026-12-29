@@ -1789,10 +1789,13 @@ function _brSpeak(t,cb){try{var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR'
 /* C45: 서버 음성이 실패하면 onerror 와 play() 거절이 둘 다 와서 브라우저 음성을 두 번 틀고(뒤의 cancel 이 앞을 끊음),
    브라우저 음성이 오류로 끝나면(onerror 없음) 다음 듣기가 시작되지 않아 통화가 「응답 중」에 멈췄다.
    대체 음성은 한 번만, 끝 알림(cb)도 한 번만 부른다. */
+/* C45 다시 봄: 통화 종료(endCall)는 브라우저 음성만 끊어, 서버 음성은 종료 뒤에도 끝까지 들렸다. 지금 틀고 있는 서버 음성을 기억해 _ttsStop 이 멈춘다. */
+var _ttsAudio=null;
+function _ttsStop(){var a=_ttsAudio;_ttsAudio=null;if(!a)return;try{a.onended=null;a.onerror=null;a.pause();}catch(e){}}
 function speak(t,cb){var called=false,fell=false,done=function(){if(called)return;called=true;cb&&cb();};
  if(!$('#speak').checked||!t){done();return;}
  var fb=function(){if(fell||called)return;fell=true;_brSpeak(t,done);};
- var a=new Audio('/api/tts?text='+encodeURIComponent(t));a.onended=done;a.onerror=fb;
+ var a=new Audio('/api/tts?text='+encodeURIComponent(t));_ttsAudio=a;a.onended=done;a.onerror=fb;
  try{var p=a.play();if(p&&p.catch)p.catch(fb);}catch(e){fb();}}
 let recog=null,callActive=false,finalText='',t0=0,timerId=null,barsId=null;
 function setOrb(state,big,sub,ico){const o=$('#orb');o.className='orb '+(state||'');$('#sBig').textContent=big;$('#sSub').textContent=sub||'';if(ico)$('#orbIco').textContent=ico;}
@@ -1800,9 +1803,9 @@ function addTr(role,t,interim){let el=interim?$('#trInterim'):null;
   if(interim){if(!el){el=document.createElement('div');el.id='trInterim';el.className='tb me interim';$('#tr').appendChild(el);}el.textContent=t;}
   else{const d=document.createElement('div');d.className='tb '+(role==='me'?'me':'bot');d.textContent=t;$('#tr').appendChild(d);const i=$('#trInterim');if(i&&role==='me')i.remove();}$('#tr').scrollTop=$('#tr').scrollHeight;}
 function startCall(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR&&!(navigator.mediaDevices&&window.MediaRecorder)){alert('Chrome/Edge를 권장합니다.');return;}
-  callActive=true;tpLogs=[];tpLog('통화 시작');$('#callBtn').classList.add('hidden');$('#endBtn').classList.remove('hidden');t0=Date.now();
+  callActive=true;srErrRun=0;tpLogs=[];tpLog('통화 시작');$('#callBtn').classList.add('hidden');$('#endBtn').classList.remove('hidden');t0=Date.now();
   timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#timer').innerHTML='<span class="rec">녹취 중</span>'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);var o=DEMO[curDemo].open;addTr('bot',o);speak(o,function(){if(callActive)nextListen();});}
-function endCall(){callActive=false;try{recog&&recog.stop();}catch(e){}if(vadRAF)cancelAnimationFrame(vadRAF);try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}try{if(vadStream)vadStream.getTracks().forEach(function(t){t.stop();});}catch(e){}vadStream=null;speechSynthesis.cancel();clearInterval(timerId);clearInterval(barsId);setBars(0);
+function endCall(){callActive=false;try{recog&&recog.stop();}catch(e){}if(vadRAF)cancelAnimationFrame(vadRAF);try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}try{if(vadStream)vadStream.getTracks().forEach(function(t){t.stop();});}catch(e){}vadStream=null;speechSynthesis.cancel();_ttsStop();clearInterval(timerId);clearInterval(barsId);setBars(0);
   $('#callBtn').classList.remove('hidden');$('#endBtn').classList.add('hidden');setOrb('','통화 종료','다시 시작하려면 통화 시작','');if(typeof csatOpen==='function'&&(typeof history!=='undefined'&&history.length))setTimeout(csatOpen,600);}
 let lastInterim='';
 function normSTT(t){t=(t||'').trim();var w=t.replace(/[.,!?~\s]/g,'');
@@ -1814,15 +1817,20 @@ function normSTT(t){t=(t||'').trim();var w=t.replace(/[.,!?~\s]/g,'');
 function _micFatal(n){return n==='not-allowed'||n==='service-not-allowed'||n==='audio-capture'||n==='NotAllowedError'||n==='NotFoundError'||n==='NotReadableError'||n==='SecurityError';}
 function _micStop(){if(!callActive)return;voiceFails=0;endCall();
  addTr('bot','[오류] 마이크나 음성 인식을 쓸 수 없어 통화를 마칩니다. 브라우저에서 이 사이트의 마이크 사용을 허용하고 마이크가 연결됐는지 확인한 뒤 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','마이크 권한 필요','');}
+/* C46 다시 봄: 인터넷이 끊기면 기본 인식이 network 오류 → 끝 → 다시 듣기를 쉬지 않고 되풀이했다.
+   말 없음(no-speech)과 우리가 끊은 것(aborted)이 아닌 오류가 결과 없이 3번 이어지면 한 번 알리고 마친다. */
+var srErrRun=0,SR_ERR_MAX=3;
+function _srErrStop(){if(!callActive)return;srErrRun=0;voiceFails=0;endCall();
+ addTr('bot','[오류] 음성 인식에 연결하지 못해 통화를 마칩니다. 인터넷 연결을 확인한 뒤 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','음성 인식 연결 실패','');}
 /* C46: 브라우저 음성 인식이 없을 때 예전에는 nextListen 으로 넘겼는데, 정밀 실시간 인식이 꺼져 있으면 nextListen 이
    다시 listen 을 불러 서로 끝없이 불렀다(스택 넘침). 녹음 인식이 되면 그쪽으로, 안 되면 알리고 마친다. */
 function listen(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(callActive){if(navigator.mediaDevices&&window.MediaRecorder)recordUtterance();else _micStop();}return;}recog=new SR();recog.lang='ko-KR';recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=6;finalText='';lastInterim='';var captured=false;
   recog.onstart=()=>{setOrb('listening','듣고 있어요','짧게 “네 / 아니요”도 인식됩니다','');animBars();};
-  recog.onresult=e=>{if(captured)return;let im='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){var best=r[0].transcript;for(var a=0;a<r.length;a++){var alt=normSTT(r[a].transcript);if(alt==='네'||alt==='아니요'){best=alt;break;}}fin+=best;}else{im+=r[0].transcript;}}
+  recog.onresult=e=>{srErrRun=0;if(captured)return;let im='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){var best=r[0].transcript;for(var a=0;a<r.length;a++){var alt=normSTT(r[a].transcript);if(alt==='네'||alt==='아니요'){best=alt;break;}}fin+=best;}else{im+=r[0].transcript;}}
    if(im){lastInterim=im;addTr('me',im,true);var ni=normSTT(im);if((ni==='네'||ni==='아니요')&&!captured){captured=true;finalText=ni;try{recog.stop();}catch(e){}return;}}
    if(fin&&!captured){finalText=normSTT(fin);}};
-  recog.onerror=ev=>{if(_micFatal(ev.error)){_micStop();return;}if(ev.error!=='no-speech'&&ev.error!=='aborted')setOrb('','마이크 오류','('+ev.error+')','');};
-  recog.onend=()=>{clearInterval(barsId);setBars(0);var t=(finalText.trim()||normSTT(lastInterim).trim());if(t)voiceTurn(t);else if(callActive)listen();};
+  recog.onerror=ev=>{if(_micFatal(ev.error)){_micStop();return;}if(ev.error!=='no-speech'&&ev.error!=='aborted'){srErrRun++;setOrb('','마이크 오류','('+ev.error+')','');}};
+  recog.onend=()=>{clearInterval(barsId);setBars(0);var t=(finalText.trim()||normSTT(lastInterim).trim());if(t){srErrRun=0;voiceTurn(t);}else if(callActive){if(srErrRun>=SR_ERR_MAX)_srErrStop();else listen();}};
   try{recog.start();}catch(e){}}
 function quickSay(t){var i=$('#trInterim');if(i)i.remove();if(callActive){try{recog&&recog.stop();}catch(e){}}voiceTurn(t);}
 var mediaRec=null,mediaChunks=[];

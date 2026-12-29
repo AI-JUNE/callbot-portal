@@ -80,5 +80,29 @@ const MSG = '[오류] 마이크나 음성 인식을 쓸 수 없어 통화를 마
   e.f.listen(); e.f.listen(); out.twice = pick(e.S, e.f);
   out.fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'NotAllowedError', 'NotFoundError', 'NotReadableError', 'SecurityError',
     'no-speech', 'aborted', 'network', 'TypeError', undefined, ''].map((n) => e.f._micFatal(n));
+  // 10) C46 다시 봄: 인터넷이 끊겨 network 오류가 결과 없이 이어짐 → 세 번째 끝에서 한 번 알리고 마침
+  e = env();
+  e.f.listen();
+  for (let i = 0; i < 3; i++) { const r = e.S.srs[e.S.srs.length - 1]; r.onerror({ error: 'network' }); r.onend(); }
+  out.sr_net_run = pick(e.S, e.f);
+  // 11) 오류 두 번 → 결과(말을 들음)가 오면 다시 0 부터: 오류가 띄엄띄엄이면 마치지 않음
+  e = env();
+  e.f.listen();
+  const step = (err, said) => { const r = e.S.srs[e.S.srs.length - 1]; if (err) r.onerror({ error: err });
+    if (said) { r.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: said }], { isFinal: true })] }); }
+    r.onend(); if (said && e.f.active) e.f.listen(); };
+  step('network'); step('network'); step(null, '주문 조회'); step('network'); step('network');
+  out.sr_net_reset = Object.assign(pick(e.S, e.f), { turns: e.S.turns });
+  // 12) 말 없음(no-speech), 우리가 끊음(aborted)은 몇 번이어도 세지 않음
+  e = env();
+  e.f.listen();
+  for (let i = 0; i < 6; i++) { const r = e.S.srs[e.S.srs.length - 1]; r.onerror({ error: i % 2 ? 'aborted' : 'no-speech' }); r.onend(); }
+  out.sr_quiet_run = pick(e.S, e.f);
+  // 13) 이미 끊긴 통화에서 늦게 온 끝: 두 번 알리지 않음
+  e = env();
+  e.f.listen();
+  for (let i = 0; i < 3; i++) { const r = e.S.srs[e.S.srs.length - 1]; r.onerror({ error: 'network' }); r.onend(); }
+  e.S.srs[e.S.srs.length - 1].onend();
+  out.sr_net_late = pick(e.S, e.f);
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });
