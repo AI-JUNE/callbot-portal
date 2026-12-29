@@ -1809,12 +1809,19 @@ function normSTT(t){t=(t||'').trim();var w=t.replace(/[.,!?~\s]/g,'');
   if(/^(네+|넵|예+|응+|어+|웅|그래요?|맞아요?|맞습니다|맞어|좋아요?|좋습니다|알겠어요?|알겠습니다|그렇습니다|그렇죠|오케이|오키|콜|ok|yes|y|응응|네네|넹|엉)$/i.test(w))return '네';
   if(/^(아니+요?|아뇨|아녀|노|안돼요?|안됩니다|싫어요?|아닙니다|아냐|글쎄요?|no|n)$/i.test(w))return '아니요';
   return t;}
-function listen(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(callActive)nextListen();return;}recog=new SR();recog.lang='ko-KR';recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=6;finalText='';lastInterim='';var captured=false;
+/* C46: 마이크를 쓸 수 없으면(권한 거부, 마이크 없음, 다른 앱이 사용 중) 예전에는 듣기를 끝없이 다시 시작했다
+   (인식 오류 → 끝 → 다시 듣기). 한 번 알리고 통화를 마친다. */
+function _micFatal(n){return n==='not-allowed'||n==='service-not-allowed'||n==='audio-capture'||n==='NotAllowedError'||n==='NotFoundError'||n==='NotReadableError'||n==='SecurityError';}
+function _micStop(){if(!callActive)return;voiceFails=0;endCall();
+ addTr('bot','[오류] 마이크나 음성 인식을 쓸 수 없어 통화를 마칩니다. 브라우저에서 이 사이트의 마이크 사용을 허용하고 마이크가 연결됐는지 확인한 뒤 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','마이크 권한 필요','');}
+/* C46: 브라우저 음성 인식이 없을 때 예전에는 nextListen 으로 넘겼는데, 정밀 실시간 인식이 꺼져 있으면 nextListen 이
+   다시 listen 을 불러 서로 끝없이 불렀다(스택 넘침). 녹음 인식이 되면 그쪽으로, 안 되면 알리고 마친다. */
+function listen(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(callActive){if(navigator.mediaDevices&&window.MediaRecorder)recordUtterance();else _micStop();}return;}recog=new SR();recog.lang='ko-KR';recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=6;finalText='';lastInterim='';var captured=false;
   recog.onstart=()=>{setOrb('listening','듣고 있어요','짧게 “네 / 아니요”도 인식됩니다','');animBars();};
   recog.onresult=e=>{if(captured)return;let im='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){var best=r[0].transcript;for(var a=0;a<r.length;a++){var alt=normSTT(r[a].transcript);if(alt==='네'||alt==='아니요'){best=alt;break;}}fin+=best;}else{im+=r[0].transcript;}}
    if(im){lastInterim=im;addTr('me',im,true);var ni=normSTT(im);if((ni==='네'||ni==='아니요')&&!captured){captured=true;finalText=ni;try{recog.stop();}catch(e){}return;}}
    if(fin&&!captured){finalText=normSTT(fin);}};
-  recog.onerror=ev=>{if(ev.error!=='no-speech'&&ev.error!=='aborted')setOrb('','마이크 오류','('+ev.error+')','');};
+  recog.onerror=ev=>{if(_micFatal(ev.error)){_micStop();return;}if(ev.error!=='no-speech'&&ev.error!=='aborted')setOrb('','마이크 오류','('+ev.error+')','');};
   recog.onend=()=>{clearInterval(barsId);setBars(0);var t=(finalText.trim()||normSTT(lastInterim).trim());if(t)voiceTurn(t);else if(callActive)listen();};
   try{recog.start();}catch(e){}}
 function quickSay(t){var i=$('#trInterim');if(i)i.remove();if(callActive){try{recog&&recog.stop();}catch(e){}}voiceTurn(t);}
@@ -2878,7 +2885,7 @@ async function recordUtterance(){try{
  var opt=_mrMime();vadRec=new MediaRecorder(vadStream,opt?{mimeType:opt}:undefined);var rec=vadRec,chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
  var t0=performance.now(),lastVoice=t0,firstVoice=t0,heard=false;
  setOrb('listening','듣고 있어요','말씀하세요, 짧은 답변도 즉시 인식','');animBars();
- try{rec.start();}catch(e){listen();return;}
+ try{rec.start();}catch(e){if(window.SpeechRecognition||window.webkitSpeechRecognition)listen();else _micStop();return;}
  function tick(){if(!callActive){try{if(rec.state!=='inactive')rec.stop();}catch(e){}try{src.disconnect();}catch(e){}return;}
   an.getByteTimeDomainData(buf);var s=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;s+=v*v;}var rms=Math.sqrt(s/buf.length);var now=performance.now();
   if(rms>0.03){if(!heard)firstVoice=now;heard=true;lastVoice=now;}var sil=now-lastVoice,elp=now-t0,dur=heard?(lastVoice-firstVoice):0,needSil=dur<900?380:600;
@@ -2890,7 +2897,10 @@ async function recordUtterance(){try{
   sttUnmeasured();
   _blobB64(blob).then(function(b64){return fetch('/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:blob.type})});}).then(function(r){return r.json();}).then(_sttLoopDone).catch(function(){toast(({ko:'인식 지연, 기본 인식 전환',en:'Recognition delayed, switching to default recognition',ja:'認識遅延, 標準認識に切替'})[LANG]||'인식 지연, 기본 인식 전환');if(callActive)listen();});};
  vadRAF=requestAnimationFrame(tick);
-}catch(e){toast(({ko:'마이크 접근 실패, 기본 인식 사용',en:'Microphone access failed, using default recognition',ja:'マイクアクセス失敗, 標準認識を使用'})[LANG]||'마이크 접근 실패, 기본 인식 사용');listen();}}
+}catch(e){
+ /* C46: 마이크를 못 쓰거나 기본 인식이 없으면 기본 인식으로 넘겨도 다시 여기로 돌아와 끝없이 되풀이된다 */
+ if(_micFatal(e&&e.name)||!(window.SpeechRecognition||window.webkitSpeechRecognition)){_micStop();return;}
+ toast(({ko:'마이크 접근 실패, 기본 인식 사용',en:'Microphone access failed, using default recognition',ja:'マイクアクセス失敗, 標準認識を使用'})[LANG]||'마이크 접근 실패, 기본 인식 사용');listen();}}
 /* ===== SLA 준수 모니터 ===== */
 function renderSLA(){var el=document.getElementById('slaBody');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0],rate=Math.round((d.inRes[0]+d.inRes[1])/d.inTot*100);
  var rows=[['LLM 평균 응답','1.4s','≤ 2.0s',true],['STT 인식 정확도','97%','≥ 95%',true],['봇 처리율',rate+'%','≥ 70%',rate>=70],['대기시간','12s','≤ 20s',true],['첫 응답','0.9s','≤ 3.0s',true],['시스템 가용성','샘플','측정 전',true]];
