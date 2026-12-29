@@ -15,7 +15,7 @@ const prelude = `
 const LANG='ko';let callActive=false,voiceFails=0,chatBusy=false,recog=null,finalText='',lastInterim='',barsId=0,totIn=0,totOut=0;
 const els={};function $(s){return els[s]=els[s]||{remove:function(){},textContent:'',value:'',style:{}};}const BUDGET=1000;
 function addC(){}
-var document={getElementById:function(){return {checked:S.prec};}};
+var document={getElementById:function(){return {checked:S.prec,style:{}};}};
 var window={MediaRecorder:S.MR,AudioContext:S.AC};if(S.SR)window.webkitSpeechRecognition=S.SR;
 var navigator={mediaDevices:{getUserMedia:function(){return Promise.resolve({getTracks:function(){return [];}});}}};
 var MediaRecorder=S.MR,FileReader=S.FR,Blob=S.Blob,performance={now:function(){return S.now;}};
@@ -33,7 +33,8 @@ function endCall(){callActive=false;}
 var srErrRun=0,SR_ERR_MAX=3;function _srErrStop(){S.srErrStop++;}
 `;
 const after = `
-return { quickSay:quickSay, rec:recordUtterance, listen:listen, start:function(){callActive=true;callSeq++;} };`;
+return { quickSay:quickSay, rec:recordUtterance, listen:listen, prec:precisionSTT, start:function(){callActive=true;callSeq++;},
+  hang:function(){callActive=false;} };`;
 
 const tick = () => new Promise(r => setImmediate(r));
 async function flush() { for (let i = 0; i < 6; i++) await tick(); }
@@ -101,6 +102,32 @@ async function main() {
   const reopened = m.S.recs.length; frames(m.S);
   await speakOnce(m.S);
   out.normal = { reopened, recording: recording(m.S), sttPosts: m.S.sttPosts };
+  // C54) 통화 중 「정밀 녹음」 단추: 실시간 녹음을 멈추고 그 녹음 하나만 보냄
+  const TXT = t => ({ status: 200, json: () => Promise.resolve(t) });
+  m = make({});
+  m.f.start(); await m.f.rec(); frames(m.S);
+  await m.f.prec(); frames(m.S); const precOnly = recording(m.S);
+  m.S.loud = true; m.S.now += 100; frames(m.S); m.S.loud = false; m.S.now += 1400; frames(m.S); await flush();
+  const postsWhile = m.S.sttPosts;
+  await m.f.prec(); await flush();
+  m.S.fetchQ[m.S.fetchQ.length - 1](TXT({ text: '환불해 주세요' })); await flush();
+  out.prec_call = { precOnly, postsWhile, sttPosts: m.S.sttPosts, apiCalls: m.S.apiCalls };
+  // C54-1) 통화 중 정밀 인식이 실패하면 그 통화를 다시 들음(예전엔 실시간 녹음이 따로 돌아 괜찮았지만, 멈춘 뒤에는 다시 열어야 함)
+  m = make({});
+  m.f.start(); await m.f.rec(); frames(m.S); await m.f.prec(); await m.f.prec(); await flush();
+  m.S.fetchQ[0](TXT({ error: '음성 인식 서버 오류' })); await flush();
+  out.prec_fail = { recording: recording(m.S), toasts: m.S.toasts, apiCalls: m.S.apiCalls };
+  // C54-2) 정밀 녹음 중 통화를 끊으면 그 녹음은 서버로 보내지 않음
+  m = make({});
+  m.f.start(); await m.f.prec(); m.f.hang(); await m.f.prec(); await flush();
+  out.prec_hang = { sttPosts: m.S.sttPosts, apiCalls: m.S.apiCalls };
+  // C54-3) 통화 없이 정밀 녹음: 예전처럼 보내고 답함, 실패면 듣기를 열지 않음
+  m = make({});
+  await m.f.prec(); await m.f.prec(); await flush(); m.S.fetchQ[0](TXT({ text: '배송 문의요' })); await flush();
+  const noCallApi = m.S.apiCalls.slice();
+  m = make({});
+  await m.f.prec(); await m.f.prec(); await flush(); m.S.fetchQ[0](TXT({ text: '' })); await flush();
+  out.prec_no_call = { apiCalls: noCallApi, emptyRecs: m.S.recs.length, emptyToasts: m.S.toasts };
   process.stdout.write(JSON.stringify(out));
 }
 main().catch(function (e) { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

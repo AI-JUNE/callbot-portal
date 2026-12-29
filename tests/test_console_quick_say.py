@@ -60,6 +60,32 @@ def test_paths_without_quick_answer_unchanged(runs):
     assert s["reopened"] == 2 and s["recording"] == 0 and s["sttPosts"] == 1
 
 
+def test_precision_button_in_call_records_once(runs):
+    # C54 옛 판(먼저 재현함): 통화 중 「정밀 녹음」을 누르면 실시간 녹음이 함께 돌아 한 번 말해도 서버 인식이 두 번 나갔다
+    p = runs["prec_call"]
+    assert p["precOnly"] == 1 and p["postsWhile"] == 0 and p["sttPosts"] == 1
+    assert p["apiCalls"] == ["환불해 주세요"]
+
+
+def test_precision_failure_in_call_listens_again(runs):
+    f = runs["prec_fail"]
+    assert f["recording"] == 1 and f["apiCalls"] == []
+    assert f["toasts"][-1] == "STT 오류: 음성 인식 서버 오류"
+
+
+def test_precision_recording_not_sent_after_hangup(runs):
+    assert runs["prec_hang"] == {"sttPosts": 0, "apiCalls": []}
+    h = open(ADMIN, encoding="utf-8").read()
+    end = h[h.index("function endCall()"):h.index("let lastInterim")]
+    assert "mediaRec.stop()" in end                     # 끊으면 정밀 녹음도 멈춤
+
+
+def test_precision_without_call_unchanged(runs):
+    n = runs["prec_no_call"]
+    assert n["apiCalls"] == ["배송 문의요"]
+    assert n["emptyRecs"] == 1 and n["emptyToasts"][-1] == "인식 결과 없음, 다시 시도"
+
+
 def test_quick_say_uses_listen_cut():
     h = open(ADMIN, encoding="utf-8").read()
     q = h[h.index("function quickSay("):h.index("var mediaRec=null")]
