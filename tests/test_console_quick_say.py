@@ -102,6 +102,20 @@ def test_precision_without_call_unchanged(runs):
     assert n["emptyRecs"] == 1 and n["emptyToasts"][-1] == "인식 결과 없음, 다시 시도"
 
 
+def test_precision_result_during_bot_reply_is_held_and_sent_once(runs):
+    # C55 옛 판(먼저 재현함): 「보내지 않았습니다」가 뜨고 손님이 다시 말해야 했다
+    h = runs["held"]
+    assert h["mid"] == ["환불해 주세요"]                                  # 답이 끝나기 전에는 보내지 않음
+    assert h["apiCalls"] == ["환불해 주세요", "배송이요 AS도요"]            # 순서대로 한 줄, 한 번
+    assert not any("보내지 않았습니다" in t for t in h["tr"])
+    assert sum("잡아 두었습니다" in t for t in h["tr"]) == 2
+
+
+def test_held_words_dropped_after_hangup_or_new_call(runs):
+    assert runs["held_hang"]["apiCalls"] == ["환불해 주세요"]
+    assert runs["held_newcall"]["apiCalls"] == ["환불해 주세요"]
+
+
 def test_quick_say_uses_listen_cut():
     h = open(ADMIN, encoding="utf-8").read()
     q = h[h.index("function quickSay("):h.index("var mediaRec=null")]

@@ -143,6 +143,21 @@ async function main() {
   m = make({});
   await m.f.prec(); await m.f.prec(); await flush(); m.S.fetchQ[0](TXT({ text: '' })); await flush();
   out.prec_no_call = { apiCalls: noCallApi, emptyRecs: m.S.recs.length, emptyToasts: m.S.toasts };
+  // C55) 봇이 답을 만드는 중에 정밀 인식 결과가 두 번 옴 → 잡아 두었다가 답을 읽은 뒤 순서대로 한 줄로 한 번만 보냄
+  async function heldRun(end) {
+    const k = make({});
+    k.f.start(); k.f.voiceTurn('환불해 주세요');
+    await k.f.prec(); await k.f.prec(); await flush(); k.S.fetchQ[0](TXT({ text: '배송이요' })); await flush();
+    await k.f.prec(); await k.f.prec(); await flush(); k.S.fetchQ[1](TXT({ text: 'AS도요' })); await flush();
+    const mid = k.S.apiCalls.slice();
+    if (end === 'hang') k.f.hang();
+    if (end === 'newcall') { k.f.hang(); k.f.start(); }
+    k.S.apiQ[0].res(REPLY); await flush(); if (k.S.speakCb) k.S.speakCb(); await flush();
+    return { mid, apiCalls: k.S.apiCalls, tr: k.S.tr, recs: k.S.recs.length, apiQ: k.S.apiQ.length };
+  }
+  out.held = await heldRun('ok');
+  out.held_hang = await heldRun('hang');
+  out.held_newcall = await heldRun('newcall');
   process.stdout.write(JSON.stringify(out));
 }
 main().catch(function (e) { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

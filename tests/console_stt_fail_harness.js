@@ -21,6 +21,7 @@ function toast(t){S.toasts.push(t);}
 function voiceTurn(t){S.turns.push(t);}
 function recordUtterance(){S.rerecord++;}
 function listen(){S.listen++;}
+function _heldFlush(){return false;}
 `;
 function make(opts) {
   const S = Object.assign({ active: true, sr: true, fetch: null, ended: 0, tr: [], orb: null, toasts: [], turns: [], rerecord: 0, listen: 0 }, opts);
