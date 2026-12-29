@@ -122,6 +122,11 @@ async function main() {
   await m.f.prec(); await flush();
   m.S.fetchQ[m.S.fetchQ.length - 1](TXT({ text: '환불해 주세요' })); await flush();
   out.prec_call = { precOnly, postsWhile, sttPosts: m.S.sttPosts, apiCalls: m.S.apiCalls };
+  // C54 다시 봄) 봇이 답을 만드는 동안 정밀 녹음을 누름 → 답을 읽은 뒤에도 녹음은 정밀 녹음 하나
+  m = make({});
+  m.f.start(); m.f.voiceTurn('환불해 주세요'); await m.f.prec();
+  m.S.apiQ[0].res(REPLY); await flush(); m.S.speakCb(); await flush();
+  out.prec_busy = { recording: recording(m.S), recs: m.S.recs.length };
   // C54-1) 통화 중 정밀 인식이 실패하면 그 통화를 다시 들음(예전엔 실시간 녹음이 따로 돌아 괜찮았지만, 멈춘 뒤에는 다시 열어야 함)
   m = make({});
   m.f.start(); await m.f.rec(); frames(m.S); await m.f.prec(); await m.f.prec(); await flush();

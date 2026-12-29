@@ -78,6 +78,11 @@ def test_precision_button_in_call_records_once(runs):
     assert p["apiCalls"] == ["환불해 주세요"]
 
 
+def test_precision_while_bot_thinks_keeps_one_recording(runs):
+    # C54 다시 봄(먼저 재현함): 봇이 답을 만드는 동안 누르면 답을 읽은 뒤 실시간 녹음이 함께 열려 녹음이 둘이었다
+    assert runs["prec_busy"] == {"recording": 1, "recs": 1}
+
+
 def test_precision_failure_in_call_listens_again(runs):
     f = runs["prec_fail"]
     assert f["recording"] == 1 and f["apiCalls"] == []
