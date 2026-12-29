@@ -31,16 +31,17 @@ function normSTT(t){return (t||'').trim();}
 function animBars(){}function setBars(){}function sttUnmeasured(){}
 function endCall(){callActive=false;}
 var srErrRun=0,SR_ERR_MAX=3;function _srErrStop(){S.srErrStop++;}
+var speechSynthesis={cancel:function(){S.cancels++;}};function _ttsStop(){S.ttsStops++;}
 `;
 const after = `
-return { quickSay:quickSay, rec:recordUtterance, listen:listen, prec:precisionSTT, start:function(){callActive=true;callSeq++;},
+return { quickSay:quickSay, voiceTurn:voiceTurn, rec:recordUtterance, listen:listen, prec:precisionSTT, start:function(){callActive=true;callSeq++;},
   hang:function(){callActive=false;} };`;
 
 const tick = () => new Promise(r => setImmediate(r));
 async function flush() { for (let i = 0; i < 6; i++) await tick(); }
 function make(opts) {
   const S = Object.assign({ prec: true, now: 0, rafs: [], sttPosts: 0, fetchQ: [], apiCalls: [], apiQ: [], speaks: [], speakCb: null,
-    tr: [], toasts: [], recs: [], srs: [], loud: false, srErrStop: 0 }, opts);
+    tr: [], toasts: [], recs: [], srs: [], loud: false, srErrStop: 0, cancels: 0, ttsStops: 0 }, opts);
   S.MR = function () { const me = this; me.state = 'inactive'; me.mimeType = 'audio/webm'; S.recs.push(me);
     me.start = function () { me.state = 'recording'; };
     me.stop = function () { me.state = 'inactive'; if (me.ondataavailable) me.ondataavailable({ data: { size: 3 } }); if (me.onstop) me.onstop(); }; };
@@ -102,6 +103,15 @@ async function main() {
   const reopened = m.S.recs.length; frames(m.S);
   await speakOnce(m.S);
   out.normal = { reopened, recording: recording(m.S), sttPosts: m.S.sttPosts };
+  // 7) 봇이 답을 읽는 도중 빠른 답변: 읽던 음성을 멈추고, 앞 답의 끝 알림이 와도(취소에도 끝 알림을 주는 브라우저) 듣기를 열지 않음.
+  //    새 답을 다 읽은 뒤 듣기는 하나
+  m = make({});
+  m.f.start(); m.f.voiceTurn('환불해 주세요'); m.S.apiQ[0].res(REPLY); await flush();
+  const oldCb = m.S.speakCb;
+  m.f.quickSay('네'); oldCb(); await flush();
+  const afterOld = m.S.recs.length;
+  m.S.apiQ[1].res({ reply: '접수했습니다' }); await flush(); m.S.speakCb(); await flush();
+  out.barge = { cancels: m.S.cancels, ttsStops: m.S.ttsStops, afterOld, recording: recording(m.S), apiCalls: m.S.apiCalls };
   // C54) 통화 중 「정밀 녹음」 단추: 실시간 녹음을 멈추고 그 녹음 하나만 보냄
   const TXT = t => ({ status: 200, json: () => Promise.resolve(t) });
   m = make({});

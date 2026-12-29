@@ -1842,7 +1842,7 @@ function addTr(role,t,interim){let el=interim?$('#trInterim'):null;
   else{const d=document.createElement('div');d.className='tb '+(role==='me'?'me':'bot');d.textContent=t;$('#tr').appendChild(d);const i=$('#trInterim');if(i&&role==='me')i.remove();}$('#tr').scrollTop=$('#tr').scrollHeight;}
 function startCall(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR&&!(navigator.mediaDevices&&window.MediaRecorder)){alert('Chrome/Edge를 권장합니다.');return;}/* C49 다시 봄: 통화를 다시 걸어도 이력은 그대로라, 이미 한도면 인사만 하고 첫 말에서 또 끊겼다. 걸기 전에 알린다 */if(messages.length>=CHAT_MAX_MSGS){addTr('bot','[오류] '+CHAT_LONG);setOrb('','통화 시작 안 함','새 대화로 시작하세요','');return;}
   callActive=true;callSeq++;turnWait=false;srErrRun=0;sttFails=0;sttOff=false;tpLogs=[];tpLog('통화 시작');$('#callBtn').classList.add('hidden');$('#endBtn').classList.remove('hidden');t0=Date.now();
-  timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#timer').innerHTML='<span class="rec">녹취 중</span>'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);var o=DEMO[curDemo].open;addTr('bot',o);speak(o,function(){if(callActive)nextListen();});}
+  timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#timer').innerHTML='<span class="rec">녹취 중</span>'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);var o=DEMO[curDemo].open,sl=lsnSeq,cs=callSeq;addTr('bot',o);speak(o,function(){if(callActive&&sl===lsnSeq&&cs===callSeq)nextListen();});}
 function endCall(){callActive=false;try{recog&&recog.stop();}catch(e){}if(vadRAF)cancelAnimationFrame(vadRAF);try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}try{if(vadStream)vadStream.getTracks().forEach(function(t){t.stop();});}catch(e){}vadStream=null;try{if(mediaRec&&mediaRec.state==='recording')mediaRec.stop();}catch(e){}speechSynthesis.cancel();_ttsStop();clearInterval(timerId);clearInterval(barsId);setBars(0);
   $('#callBtn').classList.remove('hidden');$('#endBtn').classList.add('hidden');setOrb('','통화 종료','다시 시작하려면 통화 시작','');if(typeof csatOpen==='function'&&(typeof history!=='undefined'&&history.length))setTimeout(csatOpen,600);}
 let lastInterim='';
@@ -1899,7 +1899,7 @@ async function voiceTurn(text){if(chatBusy){_turnDrop(text);return;}chatBusy=tru
   try{const st=await api(text);chatBusy=false;
     if(_turnStale(inCall,seq)){if(st){addTr('bot',TURN_OLD+st.reply);if(st.transferred)addTr('bot','상담사로 전환했습니다');}_turnResume();return;}
     turnWait=false;if(!st){if(callActive)nextListen();return;}voiceFails=0;addTr('bot',st.reply);tpPathRender();tpLog('응답 완료'+(st.transferred?', 상담사 전환':''));$('#vTok').textContent=totIn+totOut;$('#vCost').textContent='₩'+won();
-    setOrb('speaking','응답 중…','','');speak(st.reply,()=>{if(_turnStale(inCall,seq)){_turnResume();return;}if(callActive)nextListen();else setOrb('','대기','','');});
+    setOrb('speaking','응답 중…','','');var sl=lsnSeq;speak(st.reply,()=>{if(_turnStale(inCall,seq)){_turnResume();return;}if(sl!==lsnSeq)return;if(callActive)nextListen();else setOrb('','대기','','');});
     if(st.transferred)addTr('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;
     /* C52: 앞 통화의 실패로 지금 통화의 실패 횟수를 늘리거나 지금 통화를 마치지 않는다 */
     if(_turnStale(inCall,seq)){if(callActive){_turnResume();return;}
@@ -1920,9 +1920,11 @@ async function voiceTurn(text){if(chatBusy){_turnDrop(text);return;}chatBusy=tru
 var callSeq=0,turnWait=false;
 /* 통화 중 빠른 답변: 예전에는 기본 인식만 멈춰, 실시간 정밀 인식(기본 켜짐)의 녹음은 그대로 돌다가 답 뒤 새 녹음과 둘이 함께 돌았다
    (손님이 한 번 말해도 서버 인식이 두 번 나가고 같은 말이 두 번 봇에게 감). 기본 인식이 반쯤 들은 말도 봇에게 한 번 더 갔다.
-   lsnSeq 를 늘려 지금 듣던 것(녹음, 인식 중인 서버 답, 기본 인식)을 모두 버리고 멈춘다. */
+   lsnSeq 를 늘려 지금 듣던 것(녹음, 인식 중인 서버 답, 기본 인식)을 모두 버리고 멈춘다.
+   다시 봄: 봇이 말하는 도중 누르면 앞 답의 음성이 끝날 때 듣기가 열리고 새 답 뒤에 또 열려 둘이 됐다. 읽던 음성도 멈춘다(끝 알림은 오지 않음). */
 var lsnSeq=0;
-function _listenCut(){lsnSeq++;try{recog&&recog.stop();}catch(e){}try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}}
+function _listenCut(){lsnSeq++;try{recog&&recog.stop();}catch(e){}try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}
+ try{speechSynthesis.cancel();}catch(e){}try{_ttsStop();}catch(e){}}
 function _turnStale(inCall,seq){return inCall&&(!callActive||seq!==callSeq);}
 function _turnResume(){if(callActive&&turnWait){turnWait=false;nextListen();}}
 /* C52 다시 봄: 앞 답을 기다리는 사이 한 말은 아무 표시 없이 사라지고 화면은 「듣고 있어요」로 남았다(실제로는 듣지 않음).

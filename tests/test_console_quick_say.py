@@ -60,6 +60,17 @@ def test_paths_without_quick_answer_unchanged(runs):
     assert s["reopened"] == 2 and s["recording"] == 0 and s["sttPosts"] == 1
 
 
+def test_quick_answer_while_bot_speaks_opens_one_listen(runs):
+    # 다시 봄(먼저 재현함): 봇이 읽는 도중 누르면 앞 답의 음성이 끝날 때 듣기가 열리고 새 답 뒤에 또 열려 녹음이 둘이었다
+    b = runs["barge"]
+    assert b["cancels"] == 1 and b["ttsStops"] == 1      # 읽던 음성(브라우저, 서버 둘 다)을 멈춤
+    assert b["afterOld"] == 0                            # 앞 답의 늦은 끝 알림으로 듣기를 열지 않음
+    assert b["recording"] == 1 and b["apiCalls"] == ["환불해 주세요", "네"]
+    h = open(ADMIN, encoding="utf-8").read()
+    start = h[h.index("function startCall()"):h.index("function endCall()")]
+    assert "sl===lsnSeq&&cs===callSeq" in start          # 인사말 도중 눌러도 같음
+
+
 def test_precision_button_in_call_records_once(runs):
     # C54 옛 판(먼저 재현함): 통화 중 「정밀 녹음」을 누르면 실시간 녹음이 함께 돌아 한 번 말해도 서버 인식이 두 번 나갔다
     p = runs["prec_call"]
