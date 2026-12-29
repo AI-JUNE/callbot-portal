@@ -90,6 +90,17 @@ async function main() {
   m = make({});
   m.f.start(); m.f.voiceTurn('환불해 주세요'); m.f.hang(); m.f.start(); m.f.voiceTurn('배송 문의요'); m.S.apiQ[0].res({ reply: '주문번호를 알려 주세요' }); await tick(); await tick();
   out.turn_new_call_dropped = view(m.S);
+  // 5-2) 버려진 직후 화면: 보내지 않은 말을 적고 「듣고 있어요」로 두지 않음
+  m = make({});
+  m.f.start(); m.f.voiceTurn('환불해 주세요'); m.f.hang(); m.f.start(); m.S.orb = '듣고 있어요'; m.f.voiceTurn('배송 문의요');
+  out.dropped_now = view(m.S);
+  // 5-3) 긴 말은 40자로 줄여 적음, 통화 없이 빠른 말 단추를 두 번 누르면 알림만
+  m = make({});
+  m.f.start(); m.f.voiceTurn('환불해 주세요'); m.f.voiceTurn('가'.repeat(50));
+  out.dropped_long = view(m.S);
+  m = make({});
+  m.f.quickSay('배송 언제 와요'); m.f.quickSay('환불이요');
+  out.dropped_no_call = view(m.S);
   // 6) 브라우저 기본 인식 중 말하다 통화 종료: 반쯤 들은 말을 봇에게 보내지 않음
   m = make({});
   m.f.start(); m.f.listen(); m.S.sr.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: '환불' }], { isFinal: false })] }); m.f.hang(); await tick();
@@ -108,7 +119,7 @@ async function main() {
   out.stale_fail = view(m.S); out.stale_fail_fails = m.f.fails(); out.stale_fail_active = m.f.active();
   // 9-1) 끊은 뒤 실패: 예전처럼 오류 글만 남김
   m = make({});
-  m.f.start(); m.f.voiceTurn('환불해 주세요'); m.f.hang(); m.S.apiQ[0].rej(new Error('응답이 없습니다.')); await tick(); await tick();
+  m.f.start(); m.f.voiceTurn('환불해 주세요'); m.f.hang(); m.S.orb = '통화 종료'; m.S.apiQ[0].rej(new Error('응답이 없습니다.')); await tick(); await tick();
   out.ended_fail = view(m.S);
   // 10) 끊고 새 통화를 건 뒤, 앞 통화에서 읽던 답이 끝났다고 알려 옴(소리 끝 알림이 늦게 옴) → 듣기를 하나 더 열지 않음
   m = make({});

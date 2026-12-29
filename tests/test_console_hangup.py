@@ -46,7 +46,8 @@ def test_reply_after_hangup_is_shown_not_spoken(runs):
     for k in ("turn_hangup", "turn_new_call"):
         r = runs[k]
         assert r["speaks"] == [] and r["next"] == 0
-        assert r["tr"] == ["me:환불해 주세요", "bot:주문번호를 알려 주세요"]  # 이력에 든 답이라 글은 남김
+        # 이력에 든 답이라 글은 남기되, 새 통화의 답과 섞이지 않게 끊은 통화의 답이라고 표시(C52 다시 봄)
+        assert r["tr"] == ["me:환불해 주세요", "bot:[끊은 통화의 답] 주문번호를 알려 주세요"]
     assert runs["turn_hangup_busy"] is False
 
 
@@ -55,12 +56,28 @@ def test_new_call_resumes_if_its_words_were_dropped(runs):
     assert r["apiCalls"] == ["환불해 주세요"] and r["speaks"] == [] and r["next"] == 1
 
 
+DROP = "bot:[안내] 앞 답을 기다리는 중이라 「{}」는 보내지 않았습니다. 다시 듣기 시작하면 한 번 더 말씀해 주세요."
+
+
+def test_dropped_words_are_shown_not_silently_lost(runs):
+    # 옛 판(먼저 재현함): 버려진 말은 아무 데도 안 보이고 화면은 「듣고 있어요」 그대로였다
+    r = runs["dropped_now"]
+    assert r["tr"] == ["me:환불해 주세요", DROP.format("배송 문의요")]
+    assert r["orb"] == "앞 답 기다리는 중…" and r["apiCalls"] == ["환불해 주세요"] and r["next"] == 0
+    assert runs["dropped_long"]["tr"][-1] == DROP.format("가" * 40 + "…")
+    n = runs["dropped_no_call"]
+    assert n["apiCalls"] == ["배송 언제 와요"] and n["tr"] == ["me:배송 언제 와요"]
+    assert n["toasts"] == ["앞 답을 기다리는 중입니다. 답이 온 뒤 다시 눌러 주세요."]
+
+
 def test_stale_failure_does_not_touch_new_call(runs):
     r = runs["stale_fail"]
     assert r["ended"] == 0 and r["tr"] == ["me:환불해 주세요"] and r["next"] == 0
     assert runs["stale_fail_fails"] == 0 and runs["stale_fail_active"] is True
     e = runs["ended_fail"]
-    assert e["tr"] == ["me:환불해 주세요", "bot:[오류] 응답이 없습니다. 다시 보내 주세요."]
+    # 옛 판(먼저 재현함): 「다시 보내 주세요」와 함께 「통화 종료」 표시를 「응답 오류」로 덮었다
+    assert e["tr"] == ["me:환불해 주세요", "bot:[오류] 응답이 없습니다. 끊은 통화의 마지막 말에는 답을 받지 못했습니다."]
+    assert e["orb"] == "통화 종료"
 
 
 def test_late_speech_end_does_not_open_second_listen(runs):

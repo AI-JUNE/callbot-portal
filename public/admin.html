@@ -1889,14 +1889,16 @@ async function precisionSTT(){var btn=document.getElementById('precBtn');
   mediaRec.start();if(btn){btn.textContent='녹음 종료';btn.style.background='var(--redbg)';}
   setOrb('listening','녹음 중… 또렷하게 말씀하세요','다시 눌러 인식','');toast(({ko:'정밀 녹음 시작, 버튼을 다시 누르면 인식',en:'Precise recording started, press again to recognize',ja:'精密録音開始, もう一度押すと認識'})[LANG]||'정밀 녹음 시작, 버튼을 다시 누르면 인식');
  }catch(e){toast(({ko:'마이크 권한을 허용해 주세요',en:'Please allow microphone access',ja:'マイクの許可をお願いします'})[LANG]||'마이크 권한을 허용해 주세요');}}
-async function voiceTurn(text){if(chatBusy){if(callActive)turnWait=true;return;}chatBusy=true;var inCall=callActive,seq=callSeq;const i=$('#trInterim');if(i)i.remove();addTr('me',text);setOrb('processing','처리 중…','주문/정책 확인','⏳');
+async function voiceTurn(text){if(chatBusy){_turnDrop(text);return;}chatBusy=true;var inCall=callActive,seq=callSeq;const i=$('#trInterim');if(i)i.remove();addTr('me',text);setOrb('processing','처리 중…','주문/정책 확인','⏳');
   try{const st=await api(text);chatBusy=false;
-    if(_turnStale(inCall,seq)){if(st){addTr('bot',st.reply);if(st.transferred)addTr('bot','상담사로 전환했습니다');}_turnResume();return;}
+    if(_turnStale(inCall,seq)){if(st){addTr('bot',TURN_OLD+st.reply);if(st.transferred)addTr('bot','상담사로 전환했습니다');}_turnResume();return;}
     turnWait=false;if(!st){if(callActive)nextListen();return;}voiceFails=0;addTr('bot',st.reply);tpPathRender();tpLog('응답 완료'+(st.transferred?', 상담사 전환':''));$('#vTok').textContent=totIn+totOut;$('#vCost').textContent='₩'+won();
     setOrb('speaking','응답 중…','','');speak(st.reply,()=>{if(_turnStale(inCall,seq)){_turnResume();return;}if(callActive)nextListen();else setOrb('','대기','','');});
     if(st.transferred)addTr('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;
     /* C52: 앞 통화의 실패로 지금 통화의 실패 횟수를 늘리거나 지금 통화를 마치지 않는다 */
-    if(_turnStale(inCall,seq)&&callActive){_turnResume();return;}
+    if(_turnStale(inCall,seq)){if(callActive){_turnResume();return;}
+     /* C52 다시 봄: 끊은 뒤 온 실패가 「통화 종료」 표시를 「응답 오류, 다시 보내 주세요」로 덮었다. 글만 남긴다 */
+     addTr('bot','[오류] '+e.message+' 끊은 통화의 마지막 말에는 답을 받지 못했습니다.');return;}
     turnWait=false;
     /* C13: 한 번 실패는 다시 말씀해 달라고 하고 계속 듣는다. 이어서 실패하면 사실대로 알리고 통화를 마친다. */
     if(!callActive){addTr('bot','[오류] '+e.message+(e.noRetry?'':' 다시 보내 주세요.'));setOrb('','응답 오류',e.noRetry?(e.hint||'대화 모델 설정 필요'):'다시 보내 주세요','');return;}
@@ -1912,6 +1914,12 @@ async function voiceTurn(text){if(chatBusy){if(callActive)turnWait=true;return;}
 var callSeq=0,turnWait=false;
 function _turnStale(inCall,seq){return inCall&&(!callActive||seq!==callSeq);}
 function _turnResume(){if(callActive&&turnWait){turnWait=false;nextListen();}}
+/* C52 다시 봄: 앞 답을 기다리는 사이 한 말은 아무 표시 없이 사라지고 화면은 「듣고 있어요」로 남았다(실제로는 듣지 않음).
+   보내지 않은 말을 적고 기다리는 중이라고 보인다. 끊은 통화의 늦은 답은 새 통화의 답과 섞이지 않게 앞에 표시를 붙인다. */
+var TURN_OLD='[끊은 통화의 답] ';
+function _turnDrop(text){var i=$('#trInterim');if(i)i.remove();var w=String(text||'');if(w.length>40)w=w.slice(0,40)+'…';
+ if(!callActive){toast('앞 답을 기다리는 중입니다. 답이 온 뒤 다시 눌러 주세요.');return;}
+ turnWait=true;addTr('bot','[안내] 앞 답을 기다리는 중이라 「'+w+'」는 보내지 않았습니다. 다시 듣기 시작하면 한 번 더 말씀해 주세요.');setOrb('processing','앞 답 기다리는 중…','곧 다시 듣습니다','⏳');}
 var tpKeyBuf='',tpLogs=[];
 function tpTab(k){['Keys','Path','Log'].forEach(function(n){var on=n===k;$('#tt'+n).setAttribute('aria-selected',on?'true':'false');$('#tp'+n).hidden=!on;});}
 function tpLog(msg){var d=new Date(),p=function(n){return String(n).padStart(2,'0');};tpLogs.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'  '+msg);if(tpLogs.length>100)tpLogs.shift();$('#tpLogBody').textContent=tpLogs.join('\n');}
