@@ -1597,11 +1597,14 @@ function _kbPack(q,list,budget){list=Array.isArray(list)?list:[];budget=Math.max
  sc.sort(function(a,b){return b.s-a.s||a.i-b.i;});
  var pick=[],len=0;sc.forEach(function(o){var add=lines[o.i].length+(pick.length?1:0);if(len+add<=budget){pick.push(o.i);len+=add;}});
  pick.sort(function(a,b){return a-b;});return {kb:pick.map(function(i){return lines[i];}).join('\n'),used:pick.length,total:lines.length};}
-function _kbNote(p){return p&&p.used<p.total?'<div class="summary" style="margin-top:4px;color:var(--dim)">지식 '+p.total+'건 중 질문과 가까운 '+p.used+'건으로 답했습니다(한 번에 보낼 수 있는 글은 2만 자).</div>':'';}
+/* C50 다시 봄: 남는 자리는 질문 낱말이 없는 지식으로도 채우므로 「질문과 가까운 m건」은 사실과 달랐다. 넣은 수와 고른 순서만 적는다.
+   한 건도 못 넣으면(지식마다 2만 자 넘음) 지식 없이 답하게 두지 않고 보내기 전에 알린다 */
+function _kbNote(p){return p&&p.used<p.total?'<div class="summary" style="margin-top:4px;color:var(--dim)">지식 '+p.total+'건 중 '+p.used+'건만 넣어 답했습니다(질문 낱말이 든 지식을 먼저 넣음, 한 번에 보낼 수 있는 글은 2만 자).</div>':'';}
+function _kbNone(p){if(p&&p.total>0&&p.used===0){var e=new Error('지식이 한 건마다 2만 자를 넘어 넣을 수 있는 지식이 없습니다. 긴 지식을 나누어 등록한 뒤 다시 눌러 주세요.');e.noRetry=true;throw e;}}
 async function sllmGen(){var q=(document.getElementById('sllmIn').value||'').trim();if(!q){toast(({ko:'질문을 입력하세요',en:'Please enter a question',ja:'質問を入力してください'})[LANG]||'질문을 입력하세요');return;}var el=document.getElementById('sllmOut');el.innerHTML=skel(3);
  var uc=(document.getElementById('sllmUC')||{}).value||'kbqa',sys=(SLLM_PROMPTS[uc]||'');
  var kp=_kbPack(q,typeof KB!=='undefined'?KB:[],ASSIST_MAX-sys.length-1);
- try{var a=await _assistReq({task:'kms',text:q,kb:sys+'\n'+kp.kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
+ try{_kbNone(kp);var a=await _assistReq({task:'kms',text:q,kb:sys+'\n'+kp.kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
   el.innerHTML='<div class="summary"><b>생성 답변</b> '+esc(a.answer||'')+'</div><div class="summary" style="margin-top:4px;color:var(--dim)">근거: '+esc(a.source||'')+', 프롬프트: '+uc+'</div>'+_kbNote(kp)+'<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><button onclick="sllmFeedback(1)">채택</button><button onclick="sllmFeedback(0)">반려</button><span id="sllmFb" style="color:var(--dim);font-size:12px"></span></div>';}
  catch(e){el.innerHTML=_assistFail(e,'답변을 만들지');}}
 
@@ -1780,11 +1783,15 @@ var CHAT_MAX_MSGS=100,CHAT_MAX_LEN=8000;
 var CHAT_LONG='대화가 길어 이 테스트 통화는 더 이어 갈 수 없습니다. 샘플 시나리오 단추를 눌러 새 대화로 시작해 주세요.';
 var CHAT_BIG='한 번에 보낸 말이 8000자를 넘습니다. 말을 줄여 다시 보내 주세요.';
 function _chatLimit(msg,hint){const e=new Error(msg);e.noRetry=true;e.hint=hint;return e;}
-function _chatLimitOf(r,st){const d=st&&Array.isArray(st.details)&&st.details[0],f=d&&typeof d.field==='string'?d.field:'';
+/* C49 다시 봄: 서버(파이썬 len)는 글자를 코드 포인트로 센다. JS length 는 이모지 하나를 2로 세어 서버가 받는 말도 막았다 */
+function _cpLen(s){s=String(s);const m=s.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g);return s.length-(m?m.length:0);}
+/* n 은 보낸 이력 수. 너무 긴 항목이 방금 쓴 말(마지막)이 아니라 지난 이력이면 말을 줄여도 같은 400 이라 새 대화를 안내한다 */
+function _chatLimitOf(r,st,n){const d=st&&Array.isArray(st.details)&&st.details[0],f=d&&typeof d.field==='string'?d.field:'';
   if(!r||r.status!==400||!f)return null;if(f==='messages')return _chatLimit(CHAT_LONG,'새 대화로 시작하세요');
-  if(/^messages\[\d+\]\.content$/.test(f)&&/최대/.test(String(d.reason||'')))return _chatLimit(CHAT_BIG,'말을 줄여 주세요');return null;}
+  const mi=/^messages\[(\d+)\]\.content$/.exec(f);
+  if(mi&&/최대/.test(String(d.reason||'')))return (n&&+mi[1]!==n-1)?_chatLimit(CHAT_LONG,'새 대화로 시작하세요'):_chatLimit(CHAT_BIG,'말을 줄여 주세요');return null;}
 async function api(text){const gen=chatGen,req=messages.concat([{role:'user',content:text}]);let r=null,st=null;
-  if(String(text).length>CHAT_MAX_LEN)throw _chatLimit(CHAT_BIG,'말을 줄여 주세요');
+  if(_cpLen(text)>CHAT_MAX_LEN)throw _chatLimit(CHAT_BIG,'말을 줄여 주세요');
   if(req.length>CHAT_MAX_MSGS)throw _chatLimit(CHAT_LONG,'새 대화로 시작하세요');
   const ac=typeof AbortController!=='undefined'?new AbortController():null,tm=ac?setTimeout(function(){ac.abort();},CHAT_TIMEOUT_MS):null;
   const slow=function(){return !!(ac&&ac.signal.aborted);};
@@ -1793,7 +1800,7 @@ async function api(text){const gen=chatGen,req=messages.concat([{role:'user',con
   if(slow())throw new Error(CHAT_SLOW);
   /* C43: 대화 모델 키가 없으면(503 MODEL_NOT_CONFIGURED) 다시 보내도 같은 답이라 「다시 보내 주세요」를 붙이지 않는다 */
   if(st&&st.code==='MODEL_NOT_CONFIGURED'){const nc=new Error(chatErrText(r,st));nc.noRetry=true;throw nc;}
-  {const le=_chatLimitOf(r,st);if(le)throw le;}
+  {const le=_chatLimitOf(r,st,req.length);if(le)throw le;}
   if(!r.ok||!st||st.error||!Array.isArray(st.messages))throw new Error(chatErrText(r,st));
   /* C13 다시 봄: 빈 답은 빈 말풍선과 빈 이력이 되므로 실패로 본다(이력을 바꾸지 않는다) */
   if(typeof st.reply!=='string'||!st.reply.trim())throw new Error('봇 답이 비어 있습니다.');
@@ -1832,7 +1839,7 @@ function setOrb(state,big,sub,ico){const o=$('#orb');o.className='orb '+(state||
 function addTr(role,t,interim){let el=interim?$('#trInterim'):null;
   if(interim){if(!el){el=document.createElement('div');el.id='trInterim';el.className='tb me interim';$('#tr').appendChild(el);}el.textContent=t;}
   else{const d=document.createElement('div');d.className='tb '+(role==='me'?'me':'bot');d.textContent=t;$('#tr').appendChild(d);const i=$('#trInterim');if(i&&role==='me')i.remove();}$('#tr').scrollTop=$('#tr').scrollHeight;}
-function startCall(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR&&!(navigator.mediaDevices&&window.MediaRecorder)){alert('Chrome/Edge를 권장합니다.');return;}
+function startCall(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR&&!(navigator.mediaDevices&&window.MediaRecorder)){alert('Chrome/Edge를 권장합니다.');return;}/* C49 다시 봄: 통화를 다시 걸어도 이력은 그대로라, 이미 한도면 인사만 하고 첫 말에서 또 끊겼다. 걸기 전에 알린다 */if(messages.length>=CHAT_MAX_MSGS){addTr('bot','[오류] '+CHAT_LONG);setOrb('','통화 시작 안 함','새 대화로 시작하세요','');return;}
   callActive=true;srErrRun=0;tpLogs=[];tpLog('통화 시작');$('#callBtn').classList.add('hidden');$('#endBtn').classList.remove('hidden');t0=Date.now();
   timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#timer').innerHTML='<span class="rec">녹취 중</span>'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);var o=DEMO[curDemo].open;addTr('bot',o);speak(o,function(){if(callActive)nextListen();});}
 function endCall(){callActive=false;try{recog&&recog.stop();}catch(e){}if(vadRAF)cancelAnimationFrame(vadRAF);try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}try{if(vadStream)vadStream.getTracks().forEach(function(t){t.stop();});}catch(e){}vadStream=null;speechSynthesis.cancel();_ttsStop();clearInterval(timerId);clearInterval(barsId);setBars(0);
@@ -3815,7 +3822,7 @@ function renderAssist(task,d,el){el.classList.remove('anim');void el.offsetWidth
  else if(task==='qa'){el.innerHTML='<div style="font-size:26px;font-weight:800">'+S(d.score,'점수 없음')+'<span style="font-size:13px;color:var(--dim)">/100</span></div>'+L(d.items).map(function(it){it=it||{};return '<div class="row" style="padding:4px 0"><span>'+S(it.name,'항목')+'</span><b>'+S(it.score,'-')+'</b></div>';}).join('')+'<div class="summary" style="margin-top:4px">'+S(d.comment,'')+'</div>';}}
 async function kmsSearch(qId,ansId){var q=(document.getElementById(qId||'kmsq').value||'').trim();var el=document.getElementById(ansId||'kmsAns');if(!q){el.innerHTML='<div class="summary">검색할 질문을 입력한 뒤 다시 눌러 주세요.</div>';return;}el.innerHTML=skel(2);
  var kp=_kbPack(q,typeof KB!=='undefined'?KB:[],ASSIST_MAX);
- try{var a=await _assistReq({task:'kms',text:q,kb:kp.kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
+ try{_kbNone(kp);var a=await _assistReq({task:'kms',text:q,kb:kp.kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
   el.innerHTML='<div class="summary"><b>답변</b> '+esc(String(a.answer))+'</div><div class="summary" style="margin-top:4px;color:var(--dim)">근거: '+esc(String(a.source||'없음'))+'</div>'+_kbNote(kp);}
  catch(e){el.innerHTML=_assistFail(e,'검색하지');}}
 

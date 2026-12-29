@@ -79,5 +79,12 @@ const big = (n, len) => Array.from({ length: n }, (_, i) => ['일반 안내 ' + 
     weird: e._kbPack('x', [null, ['a'], [1, 2]], 100),
     zero: e._kbPack('x', [['a', 'b']], -5),
   };
+  // C50 다시 봄: 지식마다 2만 자를 넘으면 보내지 않는다
+  e = env(srv); e.KB = [['긴 안내', '가'.repeat(20001)], ['또 긴 안내', '나'.repeat(20001)]];
+  e.els.kmsq = { value: '안내' }; await e.kmsSearch();
+  out.none_kms = { calls: e.F.sent.length, html: e.els.kmsAns.innerHTML };
+  e = env(srv); e.KB = [['긴 안내', '가'.repeat(20001)]];
+  e.els.sllmIn = { value: '안내' }; e.els.sllmUC = { value: 'kbqa' }; await e.sllmGen();
+  out.none_sllm = { calls: e.F.sent.length, html: e.els.sllmOut.innerHTML };
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });

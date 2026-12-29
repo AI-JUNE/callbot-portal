@@ -11,20 +11,23 @@ function cut(from, to) {
 }
 const code = cut('function chatErrText', 'function pushFeed') +
   cut('async function send(', 'function _koVoice') +
-  cut('async function voiceTurn(', 'var tpKeyBuf');
+  cut('async function voiceTurn(', 'var tpKeyBuf') +
+  cut('function startCall', 'function endCall');
 
 const prelude = `
 let messages=[],totIn=0,totOut=0,turns=0,completed=0,escalated=0,history=[],costSeries=[],curDemo='refund',callActive=false;
 let chatBusy=false,chatGen=0,voiceFails=0;const RATE_IN=0,RATE_OUT=0,USD_KRW=0,BUDGET=1000;
 const fetch=(...a)=>{F.calls++;return F.impl(...a);};
-const els={};const $=s=>s==='#trInterim'?null:(els[s]=els[s]||{textContent:'',value:'',style:{},className:''});
+const els={};const $=s=>s==='#trInterim'?null:(els[s]=els[s]||{textContent:'',value:'',style:{},className:'',classList:{add(){},remove(){}}});
+const window={SpeechRecognition:function(){}},navigator={},DEMO={refund:{open:'안녕하세요'}};function alert(){}
+let srErrRun=0,tpLogs=[],t0=0,timerId=0;const setInterval=()=>0;
 const said=[],orbs=[];function addC(r,t){said.push(t);}function addTr(r,t){said.push(t);}
 function updateAssist(){return{intent:'x',emo:{}};}function pushFeed(){}function won(){return 0;}function logLines(){}
 function speak(t,cb){}function setOrb(a,b,c){orbs.push(c);}function tpPathRender(){}function tpLog(){}
 let listens=0,ended=0;function nextListen(){listens++;}function endCall(){ended++;callActive=false;}
 `;
 const tail = `
-return {said,orbs,$,send,voiceTurn,get messages(){return messages;},set messages(v){messages=v;},set call(v){callActive=v;},
+return {said,orbs,$,send,voiceTurn,startCall,get call(){return callActive;},get messages(){return messages;},set messages(v){messages=v;},set call(v){callActive=v;},
   get busy(){return chatBusy;},bump(){chatGen++;messages=[];},get listens(){return listens;},get ended(){return ended;},
   consts:{CHAT_MAX_MSGS,CHAT_MAX_LEN,CHAT_LONG,CHAT_BIG}};`;
 
@@ -100,5 +103,23 @@ const INV = (field, reason) => ({ ok: false, error: '요청 형식이 올바르�
   e = env(bad(503, { ok: false, error: '대화 모델이 설정되지 않았습니다.', code: 'MODEL_NOT_CONFIGURED' })); e.call = true;
   await e.voiceTurn('환불'); await tick();
   out.voice_nc = { orb: e.orbs[e.orbs.length - 1], ended: e.ended };
+  // C49 다시 봄 ----------------------------------------------------------------
+  // 서버(파이썬 len)처럼 코드 포인트로 센다: 이모지 8000개(JS length 16000)는 보내고, 8001개는 막는다
+  e = env(okRes); e.$('#msg').value = '😀'.repeat(8000); await e.send(); await tick();
+  out.emoji_edge = { calls: e.F.calls, last: last(e) };
+  e = env(okRes); e.$('#msg').value = '😀'.repeat(8001); await e.send(); await tick();
+  out.emoji_big = { calls: e.F.calls, last: last(e) };
+  // 지난 이력 항목이 너무 길다는 400 은 말을 줄여도 같으니 새 대화를 안내한다. 방금 쓴 말(마지막)이면 줄이라고 한다
+  e = env(bad(400, INV('messages[0].content', '최대 8000자'))); e.messages = hist(3);
+  e.$('#msg').value = '배송'; await e.send(); await tick();
+  out.srv_old_item = { last: last(e), n: e.messages.length };
+  e = env(bad(400, INV('messages[3].content', '최대 8000자'))); e.messages = hist(3);
+  e.$('#msg').value = '배송'; await e.send(); await tick();
+  out.srv_new_item = { last: last(e) };
+  // 이력이 이미 한도면 음성 통화를 걸지 않고 알린다(인사 뒤 첫 말에서 끊기지 않게)
+  e = env(okRes); e.messages = hist(100); e.startCall();
+  out.call_full = { call: e.call, last: last(e), orb: e.orbs[e.orbs.length - 1], n: e.messages.length };
+  e = env(okRes); e.messages = hist(99); e.startCall();
+  out.call_ok = { call: e.call, last: last(e) };
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });

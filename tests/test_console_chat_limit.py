@@ -90,6 +90,25 @@ def test_voice_ends_call_once_with_reason(runs):
     assert runs["voice_nc"] == {"orb": "대화 모델 설정 필요", "ended": 1}
 
 
+def test_review_counts_code_points_like_server(runs):
+    """C49 다시 봄: 이모지 8000개는 서버가 받는다(len 8000). 화면이 JS length(16000)로 세면 막아 버린다."""
+    assert runs["emoji_edge"] == {"calls": 1, "last": "답"}
+    assert runs["emoji_big"] == {"calls": 0, "last": "[오류] " + BIG}
+    assert len("😀" * 8000) <= chat.MAX_CONTENT
+
+
+def test_review_old_item_too_long_says_start_new(runs):
+    """지난 이력 항목이 걸린 400 에 「말을 줄여」라고 하면 줄여도 같은 실패만 된다."""
+    assert runs["srv_old_item"] == {"last": "[오류] " + LONG, "n": 3}
+    assert runs["srv_new_item"]["last"] == "[오류] " + BIG
+
+
+def test_review_full_history_does_not_start_call(runs):
+    f = runs["call_full"]
+    assert f == {"call": False, "last": "[오류] " + LONG, "orb": "새 대화로 시작하세요", "n": 100}
+    assert runs["call_ok"] == {"call": True, "last": "안녕하세요"}
+
+
 class TestServerLimitShape(Base):
     """화면이 읽는 400 의 꼴(details[0].field, reason 의 「최대」)을 서버 쪽에서 고정한다."""
 

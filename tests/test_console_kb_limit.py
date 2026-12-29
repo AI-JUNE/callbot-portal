@@ -24,7 +24,8 @@ sys.path.insert(0, os.path.join(ROOT, "api"))
 import assist                                  # noqa: E402
 from test_chat_assist import call, SAME_ORIGIN, Base   # noqa: E402
 
-NOTE = "지식 301건 중 질문과 가까운 188건으로 답했습니다(한 번에 보낼 수 있는 글은 2만 자)."
+NOTE = "지식 301건 중 188건만 넣어 답했습니다(질문 낱말이 든 지식을 먼저 넣음, 한 번에 보낼 수 있는 글은 2만 자)."
+NONE = "지식이 한 건마다 2만 자를 넘어 넣을 수 있는 지식이 없습니다. 긴 지식을 나누어 등록한 뒤 다시 눌러 주세요."
 
 
 @pytest.fixture(scope="module")
@@ -78,6 +79,20 @@ def test_pack_edges(runs):
     assert p["notList"] == {"kb": "", "used": 0, "total": 0}
     assert p["weird"]["used"] == 3
     assert p["zero"] == {"kb": "", "used": 0, "total": 1}
+
+
+def test_review_note_does_not_claim_all_are_close(runs):
+    """C50 다시 봄: 188건 대부분은 질문 낱말이 없는 지식이라 「질문과 가까운 188건」은 사실이 아니었다."""
+    assert "질문과 가까운" not in runs["big"]["html"]
+    assert NOTE in runs["big"]["html"]
+
+
+def test_review_no_fitting_entry_is_not_sent(runs):
+    """지식마다 2만 자를 넘으면 지식 없이 답하게 보내지 않고, 다시 누르라고도 하지 않는다."""
+    for k in ("none_kms", "none_sllm"):
+        o = runs[k]
+        assert o["calls"] == 0, k
+        assert NONE in o["html"] and "잠시 뒤 다시 눌러 주세요" not in o["html"], k
 
 
 class TestAssistLimitShape(Base):
