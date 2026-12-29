@@ -79,6 +79,25 @@ const ALL = '반품 환불 상담 확인 택배 안내입니다';
   await e.runBatch();
   out.none = { toast: e.toasts[e.toasts.length - 1], btn: e.el('batchBtn').disabled };
 
+  // C43: 대화 모델 키 없음(503 MODEL_NOT_CONFIGURED) — 「잠시 뒤 다시」 대신 설정을 요청하라고 적는다
+  const NC = { ok: false, error: '대화 모델이 설정되지 않아 지금은 봇 답을 만들 수 없습니다. 운영 관리자에게 대화 모델 설정을 요청해 주세요.', code: 'MODEL_NOT_CONFIGURED', status: 503 };
+  e = env(async () => ({ ok: false, status: 503, json: async () => NC }));
+  e.el('batchBody');
+  await e.runBatch();
+  out.not_configured = { toast: e.toasts[e.toasts.length - 1], body: e.el('batchBody').innerHTML };
+  // 키 없음과 끊김이 섞이면 예전처럼 다시 실행하라고 한다
+  let q = 0;
+  e = env(async () => { q++; if (q === 1) throw new TypeError('Failed to fetch'); return { ok: false, status: 503, json: async () => NC }; });
+  e.el('batchBody');
+  await e.runBatch();
+  out.not_configured_mixed = { toast: e.toasts[e.toasts.length - 1], body: e.el('batchBody').innerHTML };
+  // 일부는 통과, 나머지는 키 없음
+  q = 0;
+  e = env(async () => { q++; if (q === 1) return okJ({ reply: ALL }); return { ok: false, status: 503, json: async () => NC }; });
+  e.el('batchBody');
+  await e.runBatch();
+  out.not_configured_part = { toast: e.toasts[e.toasts.length - 1] };
+
   // 200 인데 JSON 아닌 답
   e = env(async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('x'); } }));
   e.el('batchBody');

@@ -2693,12 +2693,12 @@ async function runBatch(){var btn=document.getElementById('batchBtn'),el=documen
  _batchBusy=true;
  if(btn){btn.disabled=true;btn.textContent='실행 중…';}el.innerHTML='<tr><td colspan="5" style="color:var(--dim)">배치 실행 중…</td></tr>';
  /* C15: 통과 수는 rows 의 ok 로 센다(봇 답에 「통과」 글자가 있어도 실패는 실패). 답을 못 받은 건(연결 끊김, 서버 오류, 429, JSON 아닌 답, 빈 답)은 「확인 못 함」으로 실패와 나눈다 */
- var out=[],rows=[];try{for(var i=0;i<cases.length;i++){var c=cases[i],reply='',ok=false,err='',unk=false;
+ var out=[],rows=[],ncN=0;try{for(var i=0;i<cases.length;i++){var c=cases[i],reply='',ok=false,err='',unk=false;
   var full='',r=null,d=null;
   try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:c[0]}],phone:'01012345678',scenario:scn})});}catch(e){r=null;}
   if(r){try{d=await r.json();}catch(e){d=null;}}
   if(!r){unk=true;err='서버에 연결하지 못했습니다.';}
-  else if(!r.ok||!d||d.error){unk=true;var m=d&&d.error;if(m&&typeof m==='object')m=m.message||'';err=(typeof m==='string'&&m)?m:(r.status===429?'요청이 많아 잠시 막혔습니다.':(r.ok?'응답 형식이 올바르지 않습니다.':'응답을 받지 못했습니다(상태 '+r.status+').'));}
+  else if(!r.ok||!d||d.error){unk=true;if(d&&d.code==='MODEL_NOT_CONFIGURED')ncN++;var m=d&&d.error;if(m&&typeof m==='object')m=m.message||'';err=(typeof m==='string'&&m)?m:(r.status===429?'요청이 많아 잠시 막혔습니다.':(r.ok?'응답 형식이 올바르지 않습니다.':'응답을 받지 못했습니다(상태 '+r.status+').'));}
   else{full=(typeof d.reply==='string')?d.reply:'';if(!full.trim()){unk=true;err='봇 답이 비어 있습니다.';full='';}else{reply=full.slice(0,60);ok=(!c[1]||full.indexOf(c[1])>=0);}}
   var soft=c[3]||'',softMiss=!!(soft&&!err&&full.indexOf(soft)<0);
   var lab=ok?'통과':(unk?'확인 못 함':'실패');
@@ -2710,11 +2710,13 @@ async function runBatch(){var btn=document.getElementById('batchBtn'),el=documen
   toast('배치 테스트가 '+rows.length+'/'+cases.length+'건에서 멈췄습니다. 다시 실행해 주세요.');return;}
  finally{_batchBusy=false;if(btn){btn.disabled=false;btn.textContent='배치 실행';}}
  var pass=rows.filter(function(x){return x.ok;}).length,unkN=rows.filter(function(x){return x.unk;}).length,failN=rows.length-pass-unkN;
- el.innerHTML=out.join('')+(unkN?'<tr><td colspan="5" style="color:var(--dim)">답을 받지 못한 '+unkN+'건은 판정하지 않았습니다. 잠시 뒤 배치를 다시 실행해 주세요.</td></tr>':'');
- _batchLast={scn:scn,pass:pass,fail:failN,unk:unkN,total:cases.length,at:new Date()};_bvBatchLine();try{_bcCur.results=rows;}catch(e){}
+ /* C43: 대화 모델이 설정되지 않아 못 받은 건은 다시 실행해도 같으니 「잠시 뒤 다시」 대신 설정을 요청하라고 적는다 */
+ el.innerHTML=out.join('')+(unkN?'<tr><td colspan="5" style="color:var(--dim)">답을 받지 못한 '+unkN+'건은 판정하지 않았습니다. '+(ncN===unkN?'대화 모델이 설정되지 않았습니다. 운영 관리자에게 대화 모델 설정을 요청해 주세요.':'잠시 뒤 배치를 다시 실행해 주세요.')+'</td></tr>':'');
+ _batchLast={scn:scn,pass:pass,fail:failN,unk:unkN,nc:(unkN&&ncN===unkN),total:cases.length,at:new Date()};_bvBatchLine();try{_bcCur.results=rows;}catch(e){}
  toast(_batchMsg(_batchLast));}
 /* C15: 배치 결과 한 줄(알림·검증 패널 공용) */
-function _batchMsg(b){if(b.unk&&b.unk===b.total)return '배치 테스트, 답을 하나도 받지 못했습니다('+b.total+'건 확인 못 함). 잠시 뒤 다시 실행해 주세요.';
+function _batchMsg(b){if(b.nc)return '배치 테스트, 대화 모델이 설정되지 않아 '+b.unk+'건을 판정하지 못했습니다'+(b.unk<b.total?'('+b.pass+'/'+b.total+' 통과'+(b.fail?', 실패 '+b.fail+'건':'')+')':'')+'. 운영 관리자에게 대화 모델 설정을 요청해 주세요.';
+ if(b.unk&&b.unk===b.total)return '배치 테스트, 답을 하나도 받지 못했습니다('+b.total+'건 확인 못 함). 잠시 뒤 다시 실행해 주세요.';
  return '배치 테스트 '+b.pass+'/'+b.total+' 통과'+(b.fail?', 실패 '+b.fail+'건':'')+(b.unk?', 확인 못 함 '+b.unk+'건(답을 받지 못함, 다시 실행해 주세요)':'');}
 /* C15: 파일 이름 날짜는 한국 날짜(UTC 로 쓰면 오전 9시 전에는 어제가 된다) */
 function _kstDate(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10);}

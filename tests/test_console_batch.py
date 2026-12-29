@@ -62,6 +62,24 @@ def test_all_unreachable_says_nothing_received(runs):
     assert runs["none"]["btn"] is False
 
 
+def test_model_not_configured_says_so_not_retry(runs):
+    """C43: 503 MODEL_NOT_CONFIGURED 만으로 못 받았으면 「잠시 뒤 다시」 대신 설정을 요청하라고 적는다."""
+    o = runs["not_configured"]
+    assert o["toast"] == ("배치 테스트, 대화 모델이 설정되지 않아 5건을 판정하지 못했습니다. "
+                          "운영 관리자에게 대화 모델 설정을 요청해 주세요.")
+    assert "다시 실행해 주세요" not in o["toast"] and "다시 실행해 주세요" not in o["body"]
+    assert "답을 받지 못한 5건은 판정하지 않았습니다. 대화 모델이 설정되지 않았습니다." in o["body"]
+    assert runs["not_configured_part"]["toast"] == (
+        "배치 테스트, 대화 모델이 설정되지 않아 4건을 판정하지 못했습니다(1/5 통과). "
+        "운영 관리자에게 대화 모델 설정을 요청해 주세요.")
+
+
+def test_model_not_configured_mixed_with_network_still_says_retry(runs):
+    o = runs["not_configured_mixed"]
+    assert o["toast"] == "배치 테스트, 답을 하나도 받지 못했습니다(5건 확인 못 함). 잠시 뒤 다시 실행해 주세요."
+    assert "잠시 뒤 배치를 다시 실행해 주세요" in o["body"]
+
+
 def test_button_comes_back(runs):
     assert runs["mixed"]["btn"] == {"d": False, "t": "배치 실행"}
 
