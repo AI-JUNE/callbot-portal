@@ -67,6 +67,16 @@ def test_late_speech_end_does_not_open_second_listen(runs):
     assert runs["late_speak_end"]["next"] == 0
 
 
+def test_call_started_during_text_reply_resumes(runs):
+    # 글 답을 기다리는 사이 건 통화의 첫 말은 버려진다. 예전에는 그 뒤 아무도 다시 듣지 않아 통화가 멈췄다.
+    t = runs["text_then_call"]
+    assert t["next_before"] == 0 and t["next_after_reply"] == 0   # 글 답을 읽는 동안은 듣지 않음
+    assert t["next_after_speak"] == 1
+    assert t["chat"] == ["me:영수증 주세요", "bot:메일로 보내 드렸습니다"]
+    assert runs["text_fail_then_call"]["next"] == 1
+    assert runs["text_only"]["next"] == 0
+
+
 def test_normal_paths_unchanged(runs):
     n = runs["normal"]
     assert n["speaks"] == ["주문번호를 알려 주세요"] and n["next"] == 1

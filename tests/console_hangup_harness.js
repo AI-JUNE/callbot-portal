@@ -9,11 +9,12 @@ function slice(from, to) {
   if (a < 0 || b < 0) throw new Error('구간을 찾지 못함: ' + from);
   return h.slice(a, b) + '\n';
 }
-const code = slice('function listen(){', 'var tpKeyBuf') + slice('/* ===== VAD 실시간 정밀 인식', '/* ===== SLA 준수 모니터');
+const code = slice('async function send(', 'function _koVoice') + slice('function listen(){', 'var tpKeyBuf') + slice('/* ===== VAD 실시간 정밀 인식', '/* ===== SLA 준수 모니터');
 
 const prelude = `
 const LANG='ko';let callActive=false,voiceFails=0,chatBusy=false,recog=null,finalText='',lastInterim='',barsId=0,totIn=0,totOut=0;
-function $(){return {remove:function(){},textContent:''};}
+const els={};function $(s){return els[s]=els[s]||{remove:function(){},textContent:'',value:'',style:{}};}const BUDGET=1000;
+function addC(r,t){S.chat.push(r+':'+t);}
 var document={getElementById:function(){return {checked:true};}};
 var window={MediaRecorder:S.MR,AudioContext:S.AC};if(S.SR)window.webkitSpeechRecognition=S.SR;
 var navigator={mediaDevices:{getUserMedia:function(){return Promise.resolve({getTracks:function(){return [];}});}}};
@@ -34,7 +35,7 @@ function endCall(){S.ended++;callActive=false;}
 const after = `
 function nextListen(){S.next++;}
 return {
-  listen:listen, voiceTurn:voiceTurn, quickSay:quickSay, rec:recordUtterance, post:_sttPost,
+  send:function(t){$('#msg').value=t;return send();}, listen:listen, voiceTurn:voiceTurn, quickSay:quickSay, rec:recordUtterance, post:_sttPost,
   start:function(){callActive=true;if(typeof callSeq!=='undefined')callSeq++;},
   hang:function(){callActive=false;try{recog&&recog.stop();}catch(e){}try{if(vadRec&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}},
   busy:function(){return chatBusy;}, fails:function(){return voiceFails;}, active:function(){return callActive;}
@@ -43,7 +44,7 @@ return {
 const tick = () => new Promise(r => setImmediate(r));
 function make(opts) {
   const S = Object.assign({ now: 0, raf: null, sttPosts: 0, fetchQ: [], apiCalls: [], apiQ: [], speaks: [], speakCb: null,
-    tr: [], orb: null, toasts: [], ended: 0, next: 0, recs: [] }, opts);
+    tr: [], chat: [], orb: null, toasts: [], ended: 0, next: 0, recs: [] }, opts);
   S.MR = function () { const me = this; me.state = 'inactive'; me.mimeType = 'audio/webm'; S.recs.push(me);
     me.start = function () { me.state = 'recording'; };
     me.stop = function () { me.state = 'inactive'; if (me.ondataavailable) me.ondataavailable({ data: { size: 3 } }); if (me.onstop) me.onstop(); }; };
@@ -114,6 +115,20 @@ async function main() {
   m.f.start(); m.f.voiceTurn('환불해 주세요'); m.S.apiQ[0].res({ reply: '주문번호를 알려 주세요' }); await tick(); await tick();
   m.f.hang(); m.f.start(); m.S.speakCb();
   out.late_speak_end = view(m.S);
+  // 11) 글 대화의 답을 기다리는 사이 음성 통화를 걸어 첫 말이 버려짐 → 글 답을 다 읽은 뒤 그 통화를 다시 들음
+  m = make({});
+  m.f.send('영수증 주세요'); m.f.start(); m.f.voiceTurn('배송 문의요'); const before = m.S.next;
+  m.S.apiQ[0].res({ reply: '메일로 보내 드렸습니다', usage: {} }); await tick(); await tick();
+  out.text_then_call = { next_before: before, next_after_reply: m.S.next, speaks: m.S.speaks.slice(), chat: m.S.chat.slice() };
+  m.S.speakCb(); out.text_then_call.next_after_speak = m.S.next;
+  // 11-1) 글 답이 실패해도 그 통화를 다시 들음
+  m = make({});
+  m.f.send('영수증 주세요'); m.f.start(); m.f.voiceTurn('배송 문의요'); m.S.apiQ[0].rej(new Error('응답이 없습니다.')); await tick(); await tick();
+  out.text_fail_then_call = { next: m.S.next, chat: m.S.chat };
+  // 11-2) 통화 없이 글 대화만: 다시 듣기를 열지 않음
+  m = make({});
+  m.f.send('영수증 주세요'); m.S.apiQ[0].res({ reply: '메일로 보내 드렸습니다', usage: {} }); await tick(); await tick(); m.S.speakCb();
+  out.text_only = { next: m.S.next, speaks: m.S.speaks };
   process.stdout.write(JSON.stringify(out));
 }
 main().catch(function (e) { process.stderr.write(String(e && e.stack || e)); process.exit(1); });

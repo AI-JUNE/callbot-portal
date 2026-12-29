@@ -1818,9 +1818,10 @@ function logLines(log){(log||[]).forEach(e=>{let cls='',txt='';if(e.turn==='tool
   const d=document.createElement('div');d.className='lg';d.innerHTML='<span class="'+cls+'">'+txt.replace(/</g,'&lt;')+'</span>';if($('#log'))$('#log').insertBefore(d,$('#log').firstChild);});}
 function addC(role,t){const d=document.createElement('div');d.className='msg '+(role==='me'?'me2':'bot2');d.textContent=t;$('#chat').appendChild(d);$('#chat').scrollTop=$('#chat').scrollHeight;}
 async function send(){const i=$('#msg');const text=i.value.trim();if(!text||chatBusy)return;chatBusy=true;i.value='';addC('me',text);
-  try{const st=await api(text);chatBusy=false;if(!st)return;addC('bot',st.reply);speak(st.reply);$('#tturn').textContent='in '+st.usage.input+' / out '+st.usage.output;
+  /* C52: 글 답을 기다리는 사이 건 음성 통화의 말이 버려졌으면, 답이 온 뒤 그 통화를 다시 듣는다 */
+  try{const st=await api(text);chatBusy=false;if(!st){_turnResume();return;}addC('bot',st.reply);speak(st.reply,_turnResume);$('#tturn').textContent='in '+st.usage.input+' / out '+st.usage.output;
     $('#tbudtxt').textContent=(totIn+totOut)+' / '+BUDGET;$('#tbar').style.width=Math.min(100,100*(totIn+totOut)/BUDGET)+'%';
-    if(st.transferred)addC('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;addC('bot','[오류] '+e.message+(e.noRetry?'':' 같은 말을 다시 보내 주세요.'));if(!i.value)i.value=text;}}
+    if(st.transferred)addC('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;_turnResume();addC('bot','[오류] '+e.message+(e.noRetry?'':' 같은 말을 다시 보내 주세요.'));if(!i.value)i.value=text;}}
 function _koVoice(){var vs=speechSynthesis.getVoices();return vs.find(v=>/Google/i.test(v.name)&&/ko/i.test(v.lang))||vs.find(v=>/ko-KR/i.test(v.lang))||vs.find(v=>/Korean|한국/i.test(v.name))||null;}
 function _brSpeak(t,cb){try{var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';var v=_koVoice();if(v)u.voice=v;u.rate=1.0;u.pitch=1.05;u.onend=function(){cb&&cb();};u.onerror=function(ev){var er=ev&&ev.error;if(er==='interrupted'||er==='canceled')return;cb&&cb();};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){cb&&cb();}}
 /* C45: 서버 음성이 실패하면 onerror 와 play() 거절이 둘 다 와서 브라우저 음성을 두 번 틀고(뒤의 cancel 이 앞을 끊음),
