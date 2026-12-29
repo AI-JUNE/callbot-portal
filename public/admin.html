@@ -2459,7 +2459,7 @@ function updateActive(){var n=1;if(typeof monState!=='undefined'&&monState){n=mo
    B137: 알림 상대시각 실시간화(_notiAgo, 세션 기준 경과분) + 명령 팔레트 최근 이동 3개(cb_recent) */
 var _notiBorn={};
 function _notiAgo(key,initMin){if(!_notiBorn[key])_notiBorn[key]=Date.now()-initMin*60000;var m=Math.floor((Date.now()-_notiBorn[key])/60000);return m<1?'방금':(m<60?m+'분 전':Math.floor(m/60)+'시간 전');}
-function _notiItems(){var items=[];var wait=(typeof monState!=='undefined'&&monState)?monState.filter(function(r){return r.st==='대기';}).length:1;if(wait>0)items.push(['대기 콜 '+wait+'건 발생',_notiAgo('wait',0),'monitor']);
+function _notiItems(){var items=[];var wait=(typeof monState!=='undefined'&&monState)?monState.filter(function(r){return r.st==='대기';}).length:1;if(wait>0)items.push(['대기 콜 '+wait+'건(운영 현황 시연 표)',_notiAgo('wait',0),'monitor']);/* C41 다시 봄: 시연 통화 수를 실제 대기처럼 알리지 않는다 */
  if(typeof DAYS!=='undefined'){var d=DAYS[0],rate=Math.round((d.inRes[0]+d.inRes[1])/d.inTot*100);items.push(['봇 처리율 '+rate+'%, 목표 75%',_notiAgo('rate',5),'report']);}
  var rev=(typeof KDOCS!=='undefined')?KDOCS.filter(function(x){return x.st==='감수중';}).length:0;if(rev>0)items.push(['지식 감수 대기 '+rev+'건',_notiAgo('kms',22),'kms']);
  if(typeof RAG!=='undefined'&&RAG.recall<95)items.push(['RAG 재현율 '+RAG.recall+'%(샘플 수치, 측정 아님)',_notiAgo('rag',60),'rag']);/* C33: 샘플 값으로 「재색인 권장」을 띄우지 않는다 */

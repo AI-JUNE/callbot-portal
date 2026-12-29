@@ -61,3 +61,11 @@ def test_labels_say_demo_not_live():
     assert "개인정보 자동 마스킹, 2.5초 갱신" not in sec
     assert sec.count("시연 데이터(실제 통화 아님)") == 2
     assert '<div class="v" id="mIn">214</div><div class="s">샘플</div>' in sec
+
+
+def test_bell_wait_count_says_demo():
+    """C41 다시 봄: 종 알림의 대기 콜 수도 시연 표에서 센 값이라 그렇게 적는다."""
+    s = _src()
+    line = s[s.index("function _notiItems("):s.index("\n", s.index("function _notiItems("))]
+    assert "건 발생'" not in line
+    assert "(운영 현황 시연 표)" in line
