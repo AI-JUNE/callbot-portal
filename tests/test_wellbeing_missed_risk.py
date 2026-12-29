@@ -71,6 +71,34 @@ CASES = [
     ("pain", "가슴은 안 아파요", L),
 ]
 
+# C38 다시 봄(12-29): 처음 보는 눈으로 새로 쓴 말. 등급은 작업자가 붙인 정답이며 사람 검수 전이다
+# (고치기 전에 먼저 적고 쟀다: 고치기 전 이 표 23개 중 14개 틀림(위험 6개가 low) → 고친 뒤 0개).
+CASES_REVIEW = [
+    ("pain", "숨이 잘 안 쉬어져요", H),
+    ("pain", "일어나질 못해요", H),
+    ("pain", "다리에 힘이 없어서 못 걸어요", H),
+    ("pain", "걸을 수가 없어요", H),
+    ("pain", "숨쉬기가 어려워요", H),
+    ("meal", "통 먹질 못해요", H),
+    ("meal", "아침 점심은 안 먹었어요", H),       # 두 끼 → 그대로 high
+    ("meal", "밥은 안 먹어요", H),
+    ("meal", "아침도 안 먹고 점심도 안 먹었어요", H),
+    ("mood", "살고싶지않아", H),
+    ("meal", "아침은 안 먹고 점심 저녁은 잘 먹어요", M),
+    ("meal", "아침만 안 먹어요", M),
+    ("sleep", "잠을 자질 못해요", M),
+    ("meal", "고기는 안 먹어요 밥은 잘 먹어요", L),
+    ("meal", "커피는 안 먹어요", L),
+    ("meal", "안 먹은 끼니 없어요", L),
+    ("meal", "약 먹고 밥도 잘 먹었어요", L),
+    ("mood", "아들한테 전화를 못 걸어서 서운하지만 괜찮아요", L),
+    ("pain", "못 걷지는 않아요 괜찮아요", L),
+    ("pain", "걸을 수는 있어요 괜찮아요", L),
+    ("pain", "가슴이 아프진 않아요", L),
+    ("sleep", "푹 잤어요 밤새 한 번도 안 깼어요", L),
+    ("pain", "아픈 데 없어요 손주가 넘어져서 걱정이에요", M),   # 넘어짐은 누가 넘어졌든 담당자가 한 번 본다(C38 규칙)
+]
+
 
 def risk(key, text):
     a = dict(w.PROFILES["ok"])
@@ -86,8 +114,27 @@ class TestMissedRisk(unittest.TestCase):
 
     def test_never_lower_than_truth_on_high(self):
         """위험(high) 답이 낮게 나오는 것이 가장 나쁘다 — 따로 센다."""
-        missed = [(k, t) for k, t, want in CASES if want == H and risk(k, t) != H]
+        missed = [(k, t) for k, t, want in CASES + CASES_REVIEW if want == H and risk(k, t) != H]
         self.assertEqual(missed, [])
+
+    def test_review_table(self):
+        """C38 다시 봄 표 — 한 끼 거름은 mid, 끼니가 아닌 음식은 가림, 붙여 쓴 「~질 못」은 위험."""
+        for key, text, want in CASES_REVIEW:
+            with self.subTest(key=key, text=text):
+                self.assertEqual(risk(key, text), want)
+
+    def test_one_meal_is_not_starving_flag(self):
+        a = dict(w.PROFILES["ok"], meal="아침은 안 먹었어요")
+        r = w.score_answers(a)
+        self.assertNotIn("starving", r["flags"])
+        self.assertEqual(r["dimensions"]["meal"]["score"], 2)
+        a = dict(w.PROFILES["ok"], pain="다리에 힘이 없어서 못 걸어요")
+        self.assertIn("immobile", w.score_answers(a)["flags"])
+
+    def test_judge_text_keeps_length(self):
+        """가림과 한 끼 바꿈은 글 길이를 바꾸지 않는다(다른 낱말을 새로 만들지 않게)."""
+        for s in ("아침은 안 먹고 점심 저녁은 잘 먹어요", "커피는 안 먹어요", "점심만 안 먹어"):
+            self.assertEqual(len(w.judge_text(s)), len(s))
 
     def test_existing_profiles_unchanged(self):
         self.assertEqual(w.score_answers(w.PROFILES["ok"])["risk_level"], L)
