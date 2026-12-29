@@ -98,6 +98,57 @@ def test_rank_escapes_titles_and_handles_odd_input():
     assert "/0" not in html and "낱말 0/1" in html
 
 
+def test_topk_is_bounded():
+    """C33 다시 봄: 직접 친 -3 은 「Top--3」과 끝 3개가 빠진 목록, 큰 값은 상한 없음이었다."""
+    kb = [["문서 %d" % i, "환불"] for i in range(30)]
+    html = _rank("환불", kb, -3)
+    assert "Top--" not in html and "Top-1 " in html and len(_rows(html)) == 1
+    html = _rank("환불", kb, 999)
+    assert "Top-20 " in html and len(_rows(html)) == 20
+    html = _rank("환불", kb, "abc")
+    assert "Top-5 " in html and len(_rows(html)) == 5
+
+
+def _js_line(start):
+    return _line(_src(), start)
+
+
+def test_rule_keyword_and_reason_names_are_escaped():
+    """C34 다시 봄: 직접 친 경보 키워드와 사유명·대분류가 이스케이프 없이 표에 들어가 태그가 돌았다."""
+    s = _src()
+    code = (_js_line("function _kbEsc(") + _js_line("function _ruleMatch(")
+            + _js_line("function renderRules(")
+            + s[s.index("function renderReason("):s.index("function reasonToggle(")])
+    js = r"""
+const els={ruleBody:{innerHTML:''},reasonBody:{innerHTML:''},reasonQ:{value:''}};
+const document={getElementById:(i)=>els[i]||null,querySelectorAll:()=>[]};
+var ALERT_RULES=[{kw:'<img src=x onerror="alert(1)">',lv:'경고',on:true}];
+var REASONS=[{code:'R-1001',cat:'<b>대</b>',name:'<script>x</script>',type:'인바운드',cnt:0,on:true}];
+""" + code + r"""
+renderRules();renderReason();
+process.stdout.write(JSON.stringify({r:els.ruleBody.innerHTML,s:els.reasonBody.innerHTML}));
+"""
+    out = _node(js)
+    assert "<img" not in out["r"] and "&lt;img" in out["r"]
+    assert "<script>" not in out["s"] and "&lt;script&gt;" in out["s"] and "&lt;b&gt;대" in out["s"]
+
+
+def test_version_list_survives_non_array_storage():
+    """C34 다시 봄: 저장된 버전 값이 배열이 아니면(문자열 등) 목록을 그리다 예외로 멈췄다."""
+    s = _src()
+    code = _js_line("function _scnKey(") + s[s.index("function scnVersions("):s.index("function scnDiffOpen(")]
+    for stored in ('"abc"', '{"a":1}', '[1,null,"x"]', 'null'):
+        js = r"""
+var toasts=[];function toast(m){toasts.push(m);}var LANG='ko',curScn='refund';
+const localStorage={getItem:()=>%s,setItem:()=>{}};
+function prompt(){return null;}
+""" % json.dumps(stored) + code + r"""
+scnVersions();
+process.stdout.write(JSON.stringify(toasts));
+"""
+        assert _node(js) == ["저장된 버전이 없습니다"], stored
+
+
 def test_cards_and_status_say_sample():
     s = _src()
     row = _line(s, '<div class="kpis k4" style="margin:14px 18px 0"><div class="kpi"><div class="l">색인 문서')
