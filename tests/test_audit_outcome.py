@@ -582,6 +582,13 @@ class TestOverSocket(Base):
         seq.append(("미보관 조회", st, 404))
         for label, got, want in seq:
             self.assertEqual(got, want, label)
+        # 감사 기록은 서버 스레드가 응답을 보낸 **뒤** 적는다(`_send` 가 상태를 돌려준 뒤
+        # `_outcome`). 손님은 응답을 받자마자 이 줄에 오므로 마지막 한 줄이 아직 없을 수
+        # 있다(12-29 전체 시험에서 1회 재현). 4줄이 될 때까지 최대 3초 기다린다 — 기대값은 그대로.
+        import time as _t
+        end = _t.time() + 3
+        while len(_audit.recent(20)) < 4 and _t.time() < end:
+            _t.sleep(0.02)
         rows = [(x["result"], x["status"]) for x in _audit.recent(20)]
         self.assertEqual(rows, [("allow", 200), ("error", 501),
                                 ("deny", 400), ("deny", 404)], rows)
