@@ -1,9 +1,10 @@
-// 확인용: 과제 표에서 C5, C8, C11 줄의 상태 칸만 보여 준다(읽기만)
 const fs = require('fs');
-const lines = fs.readFileSync(process.argv[2], 'utf8').split('\n');
-for (const l of lines) {
-  const m = /^\| (C5|C8|C11) \|/.exec(l);
-  if (!m) continue;
-  const cells = l.split(' | ');
-  console.log(m[1], '=>', cells[3]);
+const t = fs.readFileSync('D:/Desktop/GOWON/Dev/_자동개발/prompts/_전서비스과제_1224.md', 'utf8').split('\n');
+const start = t.findIndex(l => l.startsWith('## callbot-night-auto-dev'));
+const end = t.findIndex((l, i) => i > start && l.startsWith('## '));
+for (let i = start; i < end; i++) {
+  const l = t[i];
+  if (!l.startsWith('|')) { console.log(i + 1, l.slice(0, 300)); continue; }
+  const cells = l.split('|').map(s => s.trim());
+  console.log(i + 1, cells.slice(1, 3).map(s => s.slice(0, 60)).join(' | '), ' || ', cells.slice(-3).map(s => s.slice(0, 120)).join(' | '));
 }
