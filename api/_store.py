@@ -448,9 +448,10 @@ class Store(object):
         """스위치가 켜져 있고 오늘 아직 안 했으면 180일 지난 접수와 그 이력을 한 묶음으로 지운다.
 
         지우기 전 가장 큰 번호를 `meta.ticket_num_floor` 에 남겨, 다 지워져도 새 접수가
-        옛 번호를 다시 쓰지 않게 한다(`ticket_max`). 지운 뒤 `_ticket_listeners` 에
-        지운 번호를 알려 메모리 목록에서도 뺀다(`_ticket_listener`).
-        반환 {"enabled", "deleted", "skipped"(off|today|error|""), "at"}. 예외를 내지 않는다.
+        옛 번호를 다시 쓰지 않게 한다(`ticket_max`). 지운 뒤 `_ticket_listener` 에
+        지운 번호를 알려 메모리 목록에서도 뺀다. 접수 줄 없이 남은 180일 지난 이력도 지운다.
+        반환 {"enabled", "deleted"(지운 접수 수), "skipped"(off|today|error|""), "at"}, 지운 날에는
+        "history_orphans"(접수 줄 없이 지운 이력 수)도. 예외를 내지 않는다.
         """
         if not ticket_purge_enabled():
             return {"enabled": False, "deleted": 0, "skipped": "off", "at": None}
@@ -479,6 +480,12 @@ class Store(object):
                         c.execute("DELETE FROM ticket_history WHERE ticket IN"
                                   " (SELECT id FROM tickets WHERE " + _TICKET_WHERE + ")", (cut, t))
                         c.execute("DELETE FROM tickets WHERE " + _TICKET_WHERE, (cut, t))
+                    # C48 다시 봄: 접수 저장이 실패하고 상태 바뀜만 저장되면 접수 줄 없는 이력이 남는다.
+                    # 그 이력은 이력 시각으로 같은 기준(180일 넘음, 앞날·0·숫자 아님은 남김)을 본다.
+                    # 남아 있는 접수의 이력은 이력 시각이 오래돼도 건드리지 않는다.
+                    orphans = c.execute(
+                        "DELETE FROM ticket_history WHERE ticket NOT IN (SELECT id FROM tickets WHERE id IS NOT NULL) AND "
+                        + _TICKET_WHERE, (cut, t)).rowcount
                     c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, ?)", (TICKET_PURGE_AT, repr(t)))
                     c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, ?)",
                               (TICKET_PURGE_DELETED, str(len(ids))))
@@ -500,7 +507,8 @@ class Store(object):
                 fn(list(ids), cut)
             except Exception as e:
                 self._note(e)
-        return {"enabled": True, "deleted": len(ids), "skipped": "", "at": t}
+        return {"enabled": True, "deleted": len(ids), "skipped": "", "at": t,
+                "history_orphans": int(orphans)}
 
     def ticket_purge_status(self, now=None):
         """/api/health 용 — 켜짐·꺼짐과 지울 대상 건수만."""

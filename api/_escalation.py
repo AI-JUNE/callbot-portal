@@ -269,7 +269,8 @@ class EscalationQueue:
         self.last_error = ""        # 마지막 실패 사유(예외 타입명 등, 원문 아님)
         self.expired = 0            # 만료로 이탈 처리한 미처리 티켓 수
         # 시험·자가점검이 `QUEUE.__init__()` 으로 큐를 비울 때 메모리 저장소의 티켓도
-        # 함께 비운다. 파일 저장소는 `clear_memory` 가 거절한다(지우는 길이 없다).
+        # 함께 비운다. 파일 저장소는 `clear_memory` 가 거절한다(파일에서 지우는 길은
+        # 180일 지난 접수를 지우는 `tickets_purge` 하나뿐이며 기본 꺼짐, C48).
         if self._persisted():
             self._safe_store(_store.STORE.clear_memory, ("tickets", "ticket_history"))
         self._hydrated = False      # 저장소의 티켓을 큐로 한 번 다시 읽었는가(C9)
