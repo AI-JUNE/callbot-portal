@@ -1575,17 +1575,34 @@ async function _assistReq(body,need){var r=null,j=null;
  try{r=await fetch('/api/assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw new Error('서버에 연결하지 못했습니다.');}
  try{j=await r.json();}catch(e){j=null;}
  if(j&&j.code==='MODEL_NOT_CONFIGURED'){var nc=new Error(typeof j.error==='string'&&j.error?j.error:'대화 모델이 설정되지 않았습니다.');nc.noRetry=true;throw nc;}
+  /* C50: 글이 2만 자를 넘은 400 은 다시 눌러도 같으므로 줄이라고 알린다 */
+  var d0=j&&Array.isArray(j.details)&&j.details[0];
+  if(r.status===400&&d0&&(d0.field==='text'||d0.field==='kb')&&/최대/.test(String(d0.reason||''))){var tl=new Error(d0.field==='text'?'보낸 글이 2만 자를 넘습니다. 2만 자 아래로 줄여 다시 눌러 주세요.':'지식 내용이 2만 자를 넘어 보내지 못했습니다. 지식 목록을 줄여 다시 눌러 주세요.');tl.noRetry=true;throw tl;}
  if(!r.ok||!j||j.error){var m=j&&j.error;if(m&&typeof m==='object')m=m.message||'';if(typeof m==='string'&&m)throw new Error(m);throw new Error(r.status===429?'요청이 많아 잠시 막혔습니다.':(r.ok?'응답 형식이 올바르지 않습니다.':'응답을 받지 못했습니다(상태 '+r.status+').'));}
  var d=j.result;if(!d||typeof d!=='object'||Array.isArray(d)||Object.prototype.hasOwnProperty.call(d,'raw'))throw new Error('AI 답의 형식이 올바르지 않습니다.');
  if(need&&!need.some(function(k){return _aHas(d[k]);}))throw new Error('AI 답이 비어 있습니다.');
  return d;}
 function _assistFail(e,what,noInput){if(e&&e.noRetry)return '<div class="summary">[오류] '+esc(what)+' 못했습니다. '+esc(e.message||'')+'</div>';return '<div class="summary">[오류] '+esc(what)+' 못했습니다. '+esc(e&&e.message||'')+(noInput?' ':' 입력한 글은 그대로 있으니 ')+'잠시 뒤 다시 눌러 주세요.</div>';}
 var ASSIST_NEED={summary:['summary','points'],ta:['intent','emotion','keywords'],qa:['score','items'],kms:['answer']};
+/* C50: /api/assist 는 text, kb 를 2만 자(api/assist.py max_len)까지만 받는다. 예전에는 지식 목록 전체를 kb 로 보내
+   FAQ 파일을 올려 2만 자를 넘으면 지식 검색과 답변 생성이 매번 400 이었고 「잠시 뒤 다시 눌러 주세요」만 되풀이됐다.
+   넘으면 질문 낱말이 든 지식부터(질문 칸 우선) 한도 안에서 고르고, 고른 건수를 화면에 적는다. 목록 순서는 그대로 둔다. */
+var ASSIST_MAX=20000;
+function _kbPack(q,list,budget){list=Array.isArray(list)?list:[];budget=Math.max(0,budget|0);
+ var lines=list.map(function(k){return String(k&&k[0]!=null?k[0]:'')+': '+String(k&&k[1]!=null?k[1]:'');}),all=lines.join('\n');
+ if(all.length<=budget)return {kb:all,used:lines.length,total:lines.length};
+ var toks=String(q||'').toLowerCase().split(/[\s.,!?·~"'()\[\]{}:;\/\\\-]+/).filter(function(t){return t.length>=2;});
+ var sc=list.map(function(k,i){var qq=String(k&&k[0]!=null?k[0]:'').toLowerCase(),aa=String(k&&k[1]!=null?k[1]:'').toLowerCase(),s=0;
+  toks.forEach(function(t){if(qq.indexOf(t)>=0)s+=3;else if(aa.indexOf(t)>=0)s+=1;if(t.length>2&&qq.indexOf(t.slice(0,2))>=0)s+=1;});return {i:i,s:s};});
+ sc.sort(function(a,b){return b.s-a.s||a.i-b.i;});
+ var pick=[],len=0;sc.forEach(function(o){var add=lines[o.i].length+(pick.length?1:0);if(len+add<=budget){pick.push(o.i);len+=add;}});
+ pick.sort(function(a,b){return a-b;});return {kb:pick.map(function(i){return lines[i];}).join('\n'),used:pick.length,total:lines.length};}
+function _kbNote(p){return p&&p.used<p.total?'<div class="summary" style="margin-top:4px;color:var(--dim)">지식 '+p.total+'건 중 질문과 가까운 '+p.used+'건으로 답했습니다(한 번에 보낼 수 있는 글은 2만 자).</div>':'';}
 async function sllmGen(){var q=(document.getElementById('sllmIn').value||'').trim();if(!q){toast(({ko:'질문을 입력하세요',en:'Please enter a question',ja:'質問を入力してください'})[LANG]||'질문을 입력하세요');return;}var el=document.getElementById('sllmOut');el.innerHTML=skel(3);
- var kb=(typeof KB!=='undefined'?KB:[]).map(function(k){return k[0]+': '+k[1];}).join('\n');
  var uc=(document.getElementById('sllmUC')||{}).value||'kbqa',sys=(SLLM_PROMPTS[uc]||'');
- try{var a=await _assistReq({task:'kms',text:q,kb:sys+'\n'+kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
-  el.innerHTML='<div class="summary"><b>생성 답변</b> '+esc(a.answer||'')+'</div><div class="summary" style="margin-top:4px;color:var(--dim)">근거: '+esc(a.source||'')+', 프롬프트: '+uc+'</div><div style="margin-top:8px;display:flex;gap:6px;align-items:center"><button onclick="sllmFeedback(1)">채택</button><button onclick="sllmFeedback(0)">반려</button><span id="sllmFb" style="color:var(--dim);font-size:12px"></span></div>';}
+ var kp=_kbPack(q,typeof KB!=='undefined'?KB:[],ASSIST_MAX-sys.length-1);
+ try{var a=await _assistReq({task:'kms',text:q,kb:sys+'\n'+kp.kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
+  el.innerHTML='<div class="summary"><b>생성 답변</b> '+esc(a.answer||'')+'</div><div class="summary" style="margin-top:4px;color:var(--dim)">근거: '+esc(a.source||'')+', 프롬프트: '+uc+'</div>'+_kbNote(kp)+'<div style="margin-top:8px;display:flex;gap:6px;align-items:center"><button onclick="sllmFeedback(1)">채택</button><button onclick="sllmFeedback(0)">반려</button><span id="sllmFb" style="color:var(--dim);font-size:12px"></span></div>';}
  catch(e){el.innerHTML=_assistFail(e,'답변을 만들지');}}
 
 
@@ -3797,9 +3814,9 @@ function renderAssist(task,d,el){el.classList.remove('anim');void el.offsetWidth
  else if(task==='ta'){var ec=({'긍정':'pos','불만':'neg'})[d.emotion]||'neu';el.innerHTML='<span class="tag '+ec+'">'+S(d.emotion,'감정 없음')+'</span> <span class="tag intent">'+S(d.intent,'의도 없음')+'</span><div style="margin-top:8px">'+L(d.keywords).map(function(k){return '<span class="chip">'+S(k,'')+'</span>';}).join(' ')+'</div><div class="summary" style="margin-top:6px">준수: '+S(d.compliance,'판정 없음')+'</div>';}
  else if(task==='qa'){el.innerHTML='<div style="font-size:26px;font-weight:800">'+S(d.score,'점수 없음')+'<span style="font-size:13px;color:var(--dim)">/100</span></div>'+L(d.items).map(function(it){it=it||{};return '<div class="row" style="padding:4px 0"><span>'+S(it.name,'항목')+'</span><b>'+S(it.score,'-')+'</b></div>';}).join('')+'<div class="summary" style="margin-top:4px">'+S(d.comment,'')+'</div>';}}
 async function kmsSearch(qId,ansId){var q=(document.getElementById(qId||'kmsq').value||'').trim();var el=document.getElementById(ansId||'kmsAns');if(!q){el.innerHTML='<div class="summary">검색할 질문을 입력한 뒤 다시 눌러 주세요.</div>';return;}el.innerHTML=skel(2);
- var kb=(typeof KB!=='undefined'?KB:[]).map(function(k){return k[0]+': '+k[1];}).join('\n');
- try{var a=await _assistReq({task:'kms',text:q,kb:kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
-  el.innerHTML='<div class="summary"><b>답변</b> '+esc(String(a.answer))+'</div><div class="summary" style="margin-top:4px;color:var(--dim)">근거: '+esc(String(a.source||'없음'))+'</div>';}
+ var kp=_kbPack(q,typeof KB!=='undefined'?KB:[],ASSIST_MAX);
+ try{var a=await _assistReq({task:'kms',text:q,kb:kp.kb},ASSIST_NEED.kms);el.classList.remove('anim');void el.offsetWidth;el.classList.add('anim');
+  el.innerHTML='<div class="summary"><b>답변</b> '+esc(String(a.answer))+'</div><div class="summary" style="margin-top:4px;color:var(--dim)">근거: '+esc(String(a.source||'없음'))+'</div>'+_kbNote(kp);}
  catch(e){el.innerHTML=_assistFail(e,'검색하지');}}
 
 console.log('%cCallBot BUILD B149, 2026-09-01','color:#be5535;font-weight:800');renderTopMenu();addC('bot',DEMO.refund.open);filterKb();renderBuilder('refund');loadSettings();try{if(localStorage.getItem('cb_alerts')==='0'){alertsOn=false;}}catch(e){}var _h0=(location.hash||'').slice(1);show(titles[_h0]&&document.getElementById('view-'+_h0)?_h0:'home');window.addEventListener('hashchange',function(){var _hv=(location.hash||'').slice(1);if(_hv&&_hv!==curView&&titles[_hv]&&document.getElementById('view-'+_hv))show(_hv);});try{initDashDrag();}catch(e){}try{initPWA();renderAccentSw();renderPresetSw();widgetInit();loadCKpi();if(typeof _chartColors==='function')_chartColors();renderNotice();renderSchedInfo();initOffline();loadRules();loadReasons();var _ar=localStorage.getItem('cb_autoref');if(_ar==='0'){window._arOff=true;var _ab=document.getElementById('arBtn');if(_ab)_ab.textContent='자동갱신';}}catch(e){}try{var _sl=localStorage.getItem('cb_lang');if(_sl==='en'||_sl==='ja'){LANG=_sl;applyLang();}}catch(e){}updateActive();renderNoti();try{initPopA11y();}catch(e){}alertTimer=setInterval(alertTick,32000);try{if(localStorage.getItem('cb_tour')!=='1')setTimeout(startTour,900);}catch(e){}
