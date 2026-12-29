@@ -34,8 +34,11 @@
   지우는 것: `calls` 표에서 끝난 시각이 지금보다 30일 넘게 지난 줄만. 정확히 30일인 줄과
   그보다 새 줄, 끝난 시각이 비었거나 숫자가 아니거나 미래인 줄은 남긴다.
   `tickets`, `ticket_history`, `disclosure`, `disclosure_history` 는 건드리지 않는다(보관 기간 미정).
-  언제: 통화가 끝날 때 하루에 한 번만. 지운 건수와 시각만 `meta` 에 적는다(통화 지문은 적지 않음).
-  잠김이나 실패면 아무것도 지우지 않고(되감기) 시각도 적지 않아 다음 통화 끝에 다시 한다.
+  언제: 하루에 한 번만. 통화가 끝날 때와, 통화가 없어도 서버 안에서 한 시간마다 보는
+  실(C47, 스위치가 켜진 채 서버가 떴을 때만 뜸)이 부른다. 하루 한 번은 `meta.purge_at` 으로
+  지키므로 서버를 다시 켜도, 둘이 겹쳐도 넘지 않는다. 지운 건수와 시각만 `meta` 에 적는다
+  (통화 지문은 적지 않음). 잠김이나 실패면 아무것도 지우지 않고(되감기) 시각도 적지 않아
+  다음 통화 끝이나 다음 시간에 다시 한다. 서버를 끌 때 붙잡지 않는다(데몬 실).
   통계: 지우기 전 가장 이른 시작 시각을 `meta` 에 남겨 관측 창(window)이 전후로 같다.
   끄는 방법: 환경 값을 지우거나 "1" 이 아닌 값으로 바꾼다. 이미 지운 줄은 돌아오지 않는다.
 
@@ -86,6 +89,22 @@ _PURGE_WHERE = ("typeof(ended) IN ('integer', 'real') AND ended > 0"
 def purge_enabled():
     """30일 지난 통화 지우기 스위치. 정확히 "1" 일 때만 참(그 밖은 모두 꺼짐)."""
     return os.environ.get(PURGE_ENV) == "1"
+
+
+def _purged_today(conn, t):
+    """오늘(마지막 지우기에서 하루 안) 이미 했으면 그 시각, 아니면 None.
+
+    시각이 숫자가 아니거나 앞날(시계가 뒤로 감)이면 안 한 것으로 본다(예전과 같은 판단).
+    """
+    last = conn.execute("SELECT v FROM meta WHERE k='purge_at'").fetchone()
+    if not last:
+        return None
+    try:
+        at = float(last[0])
+    except (TypeError, ValueError):
+        return None
+    gap = t - at
+    return at if 0 <= gap < PURGE_EVERY_SEC else None
 
 
 def _is_busy(e):
@@ -335,16 +354,17 @@ class Store(object):
                 # C26 다시 봄: 파일 열기 실패도 아래 except 로(예전엔 try 밖이라 예외가 그대로 나갔다)
                 self._ensure()
                 c = self._conn
-                last = c.execute("SELECT v FROM meta WHERE k='purge_at'").fetchone()
-                if last:
-                    try:
-                        gap = t - float(last[0])
-                    except (TypeError, ValueError):
-                        gap = PURGE_EVERY_SEC
-                    if 0 <= gap < PURGE_EVERY_SEC:
-                        return {"enabled": True, "deleted": 0, "skipped": "today", "at": float(last[0])}
+                done = _purged_today(c, t)
+                if done is not None:
+                    return {"enabled": True, "deleted": 0, "skipped": "today", "at": done}
                 c.execute("BEGIN IMMEDIATE")
                 try:
+                    # C47: 잠금을 쥔 뒤 한 번 더 본다. 같은 파일을 쓰는 다른 프로세스(또는 하루 한 번
+                    # 도는 길)가 그 사이에 먼저 했으면 여기서 멈춘다(하루 한 번을 넘지 않는다).
+                    done = _purged_today(c, t)
+                    if done is not None:
+                        c.execute("COMMIT")
+                        return {"enabled": True, "deleted": 0, "skipped": "today", "at": done}
                     first = c.execute("SELECT MIN(started) FROM calls"
                                       " WHERE typeof(started) IN ('integer', 'real')").fetchone()[0]
                     kept = c.execute("SELECT v FROM meta WHERE k='first_started'").fetchone()
@@ -464,3 +484,66 @@ class Store(object):
 
 STORE = Store()
 STORE.open(default_path())
+
+
+# -- C47: 통화가 없는 날에도 하루 한 번(기본 꺼짐) ------------------------------
+# 예전엔 통화가 끝날 때만 `calls_purge` 를 불러, 새 통화가 없으면 30일 지난 줄이 계속 남았다.
+# 스위치가 켜진 채로 서버가 뜨면 뒤에서 도는 실 하나가 한 시간마다 `calls_purge` 를 부른다.
+# 하루 한 번은 `meta.purge_at` 이 지키므로(파일에 남음) 서버를 다시 켜도, 통화 끝과 겹쳐도
+# 하루 한 번을 넘지 않는다. 데몬 실이라 서버가 꺼질 때 붙잡지 않는다.
+PURGE_TICK_SEC = 3600             # 한 시간마다 「오늘 했나」를 본다(실제 지우기는 하루 한 번)
+PURGE_FIRST_SEC = 60              # 서버가 뜨고 1분 뒤 첫 확인(뜨는 동안 잠금 다툼을 피한다)
+
+_timer_lock = threading.Lock()
+_timer = None                     # (실, 멈춤 신호)
+timer_errors = 0                  # 실 안에서 난 예외 수(삼키지 않고 센다)
+
+
+def _purge_loop(stop, first, every, store):
+    global timer_errors
+    delay = first
+    while not stop.wait(delay):
+        delay = every
+        if not purge_enabled():           # 스위치는 매번 다시 본다(꺼지면 한 줄도 지우지 않음)
+            continue
+        try:
+            store.calls_purge()           # 잠김·실패는 skipped="error" 로 돌아오고 다음 시간에 다시
+        except Exception as e:            # pragma: no cover — calls_purge 는 예외를 내지 않는다
+            timer_errors += 1
+            store._note(e)
+
+
+def start_purge_timer(first=PURGE_FIRST_SEC, every=PURGE_TICK_SEC, store=None):
+    """스위치가 켜져 있으면 하루 한 번 지우는 실을 하나만 띄운다. 띄웠으면 True."""
+    global _timer
+    if not purge_enabled():
+        return False
+    with _timer_lock:
+        if _timer is not None and _timer[0].is_alive():
+            return False
+        stop = threading.Event()
+        th = threading.Thread(target=_purge_loop, args=(stop, float(first), float(every), store or STORE),
+                              name="callbot-call-purge", daemon=True)
+        th.start()
+        _timer = (th, stop)
+        return True
+
+
+def stop_purge_timer(timeout=5.0):
+    """실을 멈춘다(시험과 정리용). 멈췄거나 없었으면 True."""
+    global _timer
+    with _timer_lock:
+        cur, _timer = _timer, None
+    if cur is None:
+        return True
+    cur[1].set()
+    cur[0].join(timeout)
+    return not cur[0].is_alive()
+
+
+def purge_timer_running():
+    with _timer_lock:
+        return _timer is not None and _timer[0].is_alive()
+
+
+start_purge_timer()
