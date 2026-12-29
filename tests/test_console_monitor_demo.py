@@ -1,0 +1,63 @@
+# -*- coding: utf-8 -*-
+"""C41 운영 현황의 무작위 시연 통화를 실제 통화처럼 보이지 않기(12-29 작업자가 더함).
+
+재현(고치기 전): 「현재 통화 현황」 표는 `monTick` 이 무작위로 만든 통화인데 「LIVE」, 「개인정보 자동 마스킹」으로
+적혀 있었고, 「오늘 인입」 칸은 「실시간」이라 적힌 채 서버 값(`/api/ops_stats` 의 calls, data_source=demo)이나
+샘플 값에 시연 통화가 생길 때마다 1씩 더해졌다(`monIn++`).
+
+실행: python -m pytest tests/test_console_monitor_demo.py -q
+노드로 페이지 함수를 가짜 DOM 으로 돌린다(네트워크 없음).
+"""
+import json
+import os
+import shutil
+import subprocess
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADMIN = os.path.join(ROOT, "public", "admin.html")
+
+
+def _src():
+    with open(ADMIN, encoding="utf-8") as f:
+        return f.read()
+
+
+def _cut(s, start, end_marker):
+    a = s.index(start)
+    b = s.index(end_marker, a)
+    b = s.index("\n", b)
+    return s[a:b] + "\n"
+
+
+def test_demo_calls_do_not_raise_inbound_count():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 없음")
+    s = _src()
+    code = _cut(s, "function monTick(", "renderMon();if(typeof updateActive")
+    js = r"""
+var monState=[],monIn=214,MON_NODES=['x'];var n=0;
+Math.random=function(){return 0.01;};
+function renderMon(){n++;}
+""" + code + r"""
+for(let i=0;i<50;i++)monTick();
+process.stdout.write(JSON.stringify({monIn,len:monState.length,n}));
+"""
+    out = subprocess.run([node, "-"], input=js.encode("utf-8"), capture_output=True, timeout=30)
+    assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
+    r = json.loads(out.stdout.decode("utf-8"))
+    assert r["len"] > 0            # 시연 통화는 계속 생긴다(표는 그대로 움직인다)
+    assert r["monIn"] == 214       # 인입 수는 그대로
+    assert r["n"] == 50
+
+
+def test_labels_say_demo_not_live():
+    s = _src()
+    a = s.index('<section id="view-monitor"')
+    sec = s[a:s.index("</section>", a)]
+    assert ">LIVE<" not in sec
+    assert "개인정보 자동 마스킹, 2.5초 갱신" not in sec
+    assert sec.count("시연 데이터(실제 통화 아님)") == 2
+    assert '<div class="v" id="mIn">214</div><div class="s">샘플</div>' in sec
