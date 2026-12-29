@@ -292,9 +292,13 @@ class EscalationQueue:
             top = max(top, int(num))
             if tid in self._tickets or state not in _VALID_NEXT:
                 continue
+            try:
+                ts = float(ts)
+            except (TypeError, ValueError):
+                continue           # C48: 시각이 깨진 한 줄 때문에 목록 전체가 열리지 않으면 안 된다
             self._tickets[tid] = {"id": tid, "session_id": "", "reason": "", "summary": "",
                                   "summary_dropped": False, "scenario": "",
-                                  "state": state, "ts": float(ts)}
+                                  "state": state, "ts": ts}
         if top:
             self._seq = itertools.count(top + 1)
 
@@ -495,7 +499,36 @@ class EscalationQueue:
             self.audit_dropped += cut
 
 
+    def forget(self, ids, cut):
+        """C48: 저장소에서 180일이 지나 지운 접수를 메모리 목록과 전이 기록에서도 뺀다. 뺀 수.
+
+        지운 번호(`ids`)와, 저장에 실패해 메모리에만 있던 같은 기준(접수 시각이 `cut` 보다
+        이르고 0 보다 큰 것)의 접수를 뺀다. 번호(`_seq`)는 되돌리지 않는다.
+        """
+        gone = set(ids or ())
+        for tk in list(self._tickets.values()):   # 다른 실이 접수를 더해도 깨지지 않게 사본으로
+            ts = tk.get("ts")
+            if isinstance(ts, (int, float)) and not isinstance(ts, bool) and 0 < ts < cut:
+                gone.add(tk["id"])
+        n = 0
+        for tid in gone:
+            if self._tickets.pop(tid, None) is not None:
+                n += 1
+        if gone:
+            self._audit = [e for e in self._audit if e.get("ticket") not in gone]
+        return n
+
+
 QUEUE = EscalationQueue()  # 모듈 전역(프로세스 단위 sim 큐)
+
+
+def _forget_purged(ids, cut):
+    """저장소가 180일 지난 접수를 지운 뒤 부른다(C48). 지금 모듈 전역 큐에서 뺀다."""
+    return QUEUE.forget(ids, cut)
+
+
+if _store is not None:
+    _store.on_tickets_purged(_forget_purged)
 
 
 if __name__ == "__main__":     # pragma: no cover

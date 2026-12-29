@@ -33,7 +33,8 @@
   로 사본을 만든다. **지운 줄은 되돌릴 수 없다**(사본에서만 살릴 수 있다).
   지우는 것: `calls` 표에서 끝난 시각이 지금보다 30일 넘게 지난 줄만. 정확히 30일인 줄과
   그보다 새 줄, 끝난 시각이 비었거나 숫자가 아니거나 미래인 줄은 남긴다.
-  `tickets`, `ticket_history`, `disclosure`, `disclosure_history` 는 건드리지 않는다(보관 기간 미정).
+  `tickets`, `ticket_history` 는 아래 C48 스위치만 지운다. `disclosure`, `disclosure_history` 는
+  건드리지 않는다(보관 기간 미정).
   언제: 하루에 한 번만. 통화가 끝날 때와, 통화가 없어도 서버 안에서 한 시간마다 보는
   실(C47, 스위치가 켜진 채 서버가 떴을 때만 뜸)이 부른다. 하루 한 번은 `meta.purge_at` 으로
   지키므로 서버를 다시 켜도, 둘이 겹쳐도 넘지 않는다. 지운 건수와 시각만 `meta` 에 적는다
@@ -41,6 +42,16 @@
   다음 통화 끝이나 다음 시간에 다시 한다. 서버를 끌 때 붙잡지 않는다(데몬 실).
   통계: 지우기 전 가장 이른 시작 시각을 `meta` 에 남겨 관측 창(window)이 전후로 같다.
   끄는 방법: 환경 값을 지우거나 "1" 이 아닌 값으로 바꾼다. 이미 지운 줄은 돌아오지 않는다.
+
+## 180일 지난 상담사 연결 기록 지우기(C48, 기본 꺼짐)
+  켜는 방법: 서버 환경 값 `CALLBOT_TICKET_PURGE=1` (정확히 "1" 만 켜짐). **켜는 것은 대표 승인 뒤.**
+  켜기 전에 위와 같이 `backup_to` 로 사본을 만든다. 지운 줄은 되돌릴 수 없다.
+  지우는 것: 접수 시각(`tickets.ts`)이 지금보다 180일 넘게 지난 접수와 그 상태 이력(`ticket_history`)을
+  한 거래로. 정확히 180일, 그보다 새 줄, 앞날, 숫자가 아니거나 0 인 시각은 남긴다.
+  언제: 위 C47 의 하루 한 번 도는 실(통화 지우기와 따로 하루 한 번, `meta.ticket_purge_at`).
+  번호: 지우기 전 가장 큰 번호를 `meta.ticket_num_floor` 에 남겨 다 지워져도 새 접수는 그 다음 번호.
+  메모리: 지운 번호는 상담사 연결 큐(`_escalation.QUEUE`)의 목록과 전이 기록에서도 뺀다.
+  세기만: `tickets_purge_preview()`(/api/health 의 storage 항목에 켜짐·꺼짐과 대상 건수).
 
 되돌리기: 이 파일을 쓰는 네 곳(`_call_metrics`, `_escalation`, `disclosure`,
 `health`)이 저장소를 못 쓰면 메모리로 도는 길을 이미 갖고 있으므로, 서버에서
@@ -91,12 +102,42 @@ def purge_enabled():
     return os.environ.get(PURGE_ENV) == "1"
 
 
-def _purged_today(conn, t):
+TICKET_PURGE_ENV = "CALLBOT_TICKET_PURGE"
+TICKET_PURGE_AFTER_SEC = 180 * 86400   # 대표가 정한 상담사 연결 기록 보관 기간(12-29)
+TICKET_PURGE_AT = "ticket_purge_at"
+TICKET_PURGE_DELETED = "ticket_purge_deleted"
+TICKET_FLOOR = "ticket_num_floor"      # 지우기 전 가장 큰 접수 번호(옛 번호를 다시 쓰지 않게)
+_TICKET_WHERE = ("typeof(ts) IN ('integer', 'real') AND ts > 0"
+                 " AND ts < ? AND ts <= ?")
+_ticket_listener = None                # 지운 뒤 부를 함수 하나(번호 목록, 기준 시각) — 메모리 목록 정리용
+
+
+def ticket_purge_enabled():
+    """180일 지난 상담사 연결 기록 지우기 스위치. 정확히 "1" 일 때만 참."""
+    return os.environ.get(TICKET_PURGE_ENV) == "1"
+
+
+def on_tickets_purged(fn):
+    """지운 뒤 알림을 받을 함수를 둔다(자리 하나 — 다시 부르면 바꾼다, 쌓이지 않음). 앞의 것을 돌려준다."""
+    global _ticket_listener
+    prev, _ticket_listener = _ticket_listener, fn
+    return prev
+
+
+def _meta_int(conn, key):
+    row = conn.execute("SELECT v FROM meta WHERE k=?", (key,)).fetchone()
+    try:
+        return max(0, int(row[0])) if row else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _purged_today(conn, t, key="purge_at"):
     """오늘(마지막 지우기에서 하루 안) 이미 했으면 그 시각, 아니면 None.
 
     시각이 숫자가 아니거나 앞날(시계가 뒤로 감)이면 안 한 것으로 본다(예전과 같은 판단).
     """
-    last = conn.execute("SELECT v FROM meta WHERE k='purge_at'").fetchone()
+    last = conn.execute("SELECT v FROM meta WHERE k=?", (key,)).fetchone()
     if not last:
         return None
     try:
@@ -395,6 +436,80 @@ class Store(object):
         """/api/health 용 — 켜짐·꺼짐과 지울 대상 건수만."""
         return {"enabled": purge_enabled(), "due": self.calls_purge_preview(now)}
 
+    # -- 상담사 연결 기록 지우기(C48, 기본 꺼짐) -----------------------------
+    def tickets_purge_preview(self, now=None):
+        """지울 접수 건수(지우지 않고 세기만). 스위치와 상관없이 센다. 실패면 None."""
+        t = float(now if now is not None else time.time())
+        row = self.read("SELECT COUNT(*) FROM tickets WHERE " + _TICKET_WHERE,
+                        (t - TICKET_PURGE_AFTER_SEC, t), one=True)
+        return None if row is None else int(row[0])
+
+    def tickets_purge(self, now=None):
+        """스위치가 켜져 있고 오늘 아직 안 했으면 180일 지난 접수와 그 이력을 한 묶음으로 지운다.
+
+        지우기 전 가장 큰 번호를 `meta.ticket_num_floor` 에 남겨, 다 지워져도 새 접수가
+        옛 번호를 다시 쓰지 않게 한다(`ticket_max`). 지운 뒤 `_ticket_listeners` 에
+        지운 번호를 알려 메모리 목록에서도 뺀다(`_ticket_listener`).
+        반환 {"enabled", "deleted", "skipped"(off|today|error|""), "at"}. 예외를 내지 않는다.
+        """
+        if not ticket_purge_enabled():
+            return {"enabled": False, "deleted": 0, "skipped": "off", "at": None}
+        t = float(now if now is not None else time.time())
+        cut = t - TICKET_PURGE_AFTER_SEC
+        with self._lock:
+            try:
+                self._ensure()
+                c = self._conn
+                done = _purged_today(c, t, TICKET_PURGE_AT)
+                if done is not None:
+                    return {"enabled": True, "deleted": 0, "skipped": "today", "at": done}
+                c.execute("BEGIN IMMEDIATE")
+                try:
+                    done = _purged_today(c, t, TICKET_PURGE_AT)
+                    if done is not None:
+                        c.execute("COMMIT")
+                        return {"enabled": True, "deleted": 0, "skipped": "today", "at": done}
+                    ids = [r[0] for r in c.execute("SELECT id FROM tickets WHERE " + _TICKET_WHERE,
+                                                   (cut, t)).fetchall()]
+                    if ids:
+                        top = c.execute("SELECT MAX(num) FROM tickets").fetchone()[0]
+                        floor = _meta_int(c, TICKET_FLOOR)
+                        keep = max(int(top or 0), floor)
+                        c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, ?)", (TICKET_FLOOR, str(keep)))
+                        c.execute("DELETE FROM ticket_history WHERE ticket IN"
+                                  " (SELECT id FROM tickets WHERE " + _TICKET_WHERE + ")", (cut, t))
+                        c.execute("DELETE FROM tickets WHERE " + _TICKET_WHERE, (cut, t))
+                    c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, ?)", (TICKET_PURGE_AT, repr(t)))
+                    c.execute("INSERT OR REPLACE INTO meta(k, v) VALUES (?, ?)",
+                              (TICKET_PURGE_DELETED, str(len(ids))))
+                    c.execute("COMMIT")
+                except Exception:
+                    try:
+                        c.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+            except Exception as e:
+                # 잠김·파일 고장: 아무것도 지우지 않았다(되감음). 시각을 적지 않았으니 다음에 다시 한다.
+                self._note(e)
+                return {"enabled": True, "deleted": 0, "skipped": "error", "at": None}
+        # 저장소 잠금 밖에서 알린다(듣는 쪽이 저장소를 다시 불러도 엉키지 않게).
+        fn = _ticket_listener
+        if fn is not None:
+            try:
+                fn(list(ids), cut)
+            except Exception as e:
+                self._note(e)
+        return {"enabled": True, "deleted": len(ids), "skipped": "", "at": t}
+
+    def ticket_purge_status(self, now=None):
+        """/api/health 용 — 켜짐·꺼짐과 지울 대상 건수만."""
+        return {"enabled": ticket_purge_enabled(), "due": self.tickets_purge_preview(now)}
+
+    def daily_purge(self, now=None):
+        """하루 한 번 도는 길(C47·C48). 통화와 접수를 따로 판단한다(하나가 실패해도 다른 하나는 한다)."""
+        return {"calls": self.calls_purge(now), "tickets": self.tickets_purge(now)}
+
     # -- 고지 ---------------------------------------------------------------
     def disclosure_save(self, rec, hist):
         return self.write([
@@ -443,10 +558,15 @@ class Store(object):
 
     # -- 티켓 ---------------------------------------------------------------
     def ticket_max(self):
+        """지금까지 쓴 가장 큰 접수 번호. C48: 지운 접수의 번호(`meta.ticket_num_floor`)도 본다."""
         row = self.read("SELECT MAX(num) FROM tickets", one=True)
-        if not row or row[0] is None:
-            return 0
-        return int(row[0])
+        floor = self.read("SELECT v FROM meta WHERE k=?", (TICKET_FLOOR,), one=True)
+        top = int(row[0]) if row and row[0] is not None else 0
+        try:
+            top = max(top, int(floor[0])) if floor else top
+        except (TypeError, ValueError):
+            pass
+        return top
 
     def ticket_recent(self, limit):
         """최근 티켓 [(번호 문자열, 번호, 시각, 상태)] — 다시 켠 뒤 큐를 채울 때. 실패면 None."""
@@ -479,6 +599,9 @@ class Store(object):
                 self._conn.execute("DELETE FROM %s" % t)
             if "calls" in tables:                      # C26 지우기 기록도 함께(시험 격리)
                 self._conn.execute("DELETE FROM meta WHERE k IN ('first_started', 'purge_at', 'purge_deleted')")
+            if "tickets" in tables:                    # C48 지우기 기록도 함께(시험 격리)
+                self._conn.execute("DELETE FROM meta WHERE k IN (?, ?, ?)",
+                                   (TICKET_PURGE_AT, TICKET_PURGE_DELETED, TICKET_FLOOR))
             return True
 
 
@@ -504,19 +627,20 @@ def _purge_loop(stop, first, every, store):
     delay = first
     while not stop.wait(delay):
         delay = every
-        if not purge_enabled():           # 스위치는 매번 다시 본다(꺼지면 한 줄도 지우지 않음)
+        # 스위치는 매번 다시 본다(꺼지면 그쪽은 한 줄도 지우지 않음, calls_purge·tickets_purge 도 다시 본다)
+        if not (purge_enabled() or ticket_purge_enabled()):
             continue
         try:
-            store.calls_purge()           # 잠김·실패는 skipped="error" 로 돌아오고 다음 시간에 다시
-        except Exception as e:            # pragma: no cover — calls_purge 는 예외를 내지 않는다
+            store.daily_purge()           # 잠김·실패는 skipped="error" 로 돌아오고 다음 시간에 다시
+        except Exception as e:            # pragma: no cover — 두 지우기는 예외를 내지 않는다
             timer_errors += 1
             store._note(e)
 
 
 def start_purge_timer(first=PURGE_FIRST_SEC, every=PURGE_TICK_SEC, store=None):
-    """스위치가 켜져 있으면 하루 한 번 지우는 실을 하나만 띄운다. 띄웠으면 True."""
+    """스위치(통화 C47, 접수 C48) 중 하나라도 켜져 있으면 하루 한 번 지우는 실을 하나만 띄운다."""
     global _timer
-    if not purge_enabled():
+    if not (purge_enabled() or ticket_purge_enabled()):
         return False
     with _timer_lock:
         if _timer is not None and _timer[0].is_alive():

@@ -262,6 +262,13 @@ def _dep_storage():
                 % ("켜짐" if ps["enabled"] else "꺼짐", "-" if ps["due"] is None else ps["due"])) + tail
     except Exception as e:
         tail = " · 30일 지난 통화 지우기 점검 실패(%s)" % type(e).__name__ + tail
+    # C48: 180일 지난 상담사 연결 기록 지우기 — 같은 방식(켜짐·꺼짐과 대상 건수만)
+    try:
+        tp = _store.STORE.ticket_purge_status()
+        tail = (" · 180일 지난 상담사 연결 기록 지우기 %s(대상 %s건)"
+                % ("켜짐" if tp["enabled"] else "꺼짐", "-" if tp["due"] is None else tp["due"])) + tail
+    except Exception as e:
+        tail = " · 180일 지난 상담사 연결 기록 지우기 점검 실패(%s)" % type(e).__name__ + tail
     if st["mode"] == "file" and not st["errors"]:
         return _dep("storage", "storage", False, OK,
                     "통화 기록·고지·티켓 파일 저장(portal_data)" + tail)
