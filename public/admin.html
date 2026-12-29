@@ -903,7 +903,7 @@ body:not(.dark){--bg:#F6F8FC; --line:#E2E8F0; --line2:#EEF2F7;
         <div class="card" style="margin-top:16px"><h3>키워드 알림 규칙 <span class="r"><button onclick="alertRuleTest()">규칙 테스트</button></span></h3>
           <div style="padding:14px 18px"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><input id="ruleKw" aria-label="감지 키워드 입력" placeholder="감지 키워드 (예: 욕설, 환불, 소송)" style="flex:1;min-width:160px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px"/><select id="ruleLv" aria-label="규칙 심각도 선택" class="adsel" style="min-width:110px"><option value="경고">경고</option><option value="정보">정보</option></select><button class="primary" onclick="alertRuleAdd()">규칙 추가</button></div>
             <table><thead><tr><th>키워드</th><th>등급</th><th>매칭</th><th>상태</th><th>조치</th></tr></thead><tbody id="ruleBody"></tbody></table>
-            <div class="hint" style="padding:8px 0 0">최근 통화 이력에서 키워드 매칭 건수를 산출, 활성 규칙은 실시간 감지에 사용됩니다.</div></div></div>
+            <div class="hint" style="padding:8px 0 0">매칭은 이 화면 통화 이력(샘플)의 업무·시나리오 이름에 키워드가 든 건수입니다. 통화 내용은 보지 않으며, 규칙은 실제 통화 감지에 아직 쓰이지 않습니다.</div></div></div>
       </section>
       <section id="view-home" class="hidden">
         <div id="healthBanner" class="hbanner"></div>
@@ -2526,7 +2526,7 @@ function printReport(){var v=document.getElementById('view-'+curView);if(!v){toa
 /* ===== 실시간 알림 토스트 ===== */
 var ALERT_EVENTS=['신규 인바운드 콜 인입','대기 콜 임계 근접','콜봇 자동완결 +5건','봇 처리율 변동 감지','VoC 급상승 키워드 감지','지식 감수 요청 도착','상담사 전환 발생','QA 이상징후 1건'];
 var alertTimer=null,alertsOn=true;
-function alertTick(){if(!alertsOn)return;var m=ALERT_EVENTS[Math.floor(Math.random()*ALERT_EVENTS.length)];if(typeof NOTI_LOG!=='undefined'){NOTI_LOG.unshift({msg:m,tm:new Date().toTimeString().slice(0,5)});if(NOTI_LOG.length>200)NOTI_LOG.length=200;}if(typeof toast==='function')toast(m);if(typeof renderNoti==='function')renderNoti();if(curView==='alerts'&&typeof renderAlerts==='function')renderAlerts();}
+function alertTick(){if(!alertsOn)return;/* C40: 정해 둔 문장을 무작위로 띄우는 시연이라 실제 감지처럼 보이지 않게 「[예시]」를 붙인다 */var m='[예시] '+ALERT_EVENTS[Math.floor(Math.random()*ALERT_EVENTS.length)];if(typeof NOTI_LOG!=='undefined'){NOTI_LOG.unshift({msg:m,lv:'정보',tm:new Date().toTimeString().slice(0,5)});if(NOTI_LOG.length>200)NOTI_LOG.length=200;}if(typeof toast==='function')toast(m);if(typeof renderNoti==='function')renderNoti();if(curView==='alerts'&&typeof renderAlerts==='function')renderAlerts();}
 function toggleAlerts(){alertsOn=!alertsOn;var e=document.getElementById('alertState');if(e)e.textContent=alertsOn?'ON':'OFF';saveSetting('alerts',alertsOn?'1':'0');toast('실시간 알림 '+(alertsOn?'켜짐':'꺼짐'));}
 /* ===== A/B 테스트 ===== */
 var ABTEST={running:true,split:50,total:4990,active:'B',A:{name:'환불 안내 A (기존)',conv:64.2,auto:71.5,aht:112,prompt:'고객 반품 요청 시 정책을 상세히 안내하고, 사유를 단계적으로 질문한 뒤 환불/교환을 처리한다. 정중하고 상세한 안내.'},B:{name:'환불 안내 B (간소화)',conv:69.8,auto:76.1,aht:98,prompt:'고객 반품 요청 시 핵심만 간결히 안내한다. 불량이면 즉시 무상 처리, 단순변심은 배송비만 고지. 짧고 빠른 응대.'}};
@@ -2598,10 +2598,11 @@ function initPWA(){if('serviceWorker' in navigator){try{navigator.serviceWorker.
 /* ===== 알림 센터 ===== */
 var NOTI_LOG=[['대기 콜 1건 발생','방금'],['봇 처리율 72%, 목표 75%','5분 전'],['신규 FAQ 검토 요청','22분 전']].map(function(x){return {msg:x[0],tm:x[1]};});
 var alertsF='전체';
-function alertCat(m){return /^(||)/u.test(m)?'경고':'정보';}
+/* C40: 예전 정규식은 빈 대안뿐이라 모든 알림을 「경고」로 보였다(「정보」 거르기는 늘 빈 표). 알림에 적어 둔 등급을 본다 */
+function alertCat(n){return (n&&n.lv==='경고')?'경고':'정보';}
 function alertsFilter(f){alertsF=f;renderAlerts();}
-function renderAlerts(){var el=document.getElementById('alertsBody');if(!el)return;var rows=NOTI_LOG.filter(function(n){return alertsF==='전체'||alertCat(n.msg)===alertsF;});
- el.innerHTML=rows.length?rows.map(function(n){var c=alertCat(n.msg);return '<tr><td>'+(n.tm||'방금')+'</td><td><span class="tag '+(c==='경고'?'neg':'neu')+'">'+c+'</span></td><td>'+n.msg+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--dim)">알림이 없습니다.</td></tr>';}
+function renderAlerts(){var el=document.getElementById('alertsBody');if(!el)return;var rows=NOTI_LOG.filter(function(n){return alertsF==='전체'||alertCat(n)===alertsF;});
+ el.innerHTML=rows.length?rows.map(function(n){var c=alertCat(n);return '<tr><td>'+_kbEsc(n.tm||'방금')+'</td><td><span class="tag '+(c==='경고'?'neg':'neu')+'">'+c+'</span></td><td>'+_kbEsc(n.msg)+'</td></tr>';}).join(''):'<tr><td colspan="3" style="color:var(--dim)">알림이 없습니다.</td></tr>';}
 /* ===== 홈 위젯 숨김/복원 ===== */
 function widgetInit(){var hid={};try{hid=JSON.parse(localStorage.getItem('cb_widhide')||'{}');}catch(e){}
  ['.charts','.charts2'].forEach(function(sel){var g=document.querySelector('#view-home '+sel);if(!g)return;Array.prototype.forEach.call(g.children,function(c){var key=_cardKey(c);if(!key)return;if(hid[key])c.style.display='none';if(c._wx)return;c._wx=1;var h3=c.querySelector('h3');if(h3){var x=document.createElement('button');x.textContent='숨기기';x.title='위젯 숨기기';x.style.cssText='float:right;border:0;background:none;color:var(--dim);cursor:pointer;font-size:12px';x.onclick=function(ev){ev.stopPropagation();c.style.display='none';var hh={};try{hh=JSON.parse(localStorage.getItem('cb_widhide')||'{}');}catch(e){}hh[key]=1;try{localStorage.setItem('cb_widhide',JSON.stringify(hh));}catch(e){}toast(({ko:'위젯 숨김, 전체표시로 복원',en:'Widget hidden, use Show all to restore',ja:'ウィジェットを非表示, 全体表示で復元'})[LANG]||'위젯 숨김, 전체표시로 복원');};h3.appendChild(x);}});});}
@@ -2943,16 +2944,20 @@ function toggleAutoRefresh(){window._arOff=!window._arOff;var b=document.getElem
 var CMD_ACTIONS=[{type:'act',l:'다크 모드 전환',run:function(){toggleDark();}},{type:'act',l:'큰글씨 전환',run:function(){toggleBig();}},{type:'act',l:'고대비 모드',run:function(){toggleHiC();}},{type:'act',l:'언어 전환(EN/KO)',run:function(){toggleLang();}},{type:'act',l:'엑셀 내보내기',run:function(){exportXlsx();}},{type:'act',l:'PDF 리포트',run:function(){show('report');setTimeout(printReport,300);}},{type:'act',l:'기능 투어 시작',run:function(){startTour();}},{type:'act',l:'전체 데이터 내보내기',run:function(){show('exportc');}}];
 /* ===== 키워드 알림 규칙 ===== */
 var ALERT_RULES=[{kw:'욕설',lv:'경고',on:true},{kw:'환불',lv:'정보',on:true},{kw:'소송',lv:'경고',on:true},{kw:'해지',lv:'정보',on:true}];
-function _ruleMatch(kw){if(typeof CALLLOG==='undefined')return 0;var n=0;CALLLOG.forEach(function(c){if((c.scn+c.cat).indexOf(kw)>=0)n++;});if(kw==='욕설')n=2;if(kw==='소송')n=1;if(kw==='해지')n=3;return n;}
-function renderRules(){var el=document.getElementById('ruleBody');if(!el)return;el.innerHTML=ALERT_RULES.length?ALERT_RULES.map(function(r,i){var m=_ruleMatch(r.kw);/* C34 다시 봄: 직접 친 키워드를 이스케이프 없이 넣어 태그가 돌았다 */return '<tr><td><b>'+_kbEsc(r.kw)+'</b></td><td><span class="tag '+(r.lv==='경고'?'neg':'neu')+'">'+r.lv+'</span></td><td class="k">'+m+'건</td><td><span class="tag '+(r.on?'pos':'neu')+'" onclick="ruleToggle('+i+')" style="cursor:pointer">'+(r.on?'활성':'비활성')+'</span></td><td><button onclick="ruleDel('+i+')">삭제</button></td></tr>';}).join(''):'<tr><td colspan="5" style="color:var(--dim)">규칙이 없습니다. 위 입력칸에 키워드를 적고 추가해 주세요.</td></tr>';}
+/* C40: 욕설 2, 소송 1, 해지 3 을 박아 두어 통화가 0건이어도 그 수가 나왔다. 통화 이력에서 센 값만 돌려주고, 이력이 없으면 null(「아직 없음」) */
+function _ruleMatch(kw){if(typeof CALLLOG==='undefined'||!Array.isArray(CALLLOG)||!CALLLOG.length)return null;if(!kw)return 0;var n=0;CALLLOG.forEach(function(c){if(c&&((c.scn||'')+' '+(c.cat||'')).indexOf(kw)>=0)n++;});return n;}
+function renderRules(){var el=document.getElementById('ruleBody');if(!el)return;el.innerHTML=ALERT_RULES.length?ALERT_RULES.map(function(r,i){var m=_ruleMatch(r.kw);/* C34 다시 봄: 직접 친 키워드를 이스케이프 없이 넣어 태그가 돌았다 */return '<tr><td><b>'+_kbEsc(r.kw)+'</b></td><td><span class="tag '+(r.lv==='경고'?'neg':'neu')+'">'+r.lv+'</span></td><td class="k">'+(m===null?'아직 없음':m+'건')+'</td><td><span class="tag '+(r.on?'pos':'neu')+'" onclick="ruleToggle('+i+')" style="cursor:pointer">'+(r.on?'활성':'비활성')+'</span></td><td><button onclick="ruleDel('+i+')">삭제</button></td></tr>';}).join(''):'<tr><td colspan="5" style="color:var(--dim)">규칙이 없습니다. 위 입력칸에 키워드를 적고 추가해 주세요.</td></tr>';}
 function alertRuleAdd(){var kw=(document.getElementById('ruleKw').value||'').trim(),lv=(document.getElementById('ruleLv')||{}).value||'경고';if(!kw){toast(({ko:'키워드를 입력하세요',en:'Enter a keyword',ja:'キーワードを入力してください'})[LANG]||'키워드를 입력하세요');return;}if(ALERT_RULES.some(function(r){return r.kw===kw;})){toast(({ko:'이미 등록된 키워드',en:'Keyword already exists',ja:'すでに登録されたキーワード'})[LANG]||'이미 등록된 키워드');return;}ALERT_RULES.push({kw:kw,lv:lv,on:true});document.getElementById('ruleKw').value='';var _w=saveRules();renderRules();_lsToast(_w,'규칙 추가: '+kw);}
 function ruleToggle(i){ALERT_RULES[i].on=!ALERT_RULES[i].on;var _w=saveRules();renderRules();_lsToast(_w,'');}
 function ruleDel(i){ALERT_RULES.splice(i,1);var _w=saveRules();renderRules();_lsToast(_w,({ko:'규칙 삭제',en:'Rule deleted',ja:'ルールを削除'})[LANG]||'규칙 삭제');}
 /* C34: 저장 실패를 삼키지 않고 까닭을 돌려준다(성공이면 빈 글) */
 function saveRules(){return _lsSave('cb_rules',JSON.stringify(ALERT_RULES));}
 function loadRules(){try{var v=JSON.parse(localStorage.getItem('cb_rules')||'null');if(Array.isArray(v)&&v.length)ALERT_RULES=v;}catch(e){}}
-function alertRuleTest(){var hits=ALERT_RULES.filter(function(r){return r.on;}).map(function(r){var m=_ruleMatch(r.kw);if(m>0){if(typeof NOTI_LOG!=='undefined')NOTI_LOG.unshift({msg:(r.lv==='경고'?'':'')+' 키워드 감지: "'+r.kw+'" '+m+'건',tm:new Date().toTimeString().slice(0,5)});return r.kw+'('+m+')';}return null;}).filter(Boolean);
- if(typeof renderAlerts==='function')renderAlerts();if(typeof renderNoti==='function')renderNoti();toast(hits.length?('감지: '+hits.join(', ')):'매칭된 키워드 없음');}
+/* C40: 테스트 결과를 알림 이력에 「키워드 감지」로 쌓아 실제 감지처럼 보였다. 「규칙 테스트」라고 적고, 센 기준을 함께 쓴다 */
+function alertRuleTest(){var on=ALERT_RULES.filter(function(r){return r&&r.on;});if(!on.length){toast('켜 둔 규칙이 없습니다. 상태를 활성으로 바꾼 뒤 다시 눌러 주세요.');return;}
+ if(_ruleMatch('x')===null){toast('통화 이력이 아직 없어 셀 수 없습니다.');return;}
+ var hits=on.map(function(r){var m=_ruleMatch(r.kw);if(m>0){if(typeof NOTI_LOG!=='undefined')NOTI_LOG.unshift({msg:'규칙 테스트: "'+r.kw+'" '+m+'건(통화 이력의 업무·시나리오 이름 기준)',lv:r.lv==='경고'?'경고':'정보',tm:new Date().toTimeString().slice(0,5)});return r.kw+'('+m+')';}return null;}).filter(Boolean);
+ if(typeof renderAlerts==='function')renderAlerts();if(typeof renderNoti==='function')renderNoti();toast(hits.length?('규칙 테스트: '+hits.join(', ')):'통화 이력의 업무·시나리오 이름에 맞는 키워드가 없습니다.');}
 /* ===== 리포트 기간비교·시나리오 버전·사유코드 ===== */
 function reportCompare(dat,lab){var el=document.getElementById('cmpToggle');if(!el||!el.checked)return dat;
  // 전기간(직전 동일 길이) 대비: 각 값의 88~96% 지점을 비교선으로
