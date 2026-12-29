@@ -1785,8 +1785,15 @@ async function send(){const i=$('#msg');const text=i.value.trim();if(!text||chat
     $('#tbudtxt').textContent=(totIn+totOut)+' / '+BUDGET;$('#tbar').style.width=Math.min(100,100*(totIn+totOut)/BUDGET)+'%';
     if(st.transferred)addC('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;addC('bot','[오류] '+e.message+(e.noRetry?'':' 같은 말을 다시 보내 주세요.'));if(!i.value)i.value=text;}}
 function _koVoice(){var vs=speechSynthesis.getVoices();return vs.find(v=>/Google/i.test(v.name)&&/ko/i.test(v.lang))||vs.find(v=>/ko-KR/i.test(v.lang))||vs.find(v=>/Korean|한국/i.test(v.name))||null;}
-function _brSpeak(t,cb){try{var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';var v=_koVoice();if(v)u.voice=v;u.rate=1.0;u.pitch=1.05;u.onend=function(){cb&&cb();};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){cb&&cb();}}
-function speak(t,cb){if(!$('#speak').checked||!t){cb&&cb();return;}var a=new Audio('/api/tts?text='+encodeURIComponent(t));a.onended=function(){cb&&cb();};a.onerror=function(){_brSpeak(t,cb);};a.play().catch(function(){_brSpeak(t,cb);});}
+function _brSpeak(t,cb){try{var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';var v=_koVoice();if(v)u.voice=v;u.rate=1.0;u.pitch=1.05;u.onend=function(){cb&&cb();};u.onerror=function(ev){var er=ev&&ev.error;if(er==='interrupted'||er==='canceled')return;cb&&cb();};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){cb&&cb();}}
+/* C45: 서버 음성이 실패하면 onerror 와 play() 거절이 둘 다 와서 브라우저 음성을 두 번 틀고(뒤의 cancel 이 앞을 끊음),
+   브라우저 음성이 오류로 끝나면(onerror 없음) 다음 듣기가 시작되지 않아 통화가 「응답 중」에 멈췄다.
+   대체 음성은 한 번만, 끝 알림(cb)도 한 번만 부른다. */
+function speak(t,cb){var called=false,fell=false,done=function(){if(called)return;called=true;cb&&cb();};
+ if(!$('#speak').checked||!t){done();return;}
+ var fb=function(){if(fell||called)return;fell=true;_brSpeak(t,done);};
+ var a=new Audio('/api/tts?text='+encodeURIComponent(t));a.onended=done;a.onerror=fb;
+ try{var p=a.play();if(p&&p.catch)p.catch(fb);}catch(e){fb();}}
 let recog=null,callActive=false,finalText='',t0=0,timerId=null,barsId=null;
 function setOrb(state,big,sub,ico){const o=$('#orb');o.className='orb '+(state||'');$('#sBig').textContent=big;$('#sSub').textContent=sub||'';if(ico)$('#orbIco').textContent=ico;}
 function addTr(role,t,interim){let el=interim?$('#trInterim'):null;
