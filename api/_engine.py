@@ -849,9 +849,20 @@ def run_turn(messages,phone="01012345678",scenario="refund",max_hops=5,
             msgs.append({"role":"tool","tool_call_id":c["name"],"name":c["name"],"content":json.dumps(out,ensure_ascii=False)})
     # C39 도구 반복 한도. 예전에는 상담사로 넘긴다고 말하고 전화는 돌리면서 티켓을 만들지 않아
     # 상담사가 받을 기록이 없었다(모델이 연결 도구를 부른 때만 1건). 이 턴에 이미 만들었으면 더 만들지 않는다.
+    # C39 다시 봄: 이 턴에 환불·재배달을 이미 접수한 뒤 한도에 걸리면 손님은 「처리가 길어집니다」만 듣고
+    # 접수가 안 된 줄 알았고, 티켓에도 접수 사실이 없어 상담사가 같은 환불을 또 받을 수 있었다.
+    # 접수를 받았다고 확인된 것(accepted)만 「마쳤습니다」라고 말하고, 티켓 사유에는 접수 여부를 함께 적는다.
+    done=[n for n,o in committed if isinstance(o,dict) and o.get("status")=="accepted"]
+    what="·".join(dict.fromkeys(_WRITE_DONE_TEXT.get(n,"요청") for n in done))
     if not any(isinstance(x,dict) and x.get("turn")=="escalation" for x in log):
         reason="도구 반복 한도(%d회) 초과"%max_hops
+        if committed:
+            reason+=(" — %s 접수됨, 다시 접수하지 마세요"%what) if len(done)==len(committed) \
+                else " — 접수 요청 뒤 결과 확인 필요"
         tk=_esc_enqueue("max_hops",reason,scenario,session_ref)
         log.append(_esc_log(tk,reason))
     mem["transferred"]=True
-    return {"reply":"처리가 길어집니다. 상담사 연결할게요.","messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":True}
+    reply="처리가 길어집니다. 상담사 연결할게요."
+    if committed and len(done)==len(committed):
+        reply="말씀하신 %s 접수는 마쳤습니다. 처리가 길어져 상담사에게 연결해 드리겠습니다."%what
+    return {"reply":reply,"messages":msgs,"log":log,"audit":audit,"usage":usage,"transferred":True}

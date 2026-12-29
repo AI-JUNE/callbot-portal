@@ -99,6 +99,46 @@ class TestHopLimit(Base):
         self.assertTrue(voice._Session.get("c39").get("transferred"))
 
 
+from test_write_then_model_fail import _Count, _fc, CON  # noqa: E402
+
+LOOK_FC = ("lookup_recent_order", {"phone": "01012345678"})
+
+
+class TestHopLimitAfterWrite(_Count):
+    """C39 다시 봄: 같은 턴에 환불을 접수한 뒤 반복 한도에 걸린 경우."""
+
+    def test_accepted_refund_is_told_and_marked_on_ticket(self):
+        msgs = self.quoted()
+        self.script(_fc(CON), *([_fc(LOOK_FC)] * 4))
+        r = _engine.run_turn(msgs, scenario="refund", session_ref="ref-c39w")
+        self.assertEqual(self.n["refund"], 1)
+        self.assertTrue(r["transferred"])
+        self.assertIn("환불 접수는 마쳤습니다", r["reply"])
+        tks = self.tickets()
+        self.assertEqual(len(tks), 1)
+        self.assertEqual(tks[0]["reason"], "max_hops")
+        esc = [x for x in r["log"] if x.get("turn") == "escalation"]
+        self.assertIn("다시 접수하지 마세요", esc[0]["reason"])
+        # 다음 턴 「네」에 모델이 확정을 또 불러도 1건 그대로(C37 가드)
+        self.script(_fc(CON), _say_ok())
+        _engine.run_turn(r["messages"] + [{"role": "user", "content": "네"}], scenario="refund")
+        self.assertEqual(self.n["refund"], 1)
+
+    def test_unconfirmed_refund_is_not_told_as_done(self):
+        msgs = self.quoted()
+        self.refund_out = {"status": "dry_run", "accepted": False}
+        self.script(_fc(CON), *([_fc(LOOK_FC)] * 4))
+        r = _engine.run_turn(msgs, scenario="refund", session_ref="ref-c39d")
+        self.assertEqual(r["reply"], "처리가 길어집니다. 상담사 연결할게요.")
+        esc = [x for x in r["log"] if x.get("turn") == "escalation"]
+        self.assertIn("결과 확인 필요", esc[0]["reason"])
+        self.assertEqual(len(self.tickets()), 1)
+
+
+def _say_ok():
+    return {"candidates": [{"content": {"parts": [{"text": "이미 접수되었습니다."}]}}]}
+
+
 class TestConsoleLabel(unittest.TestCase):
     def test_new_reasons_have_korean_labels(self):
         """콘솔 티켓 표가 새 사유를 영문 코드 그대로 보이지 않게(C36, C39)."""
