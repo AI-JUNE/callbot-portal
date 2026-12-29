@@ -63,6 +63,22 @@ def test_labels_say_demo_not_live():
     assert '<div class="v" id="mIn">214</div><div class="s">샘플</div>' in sec
 
 
+def test_agent_screen_says_demo():
+    """C42: 상담사 화면의 무작위 콜 배정과 자동 답 메신저도 시연이라고 적는다."""
+    s = _src()
+    a = s.index('<section id="view-agents"')
+    sec = s[a:s.index("</section>", a)]
+    assert ">LIVE<" not in sec
+    assert "시연 데이터(실제 통화 아님), 대기 콜을 대기 상담사에 자동 배정" in sec
+    assert "관리자 메신저(시연, 상담사에게 실제로 보내지 않으며 답은 예시 문장)" in s
+
+
+def test_no_live_badge_left_on_random_screens():
+    """무작위로 움직이는 화면(운영 현황, 상담사)에 「LIVE」 표시가 남지 않는다."""
+    s = _src()
+    assert s.count('<span class="live">LIVE</span>') == 0
+
+
 def test_bell_wait_count_says_demo():
     """C41 다시 봄: 종 알림의 대기 콜 수도 시연 표에서 센 값이라 그렇게 적는다."""
     s = _src()
