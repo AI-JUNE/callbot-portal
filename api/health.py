@@ -434,7 +434,9 @@ def _payload(query=""):
         "dependencies": deps,
         # 설정 여부만 노출 (값 미노출)
         "config": {
-            "google_key_present": _bool_env("GOOGLE_API_KEY", "GEMINI_API_KEY"),
+            # C44: 엔진(_engine._call, chat._key, _stt._key)이 읽는 방식 그대로 — GOOGLE_API_KEY 가
+            # 공백뿐이면 GEMINI_API_KEY 로 넘어가지 않고 키 없음이 된다. 콘솔 홈 배너가 이 값을 본다.
+            "google_key_present": bool((os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY") or "").strip()),
             "api_key_gate": _bool_env("CALLBOT_API_KEY"),
             "strict_mode": (os.environ.get("CALLBOT_STRICT") or "").strip() == "1",
             "cpaas_webhook": _bool_env("CPAAS_WEBHOOK_TOKEN"),
