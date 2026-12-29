@@ -2857,6 +2857,13 @@ var vadStream=null,vadCtx=null,vadRAF=null,vadRec=null;
 function precRealtime(){var c=document.getElementById('precRT');return (!c||c.checked)&&navigator.mediaDevices&&window.MediaRecorder;}
 function nextListen(){if(precRealtime()){recordUtterance();}else{listen();}}
 function _mrMime(){var t=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];for(var i=0;i<t.length;i++){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t[i]))return t[i];}catch(e){}}return '';}
+/* C43 다시 봄: VAD 녹음 한 번의 /api/stt 답 처리. 예전에는 키가 없을 때(503 MODEL_NOT_CONFIGURED)도
+   「STT 오류」를 띄우고 다시 녹음해, 말할 때마다 같은 오류가 끝없이 되풀이됐다. 설정 문제는 한 번 알리고 통화를 마친다. */
+function _sttLoopDone(d){
+ if(d&&d.code==='MODEL_NOT_CONFIGURED'){if(callActive){voiceFails=0;endCall();}
+  addTr('bot','[오류] '+(typeof d.error==='string'&&d.error?d.error:'대화 모델이 설정되지 않았습니다.')+' 통화를 마칩니다.');setOrb('','통화 종료','대화 모델 설정 필요','');return;}
+ var txt=normSTT(((d&&d.text)||'').trim());if(d&&d.error){toast('STT 오류: '+d.error);if(callActive)recordUtterance();return;}
+ if(txt){voiceTurn(txt);}else{if(callActive)recordUtterance();}}
 async function recordUtterance(){try{
  if(!vadStream)vadStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  if(!vadCtx)vadCtx=new (window.AudioContext||window.webkitAudioContext)();if(vadCtx.state==='suspended'){try{await vadCtx.resume();}catch(e){}}
@@ -2874,9 +2881,7 @@ async function recordUtterance(){try{
   if(!heard){if(callActive)recordUtterance();return;}
   var blob=new Blob(chunks,{type:rec.mimeType||opt||'audio/webm'});setOrb('processing','인식 중…','Gemini STT 전사','');
   sttUnmeasured();
-  _blobB64(blob).then(function(b64){return fetch('/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:blob.type})});}).then(function(r){return r.json();}).then(function(d){
-    var txt=normSTT(((d&&d.text)||'').trim());if(d&&d.error){toast('STT 오류: '+d.error);if(callActive)recordUtterance();return;}
-    if(txt){voiceTurn(txt);}else{if(callActive)recordUtterance();}}).catch(function(){toast(({ko:'인식 지연, 기본 인식 전환',en:'Recognition delayed, switching to default recognition',ja:'認識遅延, 標準認識に切替'})[LANG]||'인식 지연, 기본 인식 전환');if(callActive)listen();});};
+  _blobB64(blob).then(function(b64){return fetch('/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:blob.type})});}).then(function(r){return r.json();}).then(_sttLoopDone).catch(function(){toast(({ko:'인식 지연, 기본 인식 전환',en:'Recognition delayed, switching to default recognition',ja:'認識遅延, 標準認識に切替'})[LANG]||'인식 지연, 기본 인식 전환');if(callActive)listen();});};
  vadRAF=requestAnimationFrame(tick);
 }catch(e){toast(({ko:'마이크 접근 실패, 기본 인식 사용',en:'Microphone access failed, using default recognition',ja:'マイクアクセス失敗, 標準認識を使用'})[LANG]||'마이크 접근 실패, 기본 인식 사용');listen();}}
 /* ===== SLA 준수 모니터 ===== */

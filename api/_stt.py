@@ -57,7 +57,11 @@ def _provider_health():
 def transcribe(audio_b64, mime):
     key = _key()
     if not key:
-        raise RuntimeError("GOOGLE_API_KEY 환경변수가 없습니다.")
+        # C43 다시 봄(12-29): 그냥 RuntimeError 면 500 「잠시 후 다시 시도」였다. 다시 해도 낫지 않는
+        # 설정 문제라 엔진과 같은 ModelNotConfigured(503 MODEL_NOT_CONFIGURED)로 올린다.
+        # RuntimeError 를 이어받아 voice.py 통화 경로의 처리는 그대로다.
+        from _engine import ModelNotConfigured
+        raise ModelNotConfigured("GOOGLE_API_KEY 환경변수가 없습니다.")
     url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s" % (MODEL, key)
     prompt = (
         "한국어 상담 발화를 들리는 그대로 정확히 전사. "
