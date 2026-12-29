@@ -7,6 +7,7 @@
 import importlib.util
 import json
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -151,7 +152,11 @@ class TestRestart(Base):
         _escalation.QUEUE.enqueue("01098765432", "request",
                                   "홍길동 고객 010-9876-5432 서울시 강남구 환불 요청")
         blob = _dump(self.path)
-        for bad in ("01012345678", "5678", "9876", "홍길동", "강남구", "환불 요청"):
+        # 12-29: 시각(실수, 예: 1798517376.9876816)과 소금·지문(따옴표 안 12자 이상 16진수)의 우연한 숫자가
+        # 「9876」, 「5678」과 겹쳐 가끔 실패했다. 이 둘만 지우고 본다. 전화번호는 소수점이 없고 11자리라 그대로 잡힌다.
+        blob = re.sub(r"\d+\.\d+|'[0-9a-f]{12,}'", "", blob)
+        self.assertIn("ESC-0001", blob)                   # 지우기가 표 전체를 날리지 않았는지
+        for bad in ("01012345678", "01098765432", "5678", "9876", "홍길동", "강남구", "환불 요청"):
             self.assertNotIn(bad, blob)
 
 
