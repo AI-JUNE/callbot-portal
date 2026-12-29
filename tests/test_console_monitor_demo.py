@@ -79,6 +79,47 @@ def test_no_live_badge_left_on_random_screens():
     assert s.count('<span class="live">LIVE</span>') == 0
 
 
+def test_agent_kpis_and_home_chart_not_called_realtime():
+    """C42 다시 봄: 상담사 현황 KPI 는 시연 배정(agAssignTick)이 처리 건수와 상태를 무작위로 바꾸는데
+    「실시간」, 「SLA 5분 이내」로 적혀 있었고, 홈의 시간대별 인입 그래프는 샘플 값을 사인파로 흔들면서
+    「실시간 시각」 표시를 달았다. 시연, 샘플이라고 적는다."""
+    s = _src()
+    line = s[s.index("var sm=document.getElementById('agSummary')"):]
+    line = line[:line.index("\n", line.index("sm.innerHTML="))]
+    assert "실시간" not in line
+    assert "SLA 5분 이내" not in line
+    assert "샘플, 시연 배정 포함" in line
+    assert "시연 배정 기준" in line
+    home = s[s.index("function homeRefresh("):]
+    home = home[:home.index("\n")]
+    assert "textContent='실시간 '" not in home
+    assert "textContent='샘플 '" in home
+
+
+def test_agent_kpis_render_with_demo_labels():
+    """상담사 KPI 를 실제로 그려 보고(가짜 DOM), 상담사가 모두 오프여도 0% 로 그려진다."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 없음")
+    s = _src()
+    agents = s[s.index("const AGENTS=["):]
+    agents = agents[:agents.index("\n")]
+    code = _cut(s, "function renderAgents(", "sm.innerHTML=")
+    js = r"""
+var els={agrid:{innerHTML:''},agSummary:{innerHTML:''}};
+var document={getElementById:function(i){return els[i]||null;}};
+""" + agents.replace("const AGENTS", "var AGENTS") + "\n" + code + r"""
+renderAgents();var a=els.agSummary.innerHTML;
+AGENTS.forEach(function(x){x.s='off';});renderAgents();var b=els.agSummary.innerHTML;
+process.stdout.write(JSON.stringify({a:a,b:b}));
+"""
+    out = subprocess.run([node, "-"], input=js.encode("utf-8"), capture_output=True, timeout=30)
+    assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
+    r = json.loads(out.stdout.decode("utf-8"))
+    assert "시연 배정 기준" in r["a"] and "실시간" not in r["a"]
+    assert ">0%<" in r["b"]
+
+
 def test_bell_wait_count_says_demo():
     """C41 다시 봄: 종 알림의 대기 콜 수도 시연 표에서 센 값이라 그렇게 적는다."""
     s = _src()
