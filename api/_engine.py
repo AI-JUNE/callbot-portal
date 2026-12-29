@@ -565,9 +565,18 @@ def _to_contents(messages):
             out.append({"role":"model","parts":parts or [{"text":""}]})
     return out
 
+class ModelNotConfigured(RuntimeError):
+    """C43(12-29): 대화 모델 키가 없다 — 다시 보내도 낫지 않는 **설정** 문제다.
+
+    예전에는 그냥 RuntimeError 라 `/api/chat`, `/api/assist` 가 500 「일시적인 오류가 발생했습니다.
+    잠시 후 다시 시도해 주세요」로 답했고, 콘솔은 「같은 말을 다시 보내 주세요」를 붙였다. 처음 온
+    손님은 몇 번을 보내도 같은 답만 받았다. `_errors.classify` 가 이 이름을 503 MODEL_NOT_CONFIGURED
+    로 바꾼다. RuntimeError 를 이어받아 통화 경로(voice.py `_model_turn`)의 처리는 그대로다."""
+
+
 def _call(model,payload):
     key=(os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY") or "").strip()
-    if not key: raise RuntimeError("GOOGLE_API_KEY 환경변수가 없습니다(Vercel 프로젝트 환경변수에 설정).")
+    if not key: raise ModelNotConfigured("GOOGLE_API_KEY 환경변수가 없습니다(Vercel 프로젝트 환경변수에 설정).")
     url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
     with urllib.request.urlopen(req,timeout=30) as r: return json.loads(r.read().decode())

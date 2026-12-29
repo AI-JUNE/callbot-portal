@@ -434,12 +434,49 @@ class TestChatPost(Base):
         self.assertEqual(b["messages"][0]["content"], "주문 확인해주세요")
         self.assertEqual(b["messages"][-1]["role"], "assistant")
 
-    def test_missing_api_key_is_500_not_silent(self):
-        """키가 없으면 engine 이 RuntimeError — 조용히 빈 응답을 주지 않는다."""
+    def test_missing_api_key_is_503_not_silent(self):
+        """키가 없으면 조용히 빈 응답을 주지 않는다.
+
+        C43(12-29): 예전 기대값은 500 「일시적인 오류, 잠시 후 다시」였다. 키 없음은 다시 보내도
+        낫지 않는 설정 문제라 503 MODEL_NOT_CONFIGURED 와 설정을 요청하라는 안내로 바꾼다."""
+        h = call(chat, "POST", dict(SAME_ORIGIN),
+                 {"messages": [{"role": "user", "content": "안녕"}]})
+        self.assertEqual(h.status, 503)
+        b = h.body()
+        self.assertFalse(b["ok"])
+        self.assertEqual(b["code"], "MODEL_NOT_CONFIGURED")
+        self.assertIn("대화 모델이 설정되지 않아", b["error"])
+        self.assertNotIn("다시 시도", b["error"])
+        self.assertNotIn("GOOGLE_API_KEY", h.text())    # 내부 환경 값 이름은 손님에게 보이지 않는다
+
+    def test_gemini_key_alone_is_enough(self):
+        """GEMINI_API_KEY 만 있어도 설정된 것으로 본다(키 없음 503 으로 잘못 막지 않는다)."""
+        os.environ["GEMINI_API_KEY"] = "k-test"
+        import urllib.request
+        seen = []
+        watcher = urllib.request.urlopen          # setUp 이 건 감시 함수(나가면 실패)
+
+        def fake_open(req, timeout=None):        # 밖으로 나가지 않고 시간 초과로 끝낸다
+            seen.append(1)
+            raise TimeoutError("timed out")
+        urllib.request.urlopen = fake_open
+        try:
+            h = call(chat, "POST", dict(SAME_ORIGIN),
+                     {"messages": [{"role": "user", "content": "안녕"}]})
+        finally:
+            urllib.request.urlopen = watcher
+        self.assertEqual(h.status, 504)              # 키는 통과, 업스트림 시간 초과로 끝남
+        self.assertEqual(len(seen), 1)
+
+    def test_runtime_error_other_than_key_stays_500(self):
+        """키 없음이 아닌 RuntimeError 는 예전처럼 500 INTERNAL_ERROR(503 으로 넓히지 않는다)."""
+        def boom(model, payload):
+            raise RuntimeError("다른 실패")
+        self.stub_engine(boom)
         h = call(chat, "POST", dict(SAME_ORIGIN),
                  {"messages": [{"role": "user", "content": "안녕"}]})
         self.assertEqual(h.status, 500)
-        self.assertFalse(h.body()["ok"])
+        self.assertEqual(h.body()["code"], "INTERNAL_ERROR")
 
     def test_upstream_timeout_maps_to_504(self):
         def boom(model, payload):
@@ -561,10 +598,12 @@ class TestAssist(Base):
     def test_validation_failure_never_calls_upstream(self):
         self.post({"task": "shell"})      # urlopen 대역이 살아있음
 
-    def test_missing_key_is_500_not_silent(self):
+    def test_missing_key_is_503_not_silent(self):
+        """C43: 예전 기대값 500 → 키 없음은 설정 문제라 503 MODEL_NOT_CONFIGURED."""
         h = self.post({"task": "summary", "text": "대화"})
-        self.assertEqual(h.status, 500)
+        self.assertEqual(h.status, 503)
         self.assertFalse(h.body()["ok"])
+        self.assertEqual(h.body()["code"], "MODEL_NOT_CONFIGURED")
 
 
 # ==========================================================================

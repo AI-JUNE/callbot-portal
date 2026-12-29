@@ -44,6 +44,8 @@ const CASES = {
   raw_empty: ok({ raw: '' }),
   empty: ok({}),
   err_obj: async () => ({ ok: false, status: 400, json: async () => ({ error: { message: '요청 형식이 올바르지 않습니다.' } }) }),
+  // C43: 대화 모델 키 없음(서버 503) — 다시 눌러도 같으니 「다시 눌러 주세요」를 붙이지 않는다
+  not_configured: async () => ({ ok: false, status: 503, json: async () => ({ ok: false, error: '대화 모델이 설정되지 않아 지금은 봇 답을 만들 수 없습니다. 운영 관리자에게 대화 모델 설정을 요청해 주세요.', code: 'MODEL_NOT_CONFIGURED', status: 503 }) }),
 };
 
 (async () => {

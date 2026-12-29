@@ -105,6 +105,25 @@ def test_voice_no_reply_keeps_listening(runs):
     assert SLOW in v["last"] and v["listens"] == 1 and v["ended"] == 0 and not v["busy"]
 
 
+NC = "대화 모델이 설정되지 않아 지금은 봇 답을 만들 수 없습니다. 운영 관리자에게 대화 모델 설정을 요청해 주세요."
+
+
+def test_model_not_configured_says_so_without_retry(runs):
+    """C43: 키 없음은 다시 보내도 같은 답이라 「같은 말을 다시 보내 주세요」를 붙이지 않는다(이력·쓴 말은 그대로)."""
+    o = runs["not_configured"]
+    assert o == {"last": "[오류] " + NC, "n": 0, "input": "환불하고 싶어요", "busy": False}
+
+
+def test_model_not_configured_voice_ends_call_at_once(runs):
+    v = runs["not_configured_voice"]
+    assert v["last"] == "[오류] " + NC + " 통화를 마칩니다."
+    assert v["ended"] == 1 and v["listens"] == 0 and not v["busy"]
+
+
+def test_other_503_still_says_retry(runs):
+    assert runs["s503_other"]["last"] == "[오류] 서비스를 일시적으로 사용할 수 없습니다. " + RETRY
+
+
 def test_enter_during_hangul_composition_does_not_send():
     s = _read()
     m = re.search(r"\$\('#msg'\)\.addEventListener\('keydown',e=>\{([^}]*)\}", s)

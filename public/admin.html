@@ -1574,11 +1574,12 @@ function _aHas(v){if(typeof v==='string')return !!v.trim();if(Array.isArray(v))r
 async function _assistReq(body,need){var r=null,j=null;
  try{r=await fetch('/api/assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw new Error('서버에 연결하지 못했습니다.');}
  try{j=await r.json();}catch(e){j=null;}
+ if(j&&j.code==='MODEL_NOT_CONFIGURED'){var nc=new Error(typeof j.error==='string'&&j.error?j.error:'대화 모델이 설정되지 않았습니다.');nc.noRetry=true;throw nc;}
  if(!r.ok||!j||j.error){var m=j&&j.error;if(m&&typeof m==='object')m=m.message||'';if(typeof m==='string'&&m)throw new Error(m);throw new Error(r.status===429?'요청이 많아 잠시 막혔습니다.':(r.ok?'응답 형식이 올바르지 않습니다.':'응답을 받지 못했습니다(상태 '+r.status+').'));}
  var d=j.result;if(!d||typeof d!=='object'||Array.isArray(d)||Object.prototype.hasOwnProperty.call(d,'raw'))throw new Error('AI 답의 형식이 올바르지 않습니다.');
  if(need&&!need.some(function(k){return _aHas(d[k]);}))throw new Error('AI 답이 비어 있습니다.');
  return d;}
-function _assistFail(e,what,noInput){return '<div class="summary">[오류] '+esc(what)+' 못했습니다. '+esc(e&&e.message||'')+(noInput?' ':' 입력한 글은 그대로 있으니 ')+'잠시 뒤 다시 눌러 주세요.</div>';}
+function _assistFail(e,what,noInput){if(e&&e.noRetry)return '<div class="summary">[오류] '+esc(what)+' 못했습니다. '+esc(e.message||'')+'</div>';return '<div class="summary">[오류] '+esc(what)+' 못했습니다. '+esc(e&&e.message||'')+(noInput?' ':' 입력한 글은 그대로 있으니 ')+'잠시 뒤 다시 눌러 주세요.</div>';}
 var ASSIST_NEED={summary:['summary','points'],ta:['intent','emotion','keywords'],qa:['score','items'],kms:['answer']};
 async function sllmGen(){var q=(document.getElementById('sllmIn').value||'').trim();if(!q){toast(({ko:'질문을 입력하세요',en:'Please enter a question',ja:'質問を入力してください'})[LANG]||'질문을 입력하세요');return;}var el=document.getElementById('sllmOut');el.innerHTML=skel(3);
  var kb=(typeof KB!=='undefined'?KB:[]).map(function(k){return k[0]+': '+k[1];}).join('\n');
@@ -1761,6 +1762,8 @@ async function api(text){const gen=chatGen,req=messages.concat([{role:'user',con
   try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:ac?ac.signal:undefined,body:JSON.stringify({messages:req,phone:'01012345678',scenario:curDemo})});}catch(e){if(tm)clearTimeout(tm);throw new Error(slow()?CHAT_SLOW:chatErrText(null,null));}
   try{st=await r.json();}catch(e){st=null;}finally{if(tm)clearTimeout(tm);}
   if(slow())throw new Error(CHAT_SLOW);
+  /* C43: 대화 모델 키가 없으면(503 MODEL_NOT_CONFIGURED) 다시 보내도 같은 답이라 「다시 보내 주세요」를 붙이지 않는다 */
+  if(st&&st.code==='MODEL_NOT_CONFIGURED'){const nc=new Error(chatErrText(r,st));nc.noRetry=true;throw nc;}
   if(!r.ok||!st||st.error||!Array.isArray(st.messages))throw new Error(chatErrText(r,st));
   /* C13 다시 봄: 빈 답은 빈 말풍선과 빈 이력이 되므로 실패로 본다(이력을 바꾸지 않는다) */
   if(typeof st.reply!=='string'||!st.reply.trim())throw new Error('봇 답이 비어 있습니다.');
@@ -1780,7 +1783,7 @@ function addC(role,t){const d=document.createElement('div');d.className='msg '+(
 async function send(){const i=$('#msg');const text=i.value.trim();if(!text||chatBusy)return;chatBusy=true;i.value='';addC('me',text);
   try{const st=await api(text);chatBusy=false;if(!st)return;addC('bot',st.reply);speak(st.reply);$('#tturn').textContent='in '+st.usage.input+' / out '+st.usage.output;
     $('#tbudtxt').textContent=(totIn+totOut)+' / '+BUDGET;$('#tbar').style.width=Math.min(100,100*(totIn+totOut)/BUDGET)+'%';
-    if(st.transferred)addC('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;addC('bot','[오류] '+e.message+' 같은 말을 다시 보내 주세요.');if(!i.value)i.value=text;}}
+    if(st.transferred)addC('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;addC('bot','[오류] '+e.message+(e.noRetry?'':' 같은 말을 다시 보내 주세요.'));if(!i.value)i.value=text;}}
 function _koVoice(){var vs=speechSynthesis.getVoices();return vs.find(v=>/Google/i.test(v.name)&&/ko/i.test(v.lang))||vs.find(v=>/ko-KR/i.test(v.lang))||vs.find(v=>/Korean|한국/i.test(v.name))||null;}
 function _brSpeak(t,cb){try{var u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';var v=_koVoice();if(v)u.voice=v;u.rate=1.0;u.pitch=1.05;u.onend=function(){cb&&cb();};speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){cb&&cb();}}
 function speak(t,cb){if(!$('#speak').checked||!t){cb&&cb();return;}var a=new Audio('/api/tts?text='+encodeURIComponent(t));a.onended=function(){cb&&cb();};a.onerror=function(){_brSpeak(t,cb);};a.play().catch(function(){_brSpeak(t,cb);});}
@@ -1831,7 +1834,9 @@ async function voiceTurn(text){if(chatBusy)return;chatBusy=true;const i=$('#trIn
     setOrb('speaking','응답 중…','','');speak(st.reply,()=>{if(callActive)nextListen();else setOrb('','대기','','');});
     if(st.transferred)addTr('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;
     /* C13: 한 번 실패는 다시 말씀해 달라고 하고 계속 듣는다. 이어서 실패하면 사실대로 알리고 통화를 마친다. */
-    if(!callActive){addTr('bot','[오류] '+e.message+' 다시 보내 주세요.');setOrb('','응답 오류','다시 보내 주세요','');return;}
+    if(!callActive){addTr('bot','[오류] '+e.message+(e.noRetry?'':' 다시 보내 주세요.'));setOrb('','응답 오류',e.noRetry?'대화 모델 설정 필요':'다시 보내 주세요','');return;}
+    /* C43: 설정 문제는 다시 말해도 같으니 바로 사실대로 알리고 통화를 마친다 */
+    if(e.noRetry){voiceFails=0;endCall();addTr('bot','[오류] '+e.message+' 통화를 마칩니다.');setOrb('','통화 종료','대화 모델 설정 필요','');return;}
     voiceFails++;
     if(voiceFails>=2){voiceFails=0;endCall();addTr('bot','[오류] '+e.message+' 응답을 받지 못해 통화를 마칩니다. 잠시 후 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','잠시 후 다시 시작하세요','');return;}
     addTr('bot','[오류] '+e.message+' 다시 한번 말씀해 주세요.');setOrb('','응답 오류','다시 말씀해 주세요','');nextListen();}}
@@ -2802,9 +2807,9 @@ async function reportSummary(){var el=document.getElementById('repSum');if(!el)r
  var text='최근 7일 인바운드 '+tin.toLocaleString()+'콜, 아웃바운드 '+tout.toLocaleString()+'콜. 오늘 봇 처리율 '+proc+', 상담사 전환 '+(+r0[4]||0)+'건. 서비스 유형: 주문조회 '+(+svc[0]||0)+', 반품, 교환 '+(+svc[2]||0)+', 결제문의 '+(+svc[4]||0)+'.';
  var why='';
  try{var dd=await _assistReq({task:'summary',text:'다음 콜센터 운영 지표를 임원 보고용으로 요약하라. '+text},['summary']);
-   el.innerHTML='<div class="summary"><b>AI 요약</b> '+esc(String(dd.summary))+'</div>'+(Array.isArray(dd.points)?dd.points:[]).map(function(p){return '<div class="summary" style="margin-top:3px">• '+esc(String(p))+'</div>';}).join('')+(dd.action?'<div class="summary" style="margin-top:6px"><b>제언</b> '+esc(String(dd.action))+'</div>':'');return;}catch(e){why=e&&e.message||'';}
+   el.innerHTML='<div class="summary"><b>AI 요약</b> '+esc(String(dd.summary))+'</div>'+(Array.isArray(dd.points)?dd.points:[]).map(function(p){return '<div class="summary" style="margin-top:3px">• '+esc(String(p))+'</div>';}).join('')+(dd.action?'<div class="summary" style="margin-top:6px"><b>제언</b> '+esc(String(dd.action))+'</div>':'');return;}catch(e){why=e&&e.message||'';var noRetry=!!(e&&e.noRetry);}
  /* C14: 실패는 실패라고 말하고 화면 수치만 따로 보인다(고정 제언을 AI 요약처럼 보이지 않는다) */
- el.innerHTML='<div class="summary">[오류] AI 요약을 만들지 못했습니다. '+esc(why)+' 잠시 뒤 다시 눌러 주세요. 아래는 화면 수치입니다.</div><div class="summary" style="margin-top:5px;color:var(--dim)"><b>화면 수치</b> '+esc(text)+'</div>';}
+ el.innerHTML='<div class="summary">[오류] AI 요약을 만들지 못했습니다. '+esc(why)+(noRetry?'':' 잠시 뒤 다시 눌러 주세요.')+' 아래는 화면 수치입니다.</div><div class="summary" style="margin-top:5px;color:var(--dim)"><b>화면 수치</b> '+esc(text)+'</div>';}
 /* ===== 여정 퍼널·Sankey·지식 자동태깅 ===== */
 function renderJourney(){var el=document.getElementById('journeyMap');if(!el||typeof DAYS==='undefined')return;var d=DAYS[0];
  var stages=[['인입',1.0,'#2f6bff'],['IVR 응답',0.98,'#2f6bff'],['본인확인',0.92,'#16a3a3'],['인텐트 분석',0.88,'#7c3aed'],['정책 처리',0.76,'#c47d12'],['완결',0.68,'#1a8f54']];

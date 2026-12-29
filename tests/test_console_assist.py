@@ -57,6 +57,18 @@ def test_every_failure_says_so_in_korean_with_next_step(runs, fn):
             assert bad not in html, (fn, case, bad, html)
 
 
+NOT_CONFIGURED = "대화 모델이 설정되지 않아 지금은 봇 답을 만들 수 없습니다."
+
+
+@pytest.mark.parametrize("fn", FUNCS)
+def test_model_not_configured_does_not_say_retry(runs, fn):
+    """C43: 서버가 503 MODEL_NOT_CONFIGURED 로 답하면 사실을 알리고 「다시 눌러 주세요」는 붙이지 않는다."""
+    html = runs[fn]["not_configured"]["html"]
+    assert "[오류]" in html and NOT_CONFIGURED in html, html
+    assert "운영 관리자에게 대화 모델 설정을 요청해 주세요" in html
+    assert "다시 눌러 주세요" not in html, html
+
+
 def test_typed_text_stays_after_failure(runs):
     for fn, want in (("nlu", "환불해 주세요"), ("sllm", "환불 기간"), ("kms", "환불 기간"),
                      ("qa", "고객: 환불\n상담사: 네")):

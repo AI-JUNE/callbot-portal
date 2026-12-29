@@ -129,5 +129,18 @@ const last = (e) => e.said[e.said.length - 1];
   e.call = true;
   const p5 = e.voiceTurn('환불'); await wait(80); await p5; await tick();
   out.slow_voice = { last: last(e), listens: e.listens, ended: e.ended, busy: e.busy };
+  // C43: 대화 모델 키 없음(503 MODEL_NOT_CONFIGURED) — 다시 보내라고 하지 않고, 음성은 첫 번에 통화를 마친다
+  const NC = { ok: false, error: '대화 모델이 설정되지 않아 지금은 봇 답을 만들 수 없습니다. 운영 관리자에게 대화 모델 설정을 요청해 주세요.', code: 'MODEL_NOT_CONFIGURED', status: 503 };
+  e = env(bad(503, NC));
+  e.$('#msg').value = '환불하고 싶어요'; await e.send(); await tick();
+  out.not_configured = { last: last(e), n: e.messages.length, input: e.$('#msg').value, busy: e.busy };
+  e = env(bad(503, NC));
+  e.call = true;
+  await e.voiceTurn('환불'); await tick();
+  out.not_configured_voice = { last: last(e), listens: e.listens, ended: e.ended, busy: e.busy };
+  // 같은 503 이라도 코드가 다르면(앞단 점검 등) 예전처럼 다시 보내라고 한다
+  e = env(bad(503, { ok: false, error: '서비스를 일시적으로 사용할 수 없습니다.', code: 'SERVICE_UNAVAILABLE' }));
+  e.$('#msg').value = '배송'; await e.send(); await tick();
+  out.s503_other = { last: last(e) };
   process.stdout.write(JSON.stringify(out));
 })().catch((err) => { process.stderr.write(String(err && err.stack || err)); process.exit(1); });
