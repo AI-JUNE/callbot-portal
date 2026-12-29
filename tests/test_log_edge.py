@@ -185,7 +185,10 @@ class TestAbsorbs(LogOn):
         rec = self.lines(buf)[0]
         self.assertEqual((rec["level"], rec["status"], rec["error_code"]),
                          ("warn", 400, "VALUE_ERROR"))
-        self.assertNotIn("010", json.dumps(rec, ensure_ascii=False))
+        # 「010」만 보면 무작위 request_id(16진수)에 010 이 섞일 때 가끔 실패했다(12-29) — 번호 조각과 오류 글을 본다.
+        dumped = json.dumps(rec, ensure_ascii=False)
+        for piece in ("010-1234", "1234-5678", "형식"):     # 줄표·한글은 16진수에 나올 수 없다
+            self.assertNotIn(piece, dumped)
 
     def test_emit_never_raises_on_unserialisable_record(self):
         buf = self.capture()
