@@ -10,10 +10,11 @@ function cut(from, to) {
   return h.slice(a, b) + '\n';
 }
 const code = cut('/* C43 다시 봄: VAD', 'async function recordUtterance');
-if (!/\.then\(_sttLoopDone\)/.test(h)) throw new Error('recordUtterance 가 _sttLoopDone 을 쓰지 않음');
+// C52: 끊긴 통화의 결과는 버린 뒤 넘긴다(.then(function(d){if(!callActive||seq!==callSeq)return;_sttLoopDone(d);}))
+if (!/\.then\(_sttLoopDone\)|\.then\(function\(d\)\{if\(!callActive\|\|seq!==callSeq\)return;_sttLoopDone\(d\);\}\)/.test(h)) throw new Error('recordUtterance 가 _sttLoopDone 을 쓰지 않음');
 
 const prelude = `
-const LANG='ko';let callActive=S.active,voiceFails=1;
+const LANG='ko';let callActive=S.active,voiceFails=1;var callSeq=0;
 function normSTT(t){return (t||'').trim();}
 function endCall(){S.ended++;callActive=false;}
 function addTr(r,t){S.tr.push(t);}

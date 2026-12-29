@@ -1840,7 +1840,7 @@ function addTr(role,t,interim){let el=interim?$('#trInterim'):null;
   if(interim){if(!el){el=document.createElement('div');el.id='trInterim';el.className='tb me interim';$('#tr').appendChild(el);}el.textContent=t;}
   else{const d=document.createElement('div');d.className='tb '+(role==='me'?'me':'bot');d.textContent=t;$('#tr').appendChild(d);const i=$('#trInterim');if(i&&role==='me')i.remove();}$('#tr').scrollTop=$('#tr').scrollHeight;}
 function startCall(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR&&!(navigator.mediaDevices&&window.MediaRecorder)){alert('Chrome/Edge를 권장합니다.');return;}/* C49 다시 봄: 통화를 다시 걸어도 이력은 그대로라, 이미 한도면 인사만 하고 첫 말에서 또 끊겼다. 걸기 전에 알린다 */if(messages.length>=CHAT_MAX_MSGS){addTr('bot','[오류] '+CHAT_LONG);setOrb('','통화 시작 안 함','새 대화로 시작하세요','');return;}
-  callActive=true;srErrRun=0;sttFails=0;sttOff=false;tpLogs=[];tpLog('통화 시작');$('#callBtn').classList.add('hidden');$('#endBtn').classList.remove('hidden');t0=Date.now();
+  callActive=true;callSeq++;turnWait=false;srErrRun=0;sttFails=0;sttOff=false;tpLogs=[];tpLog('통화 시작');$('#callBtn').classList.add('hidden');$('#endBtn').classList.remove('hidden');t0=Date.now();
   timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#timer').innerHTML='<span class="rec">녹취 중</span>'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);var o=DEMO[curDemo].open;addTr('bot',o);speak(o,function(){if(callActive)nextListen();});}
 function endCall(){callActive=false;try{recog&&recog.stop();}catch(e){}if(vadRAF)cancelAnimationFrame(vadRAF);try{if(vadRec&&vadRec.state&&vadRec.state!=='inactive')vadRec.stop();}catch(e){}try{if(vadStream)vadStream.getTracks().forEach(function(t){t.stop();});}catch(e){}vadStream=null;speechSynthesis.cancel();_ttsStop();clearInterval(timerId);clearInterval(barsId);setBars(0);
   $('#callBtn').classList.remove('hidden');$('#endBtn').classList.add('hidden');setOrb('','통화 종료','다시 시작하려면 통화 시작','');if(typeof csatOpen==='function'&&(typeof history!=='undefined'&&history.length))setTimeout(csatOpen,600);}
@@ -1861,13 +1861,13 @@ function _srErrStop(){if(!callActive)return;srErrRun=0;voiceFails=0;endCall();
  addTr('bot','[오류] 음성 인식에 연결하지 못해 통화를 마칩니다. 인터넷 연결을 확인한 뒤 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','음성 인식 연결 실패','');}
 /* C46: 브라우저 음성 인식이 없을 때 예전에는 nextListen 으로 넘겼는데, 정밀 실시간 인식이 꺼져 있으면 nextListen 이
    다시 listen 을 불러 서로 끝없이 불렀다(스택 넘침). 녹음 인식이 되면 그쪽으로, 안 되면 알리고 마친다. */
-function listen(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(callActive){if(navigator.mediaDevices&&window.MediaRecorder)recordUtterance();else _micStop();}return;}recog=new SR();recog.lang='ko-KR';recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=6;finalText='';lastInterim='';var captured=false;
+function listen(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(callActive){if(navigator.mediaDevices&&window.MediaRecorder)recordUtterance();else _micStop();}return;}recog=new SR();recog.lang='ko-KR';recog.interimResults=true;recog.continuous=false;recog.maxAlternatives=6;finalText='';lastInterim='';var captured=false,seq=callSeq;
   recog.onstart=()=>{setOrb('listening','듣고 있어요','짧게 “네 / 아니요”도 인식됩니다','');animBars();};
   recog.onresult=e=>{srErrRun=0;if(captured)return;let im='',fin='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal){var best=r[0].transcript;for(var a=0;a<r.length;a++){var alt=normSTT(r[a].transcript);if(alt==='네'||alt==='아니요'){best=alt;break;}}fin+=best;}else{im+=r[0].transcript;}}
    if(im){lastInterim=im;addTr('me',im,true);var ni=normSTT(im);if((ni==='네'||ni==='아니요')&&!captured){captured=true;finalText=ni;try{recog.stop();}catch(e){}return;}}
    if(fin&&!captured){finalText=normSTT(fin);}};
   recog.onerror=ev=>{if(_micFatal(ev.error)){_micStop();return;}if(ev.error!=='no-speech'&&ev.error!=='aborted'){srErrRun++;setOrb('','마이크 오류','('+ev.error+')','');}};
-  recog.onend=()=>{clearInterval(barsId);setBars(0);var t=(finalText.trim()||normSTT(lastInterim).trim());if(t){srErrRun=0;voiceTurn(t);}else if(callActive){if(srErrRun>=SR_ERR_MAX)_srErrStop();else listen();}};
+  recog.onend=()=>{clearInterval(barsId);setBars(0);if(!callActive||seq!==callSeq)return;var t=(finalText.trim()||normSTT(lastInterim).trim());if(t){srErrRun=0;voiceTurn(t);}else if(callActive){if(srErrRun>=SR_ERR_MAX)_srErrStop();else listen();}};
   try{recog.start();}catch(e){}}
 function quickSay(t){var i=$('#trInterim');if(i)i.remove();if(callActive){try{recog&&recog.stop();}catch(e){}}voiceTurn(t);}
 var mediaRec=null,mediaChunks=[];
@@ -1888,10 +1888,15 @@ async function precisionSTT(){var btn=document.getElementById('precBtn');
   mediaRec.start();if(btn){btn.textContent='녹음 종료';btn.style.background='var(--redbg)';}
   setOrb('listening','녹음 중… 또렷하게 말씀하세요','다시 눌러 인식','');toast(({ko:'정밀 녹음 시작, 버튼을 다시 누르면 인식',en:'Precise recording started, press again to recognize',ja:'精密録音開始, もう一度押すと認識'})[LANG]||'정밀 녹음 시작, 버튼을 다시 누르면 인식');
  }catch(e){toast(({ko:'마이크 권한을 허용해 주세요',en:'Please allow microphone access',ja:'マイクの許可をお願いします'})[LANG]||'마이크 권한을 허용해 주세요');}}
-async function voiceTurn(text){if(chatBusy)return;chatBusy=true;const i=$('#trInterim');if(i)i.remove();addTr('me',text);setOrb('processing','처리 중…','주문/정책 확인','⏳');
-  try{const st=await api(text);chatBusy=false;if(!st){if(callActive)nextListen();return;}voiceFails=0;addTr('bot',st.reply);tpPathRender();tpLog('응답 완료'+(st.transferred?', 상담사 전환':''));$('#vTok').textContent=totIn+totOut;$('#vCost').textContent='₩'+won();
-    setOrb('speaking','응답 중…','','');speak(st.reply,()=>{if(callActive)nextListen();else setOrb('','대기','','');});
+async function voiceTurn(text){if(chatBusy){if(callActive)turnWait=true;return;}chatBusy=true;var inCall=callActive,seq=callSeq;const i=$('#trInterim');if(i)i.remove();addTr('me',text);setOrb('processing','처리 중…','주문/정책 확인','⏳');
+  try{const st=await api(text);chatBusy=false;
+    if(_turnStale(inCall,seq)){if(st){addTr('bot',st.reply);if(st.transferred)addTr('bot','상담사로 전환했습니다');}_turnResume();return;}
+    turnWait=false;if(!st){if(callActive)nextListen();return;}voiceFails=0;addTr('bot',st.reply);tpPathRender();tpLog('응답 완료'+(st.transferred?', 상담사 전환':''));$('#vTok').textContent=totIn+totOut;$('#vCost').textContent='₩'+won();
+    setOrb('speaking','응답 중…','','');speak(st.reply,()=>{if(_turnStale(inCall,seq)){_turnResume();return;}if(callActive)nextListen();else setOrb('','대기','','');});
     if(st.transferred)addTr('bot','상담사로 전환했습니다');}catch(e){chatBusy=false;
+    /* C52: 앞 통화의 실패로 지금 통화의 실패 횟수를 늘리거나 지금 통화를 마치지 않는다 */
+    if(_turnStale(inCall,seq)&&callActive){_turnResume();return;}
+    turnWait=false;
     /* C13: 한 번 실패는 다시 말씀해 달라고 하고 계속 듣는다. 이어서 실패하면 사실대로 알리고 통화를 마친다. */
     if(!callActive){addTr('bot','[오류] '+e.message+(e.noRetry?'':' 다시 보내 주세요.'));setOrb('','응답 오류',e.noRetry?(e.hint||'대화 모델 설정 필요'):'다시 보내 주세요','');return;}
     /* C43: 설정 문제는 다시 말해도 같으니 바로 사실대로 알리고 통화를 마친다 */
@@ -1899,6 +1904,13 @@ async function voiceTurn(text){if(chatBusy)return;chatBusy=true;const i=$('#trIn
     voiceFails++;
     if(voiceFails>=2){voiceFails=0;endCall();addTr('bot','[오류] '+e.message+' 응답을 받지 못해 통화를 마칩니다. 잠시 후 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','잠시 후 다시 시작하세요','');return;}
     addTr('bot','[오류] '+e.message+' 다시 한번 말씀해 주세요.');setOrb('','응답 오류','다시 말씀해 주세요','');nextListen();}}
+/* C52: 통화를 끊은 뒤(또는 새 통화를 건 뒤) 늦게 끝난 녹음, 인식 결과, 봇 답이 끊긴 통화를 이어 갔다
+   (끊은 뒤 녹음을 서버 인식으로 보냄, 반쯤 들은 말을 봇에게 보냄, 답을 소리 내 읽음, 새 통화에서 듣기를 하나 더 엶).
+   callSeq 는 통화마다 1씩 늘고, 시작한 통화와 지금 통화가 다르면 그 결과는 버린다(답은 이력에 들었으니 글만 남기고 읽지 않음).
+   turnWait 는 앞 답을 기다리느라 버려진 말이 있다는 표시로, 앞 답이 오면 지금 통화를 다시 듣는다. */
+var callSeq=0,turnWait=false;
+function _turnStale(inCall,seq){return inCall&&(!callActive||seq!==callSeq);}
+function _turnResume(){if(callActive&&turnWait){turnWait=false;nextListen();}}
 var tpKeyBuf='',tpLogs=[];
 function tpTab(k){['Keys','Path','Log'].forEach(function(n){var on=n===k;$('#tt'+n).setAttribute('aria-selected',on?'true':'false');$('#tp'+n).hidden=!on;});}
 function tpLog(msg){var d=new Date(),p=function(n){return String(n).padStart(2,'0');};tpLogs.push(p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'  '+msg);if(tpLogs.length>100)tpLogs.shift();$('#tpLogBody').textContent=tpLogs.join('\n');}
@@ -2936,17 +2948,17 @@ function _sttFail(why){
  if(_srAvail()){sttOff=true;addTr('bot','[안내] 정밀 인식이 이어서 실패해 이 통화는 브라우저 기본 인식으로 듣습니다. 까닭: '+why);listen();return;}
  voiceFails=0;endCall();addTr('bot','[오류] 음성 인식이 이어서 실패해 통화를 마칩니다. 까닭: '+why+' 잠시 뒤 통화 시작을 다시 눌러 주세요.');setOrb('','통화 종료','음성 인식 실패','');}
 /* C51: 녹음 한 건을 /api/stt 로 보내고 답을 _sttLoopDone 에 넘긴다. JSON 아닌 답과 연결 끊김도 까닭을 붙여 _sttFail 로 */
-function _sttPost(b64,mime){
+function _sttPost(b64,mime){var seq=callSeq;
  return fetch('/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,mime:mime})})
   .then(function(r){return r.json().catch(function(){return {error:'음성 인식 서버의 답을 읽지 못했습니다(응답 '+r.status+').'};});},
         function(){return {error:'음성 인식 서버에 연결하지 못했습니다.'};})
-  .then(_sttLoopDone);}
+  .then(function(d){if(!callActive||seq!==callSeq)return;_sttLoopDone(d);});}
 async function recordUtterance(){try{
  if(!vadStream)vadStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  if(!vadCtx)vadCtx=new (window.AudioContext||window.webkitAudioContext)();if(vadCtx.state==='suspended'){try{await vadCtx.resume();}catch(e){}}
  var src=vadCtx.createMediaStreamSource(vadStream),an=vadCtx.createAnalyser();an.fftSize=512;src.connect(an);var buf=new Uint8Array(an.fftSize);
  var opt=_mrMime();vadRec=new MediaRecorder(vadStream,opt?{mimeType:opt}:undefined);var rec=vadRec,chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
- var t0=performance.now(),lastVoice=t0,firstVoice=t0,heard=false;
+ var t0=performance.now(),lastVoice=t0,firstVoice=t0,heard=false,seq=callSeq;
  setOrb('listening','듣고 있어요','말씀하세요, 짧은 답변도 즉시 인식','');animBars();
  try{rec.start();}catch(e){if(window.SpeechRecognition||window.webkitSpeechRecognition)listen();else _micStop();return;}
  function tick(){if(!callActive){try{if(rec.state!=='inactive')rec.stop();}catch(e){}try{src.disconnect();}catch(e){}return;}
@@ -2955,6 +2967,7 @@ async function recordUtterance(){try{
   if((heard&&sil>needSil)||elp>8000||(!heard&&elp>3800)){try{src.disconnect();}catch(e){}try{if(rec.state!=='inactive')rec.stop();}catch(e){}return;}
   vadRAF=requestAnimationFrame(tick);}
  rec.onstop=function(){clearInterval(barsId);setBars(0);
+  if(!callActive||seq!==callSeq)return;
   if(!heard){if(callActive)recordUtterance();return;}
   var blob=new Blob(chunks,{type:rec.mimeType||opt||'audio/webm'});setOrb('processing','인식 중…','Gemini STT 전사','');
   sttUnmeasured();

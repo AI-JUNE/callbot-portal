@@ -9,7 +9,7 @@ if (a < 0 || b < 0) throw new Error('VAD 구간을 찾지 못함');
 const code = h.slice(a, b) + '\n';
 
 const prelude = `
-const LANG='ko';let callActive=S.active,voiceFails=1;
+const LANG='ko';let callActive=S.active,voiceFails=1;var callSeq=0;
 var window={MediaRecorder:function(){}};if(S.sr)window.webkitSpeechRecognition=function(){};
 var navigator={mediaDevices:{}};var document={getElementById:function(){return {checked:true};}};
 var fetch=S.fetch;

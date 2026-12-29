@@ -1,0 +1,80 @@
+"""C52: 콘솔 음성 통화를 끊은 뒤(또는 새 통화를 건 뒤) 늦게 끝난 녹음, 인식 결과, 봇 답이 끊긴 통화를 이어 가지 않는다.
+
+옛 판(먼저 재현함): 말하다 통화 종료를 누르면 멈춘 녹음을 서버 인식(/api/stt)으로 보냈고, 늦게 온 인식 결과나
+기본 인식이 반쯤 들은 말(「환불」)을 봇에게 보냈으며, 끊은 뒤 온 답을 소리 내 읽었다. 끊고 바로 새 통화를 걸면
+지난 통화의 답을 새 통화에서 읽고, 다 읽은 뒤 듣기를 하나 더 열어 두 듣기가 함께 돌았다.
+"""
+import json
+import os
+import shutil
+import subprocess
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADMIN = os.path.join(ROOT, "public", "admin.html")
+
+
+@pytest.fixture(scope="module")
+def runs():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node 없음 — 콘솔 시험을 돌릴 수 없다")
+    out = subprocess.run([node, os.path.join(ROOT, "tests", "console_hangup_harness.js"), ADMIN],
+                         capture_output=True, timeout=60)
+    assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
+    return json.loads(out.stdout.decode("utf-8"))
+
+
+def test_hangup_while_speaking_does_not_send_recording(runs):
+    assert runs["rec_hangup"]["sttPosts"] == 0
+    assert runs["rec_normal"]["sttPosts"] == 1          # 통화 중 녹음은 예전처럼 보냄
+
+
+def test_late_recognition_result_is_dropped(runs):
+    for k in ("stt_late", "stt_new_call"):
+        r = runs[k]
+        assert r["apiCalls"] == [] and r["tr"] == [] and r["toasts"] == [] and r["next"] == 0
+
+
+def test_half_heard_browser_speech_not_sent_after_hangup(runs):
+    r = runs["recog_hangup"]
+    assert r["apiCalls"] == [] and r["tr"] == []
+
+
+def test_reply_after_hangup_is_shown_not_spoken(runs):
+    for k in ("turn_hangup", "turn_new_call"):
+        r = runs[k]
+        assert r["speaks"] == [] and r["next"] == 0
+        assert r["tr"] == ["me:환불해 주세요", "bot:주문번호를 알려 주세요"]  # 이력에 든 답이라 글은 남김
+    assert runs["turn_hangup_busy"] is False
+
+
+def test_new_call_resumes_if_its_words_were_dropped(runs):
+    r = runs["turn_new_call_dropped"]
+    assert r["apiCalls"] == ["환불해 주세요"] and r["speaks"] == [] and r["next"] == 1
+
+
+def test_stale_failure_does_not_touch_new_call(runs):
+    r = runs["stale_fail"]
+    assert r["ended"] == 0 and r["tr"] == ["me:환불해 주세요"] and r["next"] == 0
+    assert runs["stale_fail_fails"] == 0 and runs["stale_fail_active"] is True
+    e = runs["ended_fail"]
+    assert e["tr"] == ["me:환불해 주세요", "bot:[오류] 응답이 없습니다. 다시 보내 주세요."]
+
+
+def test_late_speech_end_does_not_open_second_listen(runs):
+    assert runs["late_speak_end"]["next"] == 0
+
+
+def test_normal_paths_unchanged(runs):
+    n = runs["normal"]
+    assert n["speaks"] == ["주문번호를 알려 주세요"] and n["next"] == 1
+    q = runs["quick_no_call"]
+    assert q["speaks"] == ["내일 도착합니다"] and q["next"] == 0
+
+
+def test_start_call_bumps_sequence():
+    h = open(ADMIN, encoding="utf-8").read()
+    start = h[h.index("function startCall()"):h.index("function endCall()")]
+    assert "callSeq++;turnWait=false;" in start

@@ -12,7 +12,7 @@ function cut(from, to) {
 const code = cut('/* C46: 마이크를 쓸 수 없으면', 'function quickSay') + cut('async function recordUtterance', '/* ===== SLA 준수');
 
 const prelude = `
-const LANG='ko';let callActive=true,voiceFails=1,recog=null,finalText='',lastInterim='',barsId=null;
+const LANG='ko';let callActive=true,voiceFails=1,recog=null,finalText='',lastInterim='',barsId=null;var callSeq=0;
 let vadStream=null,vadCtx=null,vadRec=null,vadRAF=null;
 class FakeSR{constructor(){S.srs.push(this);}start(){S.starts++;}stop(){}}
 const window={SpeechRecognition:S.SR?FakeSR:undefined,MediaRecorder:S.MR?function(){}:undefined,AudioContext:S.AC};
