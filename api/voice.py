@@ -567,6 +567,9 @@ def handle_twilio(p):
             _log_call({"from": frm, "ev": "상담사연결실패", "text": dial_status})
         n = int((sess or {}).get("agent_failed") or 0)
         if n >= AGENT_RETRY_LIMIT:
+            # C56: 두 번 이어 잇지 못하고 끊은 통화는 봇 완결이 아니라 실패로 센다.
+            # 같은 알림이 또 와도 같은 값을 다시 적을 뿐이라 한 번만 센다. 티켓은 그대로.
+            _metric("mark_outcome", cid, "failed")
             return _say_then_hangup(AGENT_GIVE_UP_TEXT)
         return _say_then_record("상담원 연결이 어렵습니다. 용건을 말씀해 주시면 도와드리겠습니다.", cid)
 

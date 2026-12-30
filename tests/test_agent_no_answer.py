@@ -69,7 +69,29 @@ class TestNoAnswer(_VML):
         voice.handle_twilio({"CallId": "n1", "CallStatus": "completed"})
         s = _call_metrics.summary()
         self.assertEqual(s["calls"]["transferred"], 0)  # 연결 실패를 넘김 성공으로 세지 않는다
-        self.assertEqual(s["calls"]["bot_completed"], 1)
+        self.assertEqual(s["calls"]["bot_completed"], 0)  # C56: 두 번 실패해 끊은 통화는 봇 완결이 아니다
+        self.assertEqual(s["calls"]["failed"], 1)
+
+    def test_second_failure_redelivered_counts_once_and_one_failure_then_answered_is_transfer(self):
+        self.begin("n4")
+        self.say("n4", "agent1")
+        self.dial_result("n4", "no-answer")
+        self.say("n4", "agent2")
+        self.dial_result("n4", "busy")
+        x = self.dial_result("n4", "busy")                 # 같은 알림 재배달
+        self.assertIn("<Hangup/>", x)
+        voice.handle_twilio({"CallId": "n4", "CallStatus": "completed"})
+        # 한 번 실패한 뒤 상담사가 받은 통화는 전환 1
+        self.begin("n5")
+        self.say("n5", "agent1")
+        self.dial_result("n5", "no-answer")
+        self.say("n5", "agent2")                           # 두 번째 연결을 시도
+        self.dial_result("n5", "completed")                # 이번에는 받아서 상담 종료
+        voice.handle_twilio({"CallId": "n5", "CallStatus": "completed"})
+        s = _call_metrics.summary()["calls"]
+        self.assertEqual(s["failed"], 1)
+        self.assertEqual(s["bot_completed"], 0)
+        self.assertEqual(s["transferred"], 1)
 
     def test_redelivered_dial_callback_counts_once(self):
         self.begin("n2")
