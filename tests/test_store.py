@@ -307,6 +307,39 @@ class TestBackupRestore(Base):
         with open(bak, "rb") as f:
             self.assertEqual(f.read(), b"older backup")
 
+    def test_unopened_store_file_is_not_backed_up_as_empty(self):
+        os.makedirs(os.path.dirname(self.path))
+        with open(self.path, "wb") as f:
+            f.write(b"broken file " * 64)
+        _store.STORE.open(self.path)
+        bak = os.path.join(self._tmp.name, "empty.sqlite3")
+        self.assertFalse(_store.STORE.backup_to(bak))
+        self.assertFalse(os.path.exists(bak))
+
+    def test_failed_backup_leaves_no_half_file(self):
+        self._fill()
+
+        class Broken(object):
+            def __init__(self, conn):
+                self.conn = conn
+
+            def backup(self, out):
+                out.execute("CREATE TABLE half (x)")
+                raise sqlite3.OperationalError("disk is full")
+
+            def close(self):
+                self.conn.close()
+
+        real = _store.STORE._conn
+        bak = os.path.join(self._tmp.name, "half.sqlite3")
+        _store.STORE._conn = Broken(real)
+        try:
+            self.assertFalse(_store.STORE.backup_to(bak))
+        finally:
+            _store.STORE._conn = real
+        self.assertFalse(os.path.exists(bak))
+        self.assertTrue(_store.STORE.backup_to(bak))
+
     def test_copy_of_stopped_file_also_restores(self):
         """RUNBOOK 의 「서버를 멈추고 파일을 복사」 방법."""
         import shutil

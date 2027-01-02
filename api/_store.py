@@ -171,6 +171,7 @@ class Store(object):
         self.errors = 0           # 열기·쓰기·읽기 실패 횟수(삼키지 않고 센다)
         self.last_error = ""      # 마지막 실패의 예외 이름(문구·경로는 싣지 않는다)
         self.fell_back = False    # 파일을 쓰다가 메모리로 옮겼는가
+        self._open_failed = False  # 파일을 열지 못해 빈 메모리로 연 상태인가(백업 거부)
 
     # -- 열기 ---------------------------------------------------------------
     def open(self, path=None):
@@ -179,6 +180,7 @@ class Store(object):
             self._close()
             self.path = path
             self.fell_back = False
+            self._open_failed = False
             self._salt_cache = None
             if path:
                 try:
@@ -189,7 +191,7 @@ class Store(object):
                     return self
                 except Exception as e:
                     self._note(e)
-                    self.fell_back = True
+                    self.fell_back = self._open_failed = True
             conn = self._connect(":memory:")
             self._init(conn)
             self._conn, self.mode = conn, "memory"
@@ -298,23 +300,31 @@ class Store(object):
         """돌고 있는 저장소를 `dest` 파일로 복사한다(sqlite 온라인 백업, 서버를 멈추지 않아도 됨).
 
         `dest` 가 이미 있으면 덮지 않고 False — 앞선 백업을 지우는 길을 만들지 않는다.
+        저장 파일을 열지 못해 빈 메모리로 도는 중이면 False(빈 사본을 성공으로 알리지 않는다).
+        쓰다가 실패하면 만들다 만 파일을 지우고 False(다음에 같은 이름으로 다시 할 수 있다).
         """
         with self._lock:
             self._ensure()
-            if os.path.exists(dest):
+            if self._open_failed or os.path.exists(dest):
                 return False
             out = None
+            done = False
             try:
                 os.makedirs(os.path.dirname(os.path.abspath(dest)), exist_ok=True)
                 out = sqlite3.connect(dest)
                 self._conn.backup(out)
-                return True
+                done = True
             except Exception as e:
                 self._note(e)
-                return False
             finally:
                 if out is not None:
                     out.close()
+                    if not done:
+                        try:
+                            os.remove(dest)
+                        except OSError:
+                            pass
+            return done
 
     def status(self):
         with self._lock:
