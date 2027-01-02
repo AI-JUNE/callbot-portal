@@ -21,6 +21,13 @@
 
 ## 한 일
 
+### 화면의 CSP 넓히기 (2027-01-02)
+
+- `vercel.json` 과 `local_server.py` 의 CSP 에 default-src 'self', script, style, font, img, media, connect-src, object-src 'none', base-uri, form-action 을 더했다. 바깥 주소는 글꼴과 라이브러리(jsdelivr, cdnjs, Google Fonts), 문의 접수 주소만 연다. 화면에 인라인 스크립트가 있어 'unsafe-inline' 은 둔다.
+- 화면에 바깥 주소를 새로 쓰면 두 파일의 CSP 에 같이 더한다. `sw.js` 가 글꼴과 라이브러리를 fetch 로 다시 받으므로 connect-src 에도 넣어야 한다.
+- 확인: 127.0.0.1:3310 의 머리 없는 Chrome 에서 첫 화면, 관리 화면(메뉴 45개), react, 방침, 약관 화면의 CSP 위반 0. 일부러 좁힌 정책에서는 위반이 잡힘. 문의는 보내지 않았다.
+- 못 한 것: 배포 주소의 머리 확인, 음성이 실제로 재생되는지(머리 없는 Chrome 에서는 정책이 없어도 재생이 시작되지 않음). HSTS 는 넣지 않았다.
+
 ### 저장 파일 백업, 되살리기, 30일 지우기를 실제 파일로 (2027-01-02)
 
 - `python scripts/restore_drill.py --data` 를 더했다. 임시 폴더의 실제 sqlite 파일에 지어낸 자료를 넣고 `backup_to` 로 백업해 빈 곳에 되살려 대조, 30일 지난 통화 지우기까지 9단계 성공. 결과는 `RUNBOOK.md` 2-3, 4절.

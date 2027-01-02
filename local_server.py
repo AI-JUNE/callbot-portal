@@ -10,11 +10,27 @@ from _engine import run_turn
 
 PUBLIC = os.path.join(os.path.dirname(__file__), "public")
 
+# 화면이 쓰는 바깥 주소만 연다. 화면에 인라인 스크립트가 있어 'unsafe-inline' 을 둔다.
+# connect-src 의 글꼴, 라이브러리 주소는 sw.js 가 그 파일을 fetch 로 다시 받기 때문이다.
+CSP = "; ".join((
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+    "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "media-src 'self' blob:",
+    "connect-src 'self' https://www.gowon.co.kr https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+))
+
 # vercel.json 의 headers 와 같은 값(시험이 둘을 견준다).
 SECURITY_HEADERS = (
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "strict-origin-when-cross-origin"),
-    ("Content-Security-Policy", "frame-ancestors 'self'"),
+    ("Content-Security-Policy", CSP),
 )
 
 

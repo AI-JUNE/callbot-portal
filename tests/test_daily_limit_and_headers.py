@@ -6,6 +6,7 @@
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -105,7 +106,32 @@ class Console(unittest.TestCase):
         self.assertEqual(_read("public", "admin.html").count("code==='MODEL_DAILY_LIMIT'"), 2)
 
 
+def _directives(csp):
+    return {p.split()[0]: p.split()[1:] for p in csp.split(";") if p.strip()}
+
+
 class Headers(unittest.TestCase):
+    def test_outside_addresses_used_by_pages_are_allowed(self):
+        import local_server
+        csp = _directives(local_server.CSP)
+        seen = set()
+        pages = [os.path.join(d, n) for d in ("", "public") for n in os.listdir(os.path.join(ROOT, d)) if n.endswith(".html")]
+        for page in pages:
+            h = _read(page)
+            found = [("script-src", u) for u in re.findall(r'<script\b[^>]*\bsrc="(https://[^/"]+)', h)]
+            found += [("style-src", u) for tag in re.findall(r"<link\b[^>]*>", h) if 'rel="stylesheet"' in tag
+                      or tag.endswith('rel="stylesheet">') for u in re.findall(r'href="(https://[^/"]+)', tag)]
+            found += [("script-src", u) for u in re.findall(r"\.src='(https://[^/']+)", h)]
+            found += [("connect-src", u) for u in re.findall(r"fetch\('(https://[^/']+)", h)]
+            for name, host in found:
+                self.assertIn(host, csp[name], "%s: %s" % (page, host))
+                seen.add(host)
+                # sw.js 가 같은 파일을 fetch 로 다시 받으므로 connect-src 에도 있어야 한다.
+                self.assertIn(host, csp["connect-src"], "%s: %s" % (page, host))
+        for host in ("https://cdn.jsdelivr.net", "https://cdnjs.cloudflare.com",
+                     "https://fonts.googleapis.com", "https://www.gowon.co.kr"):
+            self.assertIn(host, seen)
+
     def test_vercel_and_local_server_send_the_same_headers(self):
         import local_server
         block = json.loads(_read("vercel.json"))["headers"]
@@ -113,7 +139,11 @@ class Headers(unittest.TestCase):
         got = {h["key"]: h["value"] for h in block[0]["headers"]}
         self.assertEqual(got, dict(local_server.SECURITY_HEADERS))
         self.assertEqual(got["X-Content-Type-Options"], "nosniff")
-        self.assertEqual(got["Content-Security-Policy"], "frame-ancestors 'self'")
+        csp = _directives(got["Content-Security-Policy"])
+        for name, value in (("default-src", ["'self'"]), ("object-src", ["'none'"]), ("base-uri", ["'self'"]),
+                            ("form-action", ["'self'"]), ("frame-ancestors", ["'self'"])):
+            self.assertEqual(csp[name], value, name)
+        self.assertNotIn("'unsafe-eval'", got["Content-Security-Policy"])
         self.assertNotIn("Strict-Transport-Security", got)
 
         srv = local_server.http.server.HTTPServer(("127.0.0.1", 0), local_server.H)
