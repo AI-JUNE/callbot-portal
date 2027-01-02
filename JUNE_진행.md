@@ -21,6 +21,14 @@
 
 ## 한 일
 
+### 상용 오픈 전 손질: AI 하루 상한, 글자 바꾸기, 보안 머리 (2027-01-02)
+
+- AI 하루(한국 시간) 호출 상한을 넣었다. `CALLBOT_LLM_DAILY_LIMIT`, 기본 500, 0 이면 부르지 않음. 넘으면 429 `MODEL_DAILY_LIMIT` 와 상담사 안내를 주고, 전화 경로는 지금의 모델 실패 처리(다시 말씀 요청 뒤 상담사 연결)를 그대로 따른다. 건수는 메모리에만 있어 다시 켜면 0, 서버리스는 인스턴스마다 따로 센다. 음성 인식과 합성 호출은 이 상한에 들지 않는다.
+- `public/admin.html` 의 `esc` 가 & < > " ' 를 모두 바꾼다. 같이 검색 강조와 스크립트 복사 단추(따옴표가 든 글)를 맞췄다.
+- 지난 점검 공지(7/1 STT 점검)를 지웠다. 남은 알림 「반품, 환불 정책 개정 반영(7/1)」은 그대로다.
+- `vercel.json` 과 `local_server.py` 에 nosniff, Referrer-Policy, frame-ancestors 'self' 를 넣었다. CSP 의 나머지 지시문과 HSTS 는 넣지 않았다.
+- 확인: 새 시험 `tests/test_daily_limit_and_headers.py` 8건, 고친 파일을 읽는 시험 파일들 통과(unittest 실패 0, pytest 꼴 28개 파일 360건은 pytest 가 없어 대역으로 실행), `scripts/verify.py` 통과. 전체 시험은 돌리지 않았다. 유료 호출 없음.
+
 ### C57 저장, 고객사 분리, 되살리기 (2026-12-30)
 
 - 다시 켠 뒤 남는지와 백업 되살리기는 이미 `tests/test_store.py` 가 확인한다. 빠진 두 가지를 `tests/test_c57_restore_and_separation.py` 로 더했다(2건 통과). 코드는 바꾸지 않았다.

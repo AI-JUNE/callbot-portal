@@ -1574,7 +1574,7 @@ function _aHas(v){if(typeof v==='string')return !!v.trim();if(Array.isArray(v))r
 async function _assistReq(body,need){var r=null,j=null;
  try{r=await fetch('/api/assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});}catch(e){throw new Error('서버에 연결하지 못했습니다.');}
  try{j=await r.json();}catch(e){j=null;}
- if(j&&j.code==='MODEL_NOT_CONFIGURED'){var nc=new Error(typeof j.error==='string'&&j.error?j.error:'대화 모델이 설정되지 않았습니다.');nc.noRetry=true;throw nc;}
+ if(j&&(j.code==='MODEL_NOT_CONFIGURED'||j.code==='MODEL_DAILY_LIMIT')){var nc=new Error(typeof j.error==='string'&&j.error?j.error:'대화 모델이 설정되지 않았습니다.');nc.noRetry=true;throw nc;}
   /* C50: 글이 2만 자를 넘은 400 은 다시 눌러도 같으므로 줄이라고 알린다 */
   var d0=j&&Array.isArray(j.details)&&j.details[0];
   if(r.status===400&&d0&&(d0.field==='text'||d0.field==='kb')&&/최대/.test(String(d0.reason||''))){var tl=new Error(d0.field==='text'?'보낸 글이 2만 자를 넘습니다. 2만 자 아래로 줄여 다시 눌러 주세요.':'지식 내용이 2만 자를 넘어 보내지 못했습니다. 지식 목록을 줄여 다시 눌러 주세요.');tl.noRetry=true;throw tl;}
@@ -1652,7 +1652,7 @@ function _doSearch(){var q=(document.getElementById('gsearch').value||'').trim()
  (typeof INTENTS!=='undefined'?INTENTS:[]).forEach(function(it){if(it.name.indexOf(q)>=0)add('인텐트',it.name+' ('+it.acc.toFixed(1)+'%)','nlu');});
  (typeof history!=='undefined'?history:[]).forEach(function(h){if((h.u+h.b).indexOf(q)>=0)add('상담',h.u.slice(0,28),'hist');});
  for(var k in titles){if(titles[k][0].indexOf(q)>=0||titles[k][1].indexOf(q)>=0)add('화면',titles[k][0],k);}
- function hl(t){return esc(t).split(esc(q)).join('<mark>'+esc(q)+'</mark>');}
+ function hl(t){return String(t).split(q).map(function(p){return esc(p);}).join('<mark>'+esc(q)+'</mark>');}
  var top=res.slice(0,10);_gsN=top.length;_gsIdx=-1;
  pop.innerHTML=top.length?('<div class="hd">검색 결과 '+res.length+'건</div>'+top.map(function(r,i){return '<div class="it" id="gsopt-'+i+'" role="option" aria-selected="false" onmousemove="_gsIdx='+i+';_gsAD()" onclick="show(\''+r.v+'\');closePops();document.getElementById(\'gsearch\').value=\'\'">'+hl(r.t)+'<span class="c">'+r.c+'</span></div>';}).join('')):'<div class="it" style="color:var(--dim)">\''+esc(q)+'\' 검색 결과 없음</div>';
  pop.classList.add('show');var _gi=document.getElementById('gsearch');if(_gi)_gi.setAttribute('aria-expanded','true');_gsAD();}
@@ -1799,7 +1799,7 @@ async function api(text){const gen=chatGen,req=messages.concat([{role:'user',con
   try{st=await r.json();}catch(e){st=null;}finally{if(tm)clearTimeout(tm);}
   if(slow())throw new Error(CHAT_SLOW);
   /* C43: 대화 모델 키가 없으면(503 MODEL_NOT_CONFIGURED) 다시 보내도 같은 답이라 「다시 보내 주세요」를 붙이지 않는다 */
-  if(st&&st.code==='MODEL_NOT_CONFIGURED'){const nc=new Error(chatErrText(r,st));nc.noRetry=true;throw nc;}
+  if(st&&(st.code==='MODEL_NOT_CONFIGURED'||st.code==='MODEL_DAILY_LIMIT')){const nc=new Error(chatErrText(r,st));nc.noRetry=true;throw nc;}
   {const le=_chatLimitOf(r,st,req.length);if(le)throw le;}
   if(!r.ok||!st||st.error||!Array.isArray(st.messages))throw new Error(chatErrText(r,st));
   /* C13 다시 봄: 빈 답은 빈 말풍선과 빈 이력이 되므로 실패로 본다(이력을 바꾸지 않는다) */
@@ -2308,7 +2308,7 @@ function mkDonut(id,l,d,col){destroy(id);var pal=col||['#2563EB','#60A5FA','#7c3
 function renderHist(){const b=$('#histBody');if(!history.length){b.innerHTML='<tr><td colspan="7" style="color:var(--dim)">아직 대화가 없습니다.</td></tr>';return;}
   b.innerHTML=history.map((h,i)=>{const tag=h.result==='완결'?'<span class="tag pos">완결</span>':h.result==='전환'?'<span class="tag neg">전환</span>':'<span class="tag neu">진행</span>';
   return `<tr><td>${i+1}</td><td>${esc(h.u)}</td><td>${esc(h.b)}</td><td><span class="tag intent">${h.intent}</span></td><td><span class="tag ${h.emo.c}">${h.emo.l}</span></td><td>${tag}</td><td class="k">${h.tok}</td></tr>`;}).join('');}
-function esc(s){return(s||'').replace(/</g,'&lt;');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 const AGENTS=[{n:'김상담',r:'CS 1팀',s:'on',t:14},{n:'이지원',r:'CS 1팀',s:'busy',t:9},{n:'박서연',r:'접수지원팀',s:'on',t:21},{n:'최민지',r:'배송팀',s:'off',t:0},{n:'정민원',r:'VIP',s:'busy',t:6},{n:'한해결',r:'에스컬',s:'on',t:3}];
 function renderAgents(){var g=document.getElementById('agrid');if(!g)return;
  g.innerHTML=AGENTS.map(function(a){var sp=a.s==='on'?'<span class="pill on">대기</span>':a.s==='busy'?'<span class="pill busy">통화중</span>':'<span class="pill off">오프</span>';var avg=(2.3+(a.t%5)*0.32).toFixed(1);
@@ -3049,7 +3049,7 @@ function renderLogs(){var el=document.getElementById('logABody');if(!el)return;v
 var repSched=null;
 function reportSchedule(){var cur=repSched?('현재: '+repSched):'미설정';var v=prompt('리포트 자동 발송 주기 입력 (매일 08:00 / 매주 월 09:00 / 매월 1일 / 해제)','매일 08:00');if(v===null)return;v=v.trim();if(v==='해제'||!v){repSched=null;saveSetting('repsched','');}else{repSched=v;saveSetting('repsched',v);}renderSchedInfo();toast(repSched?('리포트 예약: '+repSched):'예약 해제');}
 function renderSchedInfo(){var el=document.getElementById('schedInfo');if(!el)return;try{if(!repSched)repSched=localStorage.getItem('cb_repsched')||null;}catch(e){}el.textContent=repSched?('자동 발송 예약: '+repSched+', 담당자 이메일로 PDF 리포트 발송'):'';}
-var NOTICES=[{t:'7/1 02:00~04:00 STT 엔진 정기 점검 예정',lv:'info'},{t:'반품, 환불 정책 개정 반영(7/1), 지식 최신화 필요',lv:'warn'}];
+var NOTICES=[{t:'반품, 환불 정책 개정 반영(7/1), 지식 최신화 필요',lv:'warn'}];
 function renderNotice(){var el=document.getElementById('noticeBar');if(!el)return;if(!NOTICES.length){el.style.display='none';return;}el.style.display='';var n=NOTICES[0];
  el.style.cssText='padding:9px 22px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:10px;'+(n.lv==='warn'?'background:var(--amberbg);color:var(--warm2)':'background:#eaf2ff;color:#2747c9')+';border-bottom:1px solid var(--line)';
  el.innerHTML='<span style="flex:1">'+n.t+'</span>'+(NOTICES.length>1?'<button onclick="noticeNext()" style="font-size:11px">다음('+NOTICES.length+')</button>':'')+'<button aria-label="공지 닫기" onclick="noticeClose()" style="font-size:11px">닫기</button>';}
@@ -3194,8 +3194,8 @@ var SCRIPTS={'인사':['안녕하세요, 고객센터입니다. 무엇을 도와
 var scriptCat='인사';
 function renderScripts(){var cats=document.getElementById('scriptCats');if(cats)cats.innerHTML=Object.keys(SCRIPTS).map(function(c){return '<span class="chip" onclick="scriptCat=\''+c+'\';renderScripts()" style="cursor:pointer;'+(c===scriptCat?'background:var(--warmbg);color:var(--warm2)':'')+'">'+c+'</span>';}).join('');
  var q=(document.getElementById('scriptQ')||{}).value||'';q=q.trim();var items;if(q){items=[];Object.keys(SCRIPTS).forEach(function(c){SCRIPTS[c].forEach(function(t){if(t.indexOf(q)>=0)items.push(t);});});}else{items=SCRIPTS[scriptCat]||[];}
- var el=document.getElementById('scriptList');if(el)el.innerHTML=(items.length?items:['(검색 결과 없음)']).map(function(t){return '<div style="font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(t)+'</span><button onclick="scriptCopy(this,\''+esc(t).replace(/'/g,"&#39;")+'\')" style="flex-shrink:0">복사</button></div>';}).join('');}
-function scriptCopy(btn,t){var s=t.replace(/&#39;/g,"'");try{if(navigator.clipboard)navigator.clipboard.writeText(s);}catch(e){}if(btn){var o=btn.textContent;btn.textContent='복사됨';setTimeout(function(){btn.textContent=o;},1200);}toast(({ko:'스크립트 복사됨',en:'Script copied',ja:'スクリプトをコピー'})[LANG]||'스크립트 복사됨');}
+ var el=document.getElementById('scriptList');if(el)el.innerHTML=(items.length?items:['(검색 결과 없음)']).map(function(t){return '<div style="font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(t)+'</span><button onclick="scriptCopy(this,\''+esc(String(t).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))+'\')" style="flex-shrink:0">복사</button></div>';}).join('');}
+function scriptCopy(btn,t){var s=String(t);try{if(navigator.clipboard)navigator.clipboard.writeText(s);}catch(e){}if(btn){var o=btn.textContent;btn.textContent='복사됨';setTimeout(function(){btn.textContent=o;},1200);}toast(({ko:'스크립트 복사됨',en:'Script copied',ja:'スクリプトをコピー'})[LANG]||'스크립트 복사됨');}
 var CSAT_SCORES=[];
 /* B124: CSAT 별점 키보드 접근성 — 별이 onclick 전용 span이라 키보드 사용자는 평가 불가(건너뛰기만 가능)했음.
    role=button+tabindex=0(전역 Enter/Space 핸들러가 클릭 위임), 포커스 시 hover와 동일한 시각 피드백, 열릴 때 첫 별로 포커스 이동(_mRestore가 닫힐 때 복원). */

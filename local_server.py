@@ -10,10 +10,23 @@ from _engine import run_turn
 
 PUBLIC = os.path.join(os.path.dirname(__file__), "public")
 
+# vercel.json 의 headers 와 같은 값(시험이 둘을 견준다).
+SECURITY_HEADERS = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "strict-origin-when-cross-origin"),
+    ("Content-Security-Policy", "frame-ancestors 'self'"),
+)
+
 
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=PUBLIC, **k)
+
+    def end_headers(self):
+        # 파일, API 답, 오류 답이 모두 여기를 지난다.
+        for name, value in SECURITY_HEADERS:
+            self.send_header(name, value)
+        super().end_headers()
 
     def do_POST(self):
         if self.path.startswith("/api/chat"):

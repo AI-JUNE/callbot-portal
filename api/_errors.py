@@ -84,6 +84,7 @@ MESSAGE_BY_CODE = {
     "UPSTREAM_TIMEOUT": "외부 서비스 응답이 지연되고 있습니다.",
     # C43: 다시 보내도 낫지 않는 설정 문제라 「잠시 후 다시」를 쓰지 않는다.
     "MODEL_NOT_CONFIGURED": "대화 모델이 설정되지 않아 지금은 봇 답을 만들 수 없습니다. 운영 관리자에게 대화 모델 설정을 요청해 주세요.",
+    "MODEL_DAILY_LIMIT": "오늘 AI 답 사용 한도에 닿아 지금은 봇 답을 만들 수 없습니다. 상담사 연결을 이용하시거나 내일 다시 시도해 주세요.",
 }
 
 
@@ -218,6 +219,8 @@ def classify(exc):
     mod = getattr(type(exc), "__module__", "") or ""
     if name == "ModelNotConfigured":           # C43: _engine 의 키 없음(설정 문제)
         return (503, "MODEL_NOT_CONFIGURED")
+    if name == "ModelDailyLimit":              # _engine 의 하루 AI 호출 상한
+        return (429, "MODEL_DAILY_LIMIT")
     if name in ("HTTPError",):
         return (502, "UPSTREAM_ERROR")
     if name in ("URLError", "ConnectionError", "ConnectionResetError",

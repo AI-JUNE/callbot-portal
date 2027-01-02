@@ -1,6 +1,6 @@
 from __future__ import annotations
-import os, re, sys, json, urllib.request
-from datetime import datetime, timezone
+import os, re, sys, json, threading, urllib.request
+from datetime import datetime, timedelta, timezone
 
 # 평면 import(Vercel 서버리스는 api/ 안에서 모듈을 찾는다)를 이 모듈이 **스스로**
 # 보장한다 — 저장소의 다른 모듈(voice.py 등)과 같은 방식.
@@ -574,9 +574,42 @@ class ModelNotConfigured(RuntimeError):
     로 바꾼다. RuntimeError 를 이어받아 통화 경로(voice.py `_model_turn`)의 처리는 그대로다."""
 
 
+class ModelDailyLimit(RuntimeError):
+    """하루 AI 호출 상한에 닿았다. `_errors.classify` 가 429 MODEL_DAILY_LIMIT 로 바꾼다."""
+
+
+# 하루(한국 시간) AI 호출 상한 — 비용 안전장치라 낮게 둔다. CALLBOT_LLM_DAILY_LIMIT 로 바꾸고 0 이면 부르지 않는다.
+# 건수는 이 프로세스의 메모리에만 있다: 다시 켜면 0 이 되고, 서버리스는 인스턴스마다 따로 센다.
+DAILY_LIMIT_DEFAULT = 500
+_DAILY = {"day": "", "calls": 0}
+_DAILY_LOCK = threading.Lock()
+
+
+def daily_limit():
+    v = (os.environ.get("CALLBOT_LLM_DAILY_LIMIT") or "").strip()
+    try:
+        n = int(v) if v else DAILY_LIMIT_DEFAULT
+    except ValueError:
+        return DAILY_LIMIT_DEFAULT
+    return n if n >= 0 else DAILY_LIMIT_DEFAULT
+
+
+def _reserve_daily(now=None):
+    """나가기 직전의 호출 한 번을 센다. 상한이면 세지 않고 False."""
+    day = (now or datetime.now(timezone.utc)).astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+    with _DAILY_LOCK:
+        if _DAILY["day"] != day:
+            _DAILY["day"], _DAILY["calls"] = day, 0
+        if _DAILY["calls"] >= daily_limit():
+            return False
+        _DAILY["calls"] += 1
+        return True
+
+
 def _call(model,payload):
     key=(os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY") or "").strip()
     if not key: raise ModelNotConfigured("GOOGLE_API_KEY 환경변수가 없습니다(Vercel 프로젝트 환경변수에 설정).")
+    if not _reserve_daily(): raise ModelDailyLimit("AI 하루 호출 상한에 닿았습니다(CALLBOT_LLM_DAILY_LIMIT).")
     url=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
     with urllib.request.urlopen(req,timeout=30) as r: return json.loads(r.read().decode())

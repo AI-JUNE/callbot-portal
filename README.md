@@ -39,6 +39,7 @@ vercel --prod     # 운영 URL
 배포 중/후 **Project → Settings → Environment Variables** 에 추가:
 - `GOOGLE_API_KEY` = (Gemini 키)
 - `CALLBOT_GEMINI_MODEL` = `gemini-2.5-flash` (선택)
+- `CALLBOT_LLM_DAILY_LIMIT` = 하루(한국 시간) AI 호출 상한, 기본 `500` (선택, `0` 이면 부르지 않음). 건수는 메모리에만 있어 다시 켜면 0 이 되고 서버리스는 인스턴스마다 따로 셉니다. 월 예산은 AI 업체 화면에서도 걸어 두세요.
 
 설정 후 재배포하면 `https://<프로젝트>.vercel.app` 으로 어디서나 접속해 테스트.
 
